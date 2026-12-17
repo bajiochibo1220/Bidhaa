@@ -14,12 +14,21 @@ out/
 .env
 .env.*
 !.env.example
+.envrc
+.npmrc
+.pypirc
 
 # Secrets and certificates
 *.pem
 *.key
 *.p12
 *.pfx
+*.der
+credentials.json
+secrets.json
+service-account*.json
+**/credentials/
+**/secrets/
 
 # Logs
 *.log
@@ -32,6 +41,7 @@ logs/
 Thumbs.db
 
 # Local databases and caches
+*.db
 *.sqlite
 *.sqlite3
 .cache/
