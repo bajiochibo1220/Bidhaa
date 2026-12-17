@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BidhaaLink Android integration contract",
+  "status": "placeholder",
+  "platform": "android",
+  "buildStatus": "not-implemented",
+  "api": {
+    "baseUrlEnvironmentVariable": "BIDHAALINK_API_BASE_URL",
+    "authentication": "bearer-access-token",
+    "contentType": "application/json",
+    "timeoutSeconds": 30,
+    "retryPolicy": "retry-idempotent-requests-up-to-3-times",
+    "offlineBehavior": "read-cached-public-data-only"
+  },
+  "identity": {
+    "singleBidhaaLinkSubject": true,
+    "domainAuthorization": "server-enforced",
+    "credentialsForwardedToDomains": false
+  },
+  "providerState": {
+    "payment": "unconfigured",
+    "media": "unconfigured",
+    "ai": "unconfigured",
+    "pushNotifications": "unconfigured"
+  },
+  "excludedCapabilities": [
+    "regulated-betting-actions",
+    "custodial-wallet-actions",
+    "protected-health-record-actions",
+    "fake-provider-success"
+  ]
+}

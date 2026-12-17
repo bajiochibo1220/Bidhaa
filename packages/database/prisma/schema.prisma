@@ -1,0 +1,1335 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model AdministrativeArea {
+  id           String  @id
+  name         String
+  code         String?
+  type         String
+  parentAreaId String?
+  latitude     Float?
+  longitude    Float?
+  timezone     String?
+
+  @@index([parentAreaId])
+  @@index([type])
+  @@index([code])
+}
+
+model Landmark {
+  id              String  @id
+  name            String
+  aliases         Json
+  type            String
+  latitude        Float
+  longitude       Float
+  radiusMeters    Int
+  parentAreaId    String?
+  popularityScore Int
+  verified        Boolean
+  createdBy       String
+
+  @@index([parentAreaId])
+  @@index([type])
+}
+
+model EntityLocation {
+  id                  String  @id
+  entityType          String
+  entityId            String  @unique
+  ownerSubjectId      String?
+  administrativeChain Json
+  latitude            Float?
+  longitude           Float?
+  plusCode            String?
+  what3words          String?
+  directionsText      String?
+  directionsVideoUrl  String?
+  directionsImages    Json
+  accessibilityNotes  String?
+  parkingInfo         String?
+  publicTransportInfo String?
+  precision           String
+  publiclyApproximate Boolean @default(false)
+  serviceAreas        Json
+
+  @@index([entityType])
+  @@index([ownerSubjectId])
+}
+
+model EntityLandmark {
+  id               String  @id
+  entityLocationId String
+  landmarkId       String
+  distanceMeters   Int?
+  direction        String?
+  description      String?
+  isPrimary        Boolean @default(false)
+  priority         Int?
+
+  @@unique([entityLocationId, landmarkId])
+  @@index([landmarkId])
+}
+
+model CategoryRegistration {
+  category           String @id
+  subTypes           Json
+  adminRole          String
+  provisioningConfig Json
+}
+
+enum RegistryRecordStatus {
+  active
+  inactive
+}
+
+model Category {
+  id                  String                 @id
+  name                String
+  slug                String                 @unique
+  icon                String
+  order               Int                    @unique
+  hasSubTypes         Boolean                @default(false)
+  status              RegistryRecordStatus   @default(active)
+  subTypes            SubType[]
+  roleTypes           RoleType[]
+  provisioningConfigs ProvisioningConfig[]
+  protectedAreas      ProtectedArea[]
+
+  @@index([status, order])
+}
+
+model SubType {
+  id                  String                 @id
+  categoryId          String
+  name                String
+  slug                String
+  provisioningConfig  Json                   @default("{}")
+  status              RegistryRecordStatus   @default(active)
+  category            Category               @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  provisioningConfigs ProvisioningConfig[]
+  roleTypes           RoleType[]
+
+  @@unique([categoryId, slug])
+  @@index([categoryId, status])
+}
+
+model RoleType {
+  id                String                 @id
+  categoryId        String
+  subTypeId         String?
+  name              String
+  slug              String
+  dashboardLayoutId String
+  permissions       Json                   @default("{}")
+  defaultForms      String[]               @default([])
+  defaultTemplates  String[]               @default([])
+  defaultKpis       String[]               @default([])
+  isProtected       Boolean                @default(false)
+  status            RegistryRecordStatus   @default(active)
+  category          Category               @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  subType           SubType?               @relation(fields: [subTypeId], references: [id], onDelete: Cascade)
+
+  @@unique([categoryId, subTypeId, slug])
+  @@index([categoryId, subTypeId, status])
+}
+
+model ProvisioningConfig {
+  id                     String    @id
+  categoryId             String
+  subTypeId              String?
+  adminComponents        String[]  @default([])
+  defaultAdminHierarchy  Json      @default("{}")
+  cascadeEnabled         Boolean   @default(false)
+  studentAdminAllowed    Boolean   @default(false)
+  financePrivate         Boolean   @default(true)
+  category               Category  @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  subType                SubType?  @relation(fields: [subTypeId], references: [id], onDelete: Cascade)
+
+  @@unique([categoryId, subTypeId])
+  @@index([categoryId])
+}
+
+model ProtectedArea {
+  id         String     @id
+  name       String
+  categoryId String?
+  category   Category?  @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@unique([categoryId, name])
+  @@index([name])
+}
+
+enum TimeBankDurationUnit {
+  hour
+  day
+  month
+  year
+}
+
+enum TimeBankPackageStatus {
+  draft
+  active
+  inactive
+}
+
+enum TimeBankPurchaseStatus {
+  pending
+  confirmed
+  failed
+}
+
+enum TimeBankRefundStatus {
+  pending
+  confirmed
+  failed
+}
+
+enum PlainLanguageRecordStatus {
+  generated
+  unconfigured
+  expired
+  safety_blocked
+}
+
+enum PlainLanguageTransformKind {
+  explanation
+  translation
+}
+
+enum PlainLanguageRiskLevel {
+  general
+  high_impact
+}
+
+enum PlainLanguageReviewStatus {
+  not_required
+  human_review_required
+}
+
+enum OrganizationVerificationStatus {
+  verified
+  rejected
+  expired
+  unconfigured
+}
+
+enum VaultStepUpStatus {
+  verified
+  consumed
+  expired
+  rejected
+  unconfigured
+}
+
+enum PendingSensitiveChangeStatus {
+  pending_approval
+  approved
+  applying
+  applied
+  rejected
+}
+
+enum OldContactNotificationStatus {
+  queued
+  unconfigured
+  failed
+}
+
+enum DataClassification {
+  public
+  internal
+  personal
+  sensitive
+  restricted
+}
+
+enum DataRightsRequestType {
+  export
+  deletion
+}
+
+enum DataRightsRequestStatus {
+  unconfigured
+}
+
+enum RetentionPolicyAction {
+  archive
+}
+
+enum VisibilityEntitlementStatus {
+  pending_payment
+  active
+  failed
+  expired
+  cancelled
+  refunded
+  reversed
+}
+
+model TimeBankPackage {
+  id                     String                  @id
+  name                   String
+  placementScope         String
+  durationValue          Int
+  durationUnit           TimeBankDurationUnit
+  durationSeconds        Int
+  priceAmountMinorUnits  BigInt?
+  currency               String?
+  eligibleCategories     String[]                @default([])
+  termsVersion           String
+  pricingApprovalRef     String?
+  status                 TimeBankPackageStatus   @default(draft)
+  createdBy              String
+  createdAt              DateTime                @default(now())
+  updatedAt              DateTime                @updatedAt
+  purchaseAttempts       TimeBankPurchaseAttempt[]
+  entitlements           VisibilityEntitlement[]
+
+  @@index([status, placementScope])
+}
+
+model TimeBankPurchaseAttempt {
+  id                String                 @id
+  idempotencyKey    String                 @unique
+  packageId         String
+  purchaserId       String
+  ownerId           String
+  contentId         String
+  category          String
+  amountMinorUnits  BigInt
+  currency          String
+  termsVersion      String
+  status            TimeBankPurchaseStatus @default(pending)
+  providerReference String?                @unique
+  createdAt         DateTime               @default(now())
+  confirmedAt       DateTime?
+  package           TimeBankPackage        @relation(fields: [packageId], references: [id], onDelete: Restrict)
+  entitlement       VisibilityEntitlement?
+  refunds           TimeBankRefundRecord[]
+
+  @@index([ownerId, createdAt])
+  @@index([status, createdAt])
+}
+
+model VisibilityEntitlement {
+  id                String                      @id
+  purchaseAttemptId String                      @unique
+  packageId         String
+  ownerId           String
+  contentId         String
+  category          String
+  placementScope    String
+  status            VisibilityEntitlementStatus @default(pending_payment)
+  sponsorshipLabel  String                      @default("Sponsored")
+  startsAt          DateTime?
+  endsAt            DateTime?
+  createdAt         DateTime                    @default(now())
+  package           TimeBankPackage             @relation(fields: [packageId], references: [id], onDelete: Restrict)
+  purchaseAttempt   TimeBankPurchaseAttempt     @relation(fields: [purchaseAttemptId], references: [id], onDelete: Restrict)
+
+  @@index([ownerId, status, endsAt])
+  @@index([contentId, placementScope, status])
+}
+
+model TimeBankRefundRecord {
+  id                 String               @id
+  purchaseAttemptId  String
+  ownerId            String
+  amountMinorUnits   BigInt
+  currency           String
+  reason             String
+  idempotencyKey     String               @unique
+  status             TimeBankRefundStatus @default(pending)
+  providerReference  String?              @unique
+  createdAt          DateTime             @default(now())
+  confirmedAt        DateTime?
+  purchaseAttempt    TimeBankPurchaseAttempt @relation(fields: [purchaseAttemptId], references: [id], onDelete: Restrict)
+
+  @@index([ownerId, createdAt])
+  @@index([purchaseAttemptId, status])
+}
+
+model TimeBankAuditEvent {
+  id                String   @id
+  event             String
+  ownerId           String?
+  packageId         String?
+  purchaseAttemptId String?
+  entitlementId     String?
+  details           Json     @default("{}")
+  occurredAt        DateTime @default(now())
+
+  @@index([event, occurredAt])
+  @@index([ownerId, occurredAt])
+}
+
+model PlainLanguageExplanationRecord {
+  id              String                       @id
+  sourceId        String
+  sourceTitle     String
+  sourceVersion   String
+  sourceText      String                       @db.Text
+  kind            PlainLanguageTransformKind  @default(explanation)
+  sourceLanguage  String?
+  targetLanguage  String?
+  sourceUrl       String?
+  requesterId     String
+  outputText      String?                      @db.Text
+  explanationText String?                      @db.Text
+  readingLevel    String
+  riskLevel       PlainLanguageRiskLevel
+  status          PlainLanguageRecordStatus
+  reviewStatus    PlainLanguageReviewStatus
+  citations       Json                           @default("[]")
+  safetyEvaluation Json                          @default("{}")
+  expiresAt       DateTime?
+  createdAt       DateTime                     @default(now())
+
+  @@index([sourceId, sourceVersion])
+  @@index([requesterId, createdAt])
+  @@index([status, createdAt])
+}
+
+model OrganizationVerificationRecord {
+  id                 String                        @id
+  organizationId     String
+  status             OrganizationVerificationStatus
+  verifierSubjectId  String
+  evidenceReference  String?
+  provider           String?
+  verifiedAt         DateTime?
+  expiresAt          DateTime?
+  createdAt          DateTime                      @default(now())
+
+  @@index([organizationId, status])
+  @@index([verifierSubjectId, createdAt])
+  @@index([expiresAt])
+}
+
+model VaultStepUpChallenge {
+  id                String           @id
+  subjectId         String
+  actorId           String
+  action            String
+  status            VaultStepUpStatus
+  provider          String?
+  createdAt         DateTime         @default(now())
+  expiresAt         DateTime?
+  consumedAt        DateTime?
+
+  @@index([subjectId, action, status])
+  @@index([actorId, createdAt])
+  @@index([expiresAt])
+}
+
+model PendingSensitiveChange {
+  id                 String                        @id
+  subjectId          String
+  requesterId        String
+  action             String
+  changeReference    String
+  status             PendingSensitiveChangeStatus  @default(pending_approval)
+  notificationStatus OldContactNotificationStatus @default(unconfigured)
+  notificationId     String?
+  approverId         String?
+  createdAt          DateTime                      @default(now())
+  approvedAt         DateTime?
+  appliedAt          DateTime?
+
+  @@index([subjectId, status, createdAt])
+  @@index([requesterId, status, createdAt])
+  @@index([approverId, status, approvedAt])
+}
+
+model DataRetentionPolicyRecord {
+  id              String               @id
+  category        String
+  classification  DataClassification
+  retentionDays   Int
+  policyVersion   String
+  retentionBasis  String
+  approvalReference String
+  configuredBy    String
+  action          RetentionPolicyAction @default(archive)
+  configuredAt    DateTime             @default(now())
+
+  @@unique([category, policyVersion])
+  @@index([classification, configuredAt])
+}
+
+model DataRightsRequestRecord {
+  id          String                  @id
+  subjectId   String
+  requesterId String
+  requestType DataRightsRequestType
+  status      DataRightsRequestStatus @default(unconfigured)
+  createdAt   DateTime                @default(now())
+
+  @@index([subjectId, createdAt])
+  @@index([requesterId, status])
+}
+
+model ProvisionedBusinessRecord {
+  businessId String  @id
+  ownerId    String
+  name       String
+  category   String
+  subType    String?
+}
+
+enum DirectoryAvailability {
+  available
+  limited
+  unavailable
+}
+
+enum DirectoryVerification {
+  verified
+  unverified
+}
+
+enum DirectoryBestOfStatus {
+  draft
+  published
+  archived
+}
+
+model DirectoryEntityRecord {
+  id            String                 @id
+  name          String
+  description   String?
+  category      String
+  location      String
+  countryName   String?
+  countryCode   String?
+  region        String?
+  landmark      String?
+  latitude      Float?
+  longitude     Float?
+  rating        Float
+  price         Decimal?               @db.Decimal(12, 2)
+  currency      String?
+  specialties   String[]               @default([])
+  attributes    Json                   @default("{}")
+  availability  DirectoryAvailability
+  verification  DirectoryVerification
+  isPublished   Boolean                @default(false)
+  createdAt     DateTime               @default(now())
+  updatedAt     DateTime               @updatedAt
+  bestOfEntries DirectoryBestOfEntry[]
+
+  @@index([category, isPublished])
+  @@index([countryCode, region])
+  @@index([rating])
+  @@index([availability, verification])
+}
+
+model DirectoryBestOfList {
+  id        String                 @id
+  slug      String                 @unique
+  title     String
+  category  String
+  countryName String?
+  region    String?
+  status    DirectoryBestOfStatus  @default(draft)
+  curatedBy String?
+  createdAt DateTime               @default(now())
+  updatedAt DateTime               @updatedAt
+  entries   DirectoryBestOfEntry[]
+
+  @@index([category, status])
+  @@index([region])
+}
+
+model DirectoryBestOfEntry {
+  id       String                @id
+  listId   String
+  entityId String
+  rank     Int
+  note     String?
+  list     DirectoryBestOfList   @relation(fields: [listId], references: [id], onDelete: Cascade)
+  entity   DirectoryEntityRecord @relation(fields: [entityId], references: [id], onDelete: Restrict)
+
+  @@unique([listId, rank])
+  @@unique([listId, entityId])
+  @@index([entityId])
+}
+
+model DirectoryAnalyticsEvent {
+  id              String   @id
+  event           String
+  category        String
+  resultCount     Int
+  comparisonCount Int?
+  occurredAt      DateTime @default(now())
+
+  @@index([event, category, occurredAt])
+}
+
+model ProvisionedAdminRecord {
+  businessId String @id
+  role       String
+  components Json
+}
+
+model CategoryProvisioningAudit {
+  logId      String   @id
+  actorRole  String
+  action     String
+  businessId String
+  category   String
+  occurredAt DateTime
+}
+
+model AuditLog {
+  id         String   @id
+  actorId    String
+  actorType  String
+  action     String
+  entityType String
+  entityId   String
+  category   String
+  changes    Json
+  ipAddress  String?
+  deviceInfo Json?
+  userAgent  String?
+  metadata   Json
+  createdAt  DateTime @default(now())
+}
+
+model SafetyReport {
+  id                    String   @id
+  reporterRef           String
+  targetRef             Json
+  category              String
+  policyId              String
+  policyVersion         String?
+  reasonCode            String
+  status                String   @default("submitted")
+  submittedAt           DateTime
+  evidenceReferences    String[] @default([])
+  accessClassification String
+  retentionBasis        String
+
+  @@index([category, status])
+  @@index([policyId, policyVersion])
+  @@index([submittedAt])
+}
+
+model ModerationCase {
+  id                    String   @id
+  reportIds             String[] @default([])
+  openedByRef           String
+  targetRef             Json
+  policyId              String
+  policyVersion         String?
+  reasonCode            String
+  status                String   @default("open")
+  openedAt              DateTime
+  updatedAt             DateTime
+  evidenceReferences    String[] @default([])
+  accessClassification String
+  retentionBasis        String
+
+  @@index([status, updatedAt])
+  @@index([policyId, policyVersion])
+  @@index([openedAt])
+}
+
+model ModerationDecision {
+  id                    String   @id
+  caseId                String
+  actorRef              String
+  targetRef             Json
+  policyId              String
+  policyVersion         String
+  reasonCode            String
+  action                String
+  occurredAt            DateTime
+  evidenceReferences    String[] @default([])
+  accessClassification String
+  retentionBasis        String
+
+  @@index([caseId, occurredAt])
+  @@index([actorRef, occurredAt])
+}
+
+model SafetyEnforcement {
+  id                    String   @id
+  caseId                String
+  actorRef              String
+  targetRef             Json
+  policyId              String
+  policyVersion         String
+  reasonCode            String
+  action                String
+  effectiveAt           DateTime
+  expiresAt             DateTime?
+  evidenceReferences    String[] @default([])
+  accessClassification String
+  retentionBasis        String
+
+  @@index([caseId, effectiveAt])
+  @@index([policyId, policyVersion])
+}
+
+model SafetyAppeal {
+  id                    String   @id
+  caseId                String
+  appellantRef          String
+  targetRef             Json
+  policyId              String
+  policyVersion         String
+  reasonCode            String
+  status                String   @default("submitted")
+  submittedAt           DateTime
+  evidenceReferences    String[] @default([])
+  accessClassification String
+  retentionBasis        String
+
+  @@index([caseId, status])
+  @@index([submittedAt])
+}
+
+model SafetyAuditEvent {
+  id                    String   @id
+  caseId                String
+  actorRef              String
+  targetRef             Json
+  policyId              String
+  policyVersion         String
+  reasonCode            String
+  action                String
+  occurredAt            DateTime
+  evidenceReferences    String[] @default([])
+  accessClassification String
+  retentionBasis        String
+
+  @@index([caseId, occurredAt])
+  @@index([actorRef, occurredAt])
+}
+
+model SafetyPrivacySettings {
+  subjectRef             String   @id
+  profileVisibility      String   @default("private")
+  locationSharing        String   @default("off")
+  sensitiveContent       String   @default("hide")
+  serviceNotifications   Boolean  @default(true)
+  marketingPromotions    Boolean  @default(false)
+  updatedAt              DateTime @updatedAt
+}
+
+model EmergencyEvent {
+  emergencyId       String   @id
+  userId            String
+  actorSubjectId    String
+  status            String
+  sourceText        String
+  location          Json?
+  nearestErIds      Json
+  sosConsentGranted Boolean  @default(false)
+  deliveryEvidence  Json     @default("[]")
+  breakGlassId      String?
+  auditLogId        String
+  createdAt         DateTime
+  updatedAt         DateTime
+}
+
+model EmergencyNotificationRecord {
+  notificationId String   @id
+  emergencyId    String
+  contactId      String
+  channel        String
+  status         String
+  queuedAt       DateTime
+  error          String?
+}
+
+model EmergencyBreakGlassRecord {
+  breakGlassId   String   @id
+  emergencyId    String
+  consentScopeId String
+  actorSubjectId String
+  reason         String
+  initiatedAt    DateTime
+  expiresAt      DateTime
+  status         String
+}
+
+enum ConsentScopeStatus {
+  active
+  expired
+  revoked
+}
+
+enum ConsentChannel {
+  in_app
+  sms
+  email
+  api
+  whatsapp
+  push
+}
+
+enum ConsentAuditAction {
+  grant
+  revoke
+  expire
+  break_glass
+  view
+  check
+}
+
+enum BreakGlassStatus {
+  pending_review
+  approved
+  escalated
+}
+
+model ConsentScope {
+  id            String             @id
+  userId        String
+  grantedToType String
+  grantedToId   String
+  category      String
+  facilityId    String?
+  dataType      String
+  purpose       String
+  channel       ConsentChannel
+  grantedAt     DateTime
+  expiresAt     DateTime?
+  revokedAt     DateTime?
+  status        ConsentScopeStatus
+  notes         String?
+}
+
+model ConsentAudit {
+  id             String             @id
+  userId         String
+  consentScopeId String
+  action         ConsentAuditAction
+  actorId        String
+  actorType      String
+  reason         String?
+  ipAddress      String?
+  deviceInfo     String?
+  createdAt      DateTime
+}
+
+model BreakGlassAccess {
+  id           String           @id
+  actorId      String
+  patientId    String
+  category     String
+  reason       String
+  dataAccessed Json
+  createdAt    DateTime
+  reviewedAt   DateTime?
+  reviewNotes  String?
+  status       BreakGlassStatus
+}
+
+enum WalletStatus {
+  active
+  frozen
+  closed
+}
+
+enum WalletTransactionType {
+  top_up
+  payment
+  refund
+  transfer_in
+  transfer_out
+  subscription
+  donation
+  tip
+  payout
+}
+
+enum WalletTransactionStatus {
+  pending
+  completed
+  failed
+  reversed
+}
+
+enum PaymentMethodType {
+  card
+  mpesa
+  paypal
+  bank_account
+  wallet_balance
+}
+
+enum PaymentMethodStatus {
+  active
+  suspended
+  removed
+}
+
+enum SubscriptionStatus {
+  active
+  paused
+  cancelled
+  expired
+}
+
+model Wallet {
+  id                String       @id
+  userId            String?
+  businessId        String?
+  currency          String       @default("KES")
+  balanceMinorUnits BigInt       @default(0)
+  status            WalletStatus @default(active)
+  custody           String       @default("none")
+  createdAt         DateTime
+  updatedAt         DateTime
+}
+
+model WalletTransaction {
+  id               String                  @id
+  walletId         String
+  type             WalletTransactionType
+  amountMinorUnits BigInt
+  currency         String
+  category         String
+  description      String?
+  referenceId      String
+  referenceType    String
+  status           WalletTransactionStatus
+  provider         String?
+  providerTxnId    String?
+  createdAt        DateTime
+  completedAt      DateTime?
+}
+
+model PaymentMethod {
+  id        String              @id
+  userId    String
+  type      PaymentMethodType
+  provider  String
+  last4     String?
+  expiry    String?
+  isDefault Boolean             @default(false)
+  status    PaymentMethodStatus @default(active)
+}
+
+model Receipt {
+  id            String   @id
+  transactionId String
+  pdfUrl        String?
+  createdAt     DateTime
+}
+
+model Subscription {
+  id            String             @id
+  userId        String
+  businessId    String
+  planId        String
+  status        SubscriptionStatus
+  nextBillingAt DateTime
+  createdAt     DateTime
+}
+
+enum InboxThreadContextType {
+  booking
+  order
+  referral
+  application
+  general
+}
+
+enum InboxThreadStatus {
+  active
+  archived
+  closed
+}
+
+enum InboxThreadParticipantRole {
+  initiator
+  recipient
+  cc
+  observer
+}
+
+enum InboxMessageSenderType {
+  user
+  business
+  system
+}
+
+enum InboxMessageContentType {
+  text
+  image
+  video
+  file
+  audio
+  system
+}
+
+enum InboxMessageStatus {
+  sending
+  sent
+  delivered
+  read
+  failed
+}
+
+model InboxThread {
+  id            String                 @id
+  category      String
+  contextType   InboxThreadContextType
+  contextId     String?
+  subject       String
+  lastMessageAt DateTime?
+  status        InboxThreadStatus      @default(active)
+  createdAt     DateTime
+}
+
+model InboxThreadParticipant {
+  id         String                     @id
+  threadId   String
+  userId     String?
+  businessId String?
+  role       InboxThreadParticipantRole
+  joinedAt   DateTime
+  lastReadAt DateTime?
+  muted      Boolean                    @default(false)
+}
+
+model InboxMessage {
+  id          String                  @id
+  threadId    String
+  senderId    String
+  senderType  InboxMessageSenderType
+  content     String
+  attachments Json
+  contentType InboxMessageContentType
+  status      InboxMessageStatus
+  createdAt   DateTime
+  editedAt    DateTime?
+  deletedAt   DateTime?
+}
+
+model InboxMessageReadReceipt {
+  id        String   @id
+  messageId String
+  userId    String
+  readAt    DateTime
+}
+
+enum NotificationPriority {
+  critical
+  high
+  medium
+  low
+}
+
+enum NotificationChannel {
+  in_app
+  push
+  sms
+  email
+  whatsapp
+  voice
+}
+
+enum NotificationDeliveryStatus {
+  queued
+  sent
+  delivered
+  failed
+  opened
+}
+
+enum NotificationDigestMode {
+  none
+  daily
+  weekly
+}
+
+model Notification {
+  id        String               @id
+  userId    String
+  type      String
+  category  String
+  title     String
+  body      String
+  deepLink  String
+  priority  NotificationPriority
+  icon      String
+  metadata  Json
+  read      Boolean              @default(false)
+  readAt    DateTime?
+  createdAt DateTime
+}
+
+model NotificationPreference {
+  id              String                 @id
+  userId          String
+  type            String
+  channel         NotificationChannel
+  enabled         Boolean                @default(true)
+  quietHoursStart String?
+  quietHoursEnd   String?
+  digest          NotificationDigestMode @default(none)
+}
+
+model NotificationDelivery {
+  id             String                     @id
+  notificationId String
+  channel        NotificationChannel
+  status         NotificationDeliveryStatus @default(queued)
+  providerTxnId  String?
+  sentAt         DateTime?
+  deliveredAt    DateTime?
+  openedAt       DateTime?
+  failedReason   String?
+}
+
+enum CalendarEventStatus {
+  confirmed
+  tentative
+  cancelled
+}
+
+enum CalendarSyncProvider {
+  google
+  outlook
+  apple
+}
+
+enum CalendarSyncDirection {
+  inbound
+  outbound
+  bidirectional
+}
+
+enum CalendarSyncStatus {
+  unconfigured
+  connected
+  syncing
+  revoked
+}
+
+model CalendarEvent {
+  id             String              @id
+  userId         String
+  title          String
+  description    String?
+  category       String
+  sourceType     String
+  sourceId       String
+  startAt        DateTime
+  endAt          DateTime
+  allDay         Boolean             @default(false)
+  locationId     String?
+  locationText   String?
+  recurrenceRule String?
+  reminders      Json[]
+  attendees      String[]
+  status         CalendarEventStatus @default(confirmed)
+  createdAt      DateTime
+  updatedAt      DateTime
+}
+
+model CalendarSync {
+  id                 String                @id
+  userId             String
+  provider           CalendarSyncProvider
+  providerAccountId  String
+  providerCalendarId String
+  syncDirection      CalendarSyncDirection
+  lastSyncedAt       DateTime?
+  status             CalendarSyncStatus    @default(unconfigured)
+}
+
+model Chat {
+  id                String        @id
+  userId            String
+  title             String
+  contextCategory   String?
+  contextEntityType String?
+  contextEntityId   String?
+  createdAt         DateTime
+  updatedAt         DateTime
+  messages          ChatMessage[]
+
+  @@index([userId])
+  @@index([contextCategory])
+}
+
+model ChatMessage {
+  id          String   @id
+  chatId      String
+  role        String
+  content     String
+  attachments Json
+  metadata    Json
+  createdAt   DateTime
+  chat        Chat     @relation(fields: [chatId], references: [id], onDelete: Cascade)
+
+  @@index([chatId])
+}
+
+model Anchor {
+  id                 String    @id
+  userId             String
+  sourceType         String
+  sourceId           String
+  sourceTitle        String
+  context            Json
+  requirements       Json
+  quotes             Json
+  explorationHistory Json
+  createdAt          DateTime
+  updatedAt          DateTime
+  expiresAt          DateTime?
+
+  @@index([userId])
+  @@index([sourceType, sourceId])
+}
+
+enum QuoteStatus {
+  draft
+  finalized
+  paid
+  expired
+  cancelled
+}
+
+model Quote {
+  id                String       @id
+  userId            String
+  sourceType        String
+  sourceId          String
+  items             Json
+  subtotals         Json
+  serviceFee        Int
+  transportEstimate Int
+  insuranceCoverage Int
+  tax               Int
+  total             Int
+  currency          String
+  paymentOptions    Json
+  validUntil        DateTime?
+  status            QuoteStatus  @default(draft)
+  createdAt         DateTime
+  updatedAt         DateTime
+  shares            QuoteShare[]
+
+  @@index([userId])
+  @@index([sourceType, sourceId])
+}
+
+model QuoteShare {
+  id          String   @id
+  quoteId     String
+  sharedWith  String?
+  accessToken String
+  expiresAt   DateTime
+  quote       Quote    @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+
+  @@index([quoteId])
+}
+
+enum MediaType {
+  image
+  video
+  audio
+  document
+  three_d
+}
+
+enum MediaVisibility {
+  private
+  authorized
+  public
+}
+
+enum MediaStatus {
+  uploading
+  processing
+  ready
+  failed
+}
+
+enum MediaUploadStatus {
+  initiated
+  uploading
+  completed
+  failed
+  cancelled
+}
+
+model MediaFile {
+  id              String          @id
+  ownerId         String
+  type            MediaType
+  url             String
+  cdnUrl          String?
+  thumbnailUrl    String?
+  sizeBytes       Int
+  mimeType        String
+  width           Int?
+  height          Int?
+  durationSeconds Int?
+  altText         String
+  category        String
+  entityType      String
+  entityId        String
+  visibility      MediaVisibility
+  status          MediaStatus
+  createdAt       DateTime
+
+  @@index([ownerId])
+  @@index([entityType, entityId])
+  @@index([category])
+}
+
+model MediaUpload {
+  id          String            @id
+  userId      String
+  status      MediaUploadStatus
+  progress    Int
+  chunks      Json
+  startedAt   DateTime
+  completedAt DateTime?
+}
+
+model Favourite {
+  id          String           @id
+  userId      String
+  entityType  String
+  entityId    String
+  category    String
+  customLabel String?
+  order       Int              @default(0)
+  notes       String?
+  createdAt   DateTime         @default(now())
+  folderId    String?
+  folder      FavouriteFolder? @relation(fields: [folderId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, entityType, entityId])
+  @@index([userId, category, order])
+  @@index([folderId])
+}
+
+model FavouriteFolder {
+  id         String      @id
+  userId     String
+  name       String
+  icon       String      @default("folder")
+  order      Int         @default(0)
+  favourites Favourite[]
+
+  @@unique([userId, name])
+  @@index([userId, order])
+}

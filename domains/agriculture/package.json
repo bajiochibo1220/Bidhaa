@@ -1,0 +1,7 @@
+{
+  "name": "@bidhaalink/domain-agriculture",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "types": "./src/index.ts"
+}

@@ -1,0 +1,70 @@
+{
+  "projectType": "library",
+  "setup": [
+    {
+      "command": "npm",
+      "args": [
+        "ci",
+        "--prefix",
+        "../..",
+        "--workspace=@bidhaalink/shared-kernel",
+        "--workspace=@bidhaalink/database",
+        "--prefer-offline"
+      ],
+      "timeoutSeconds": 600
+    },
+    {
+      "command": "npm",
+      "args": [
+        "run",
+        "db:generate",
+        "--workspace=@bidhaalink/database",
+        "--prefix",
+        "../.."
+      ],
+      "env": {
+        "DATABASE_URL": "postgresql://user:pass@localhost:5432/bidhaalink?schema=public"
+      },
+      "timeoutSeconds": 300
+    }
+  ],
+  "assertions": [
+    {
+      "name": "shared-kernel-typecheck",
+      "kind": "process",
+      "command": "npm",
+      "args": [
+        "run",
+        "typecheck"
+      ],
+      "verificationMethod": "exit-code",
+      "expected": "0",
+      "timeoutSeconds": 180
+    },
+    {
+      "name": "tests-pass",
+      "kind": "process",
+      "command": "npm",
+      "args": [
+        "test"
+      ],
+      "verificationMethod": "test-results",
+      "expected": "0",
+      "timeoutSeconds": 300
+    },
+    {
+      "name": "repository-lint",
+      "kind": "process",
+      "command": "npm",
+      "args": [
+        "run",
+        "lint",
+        "--prefix",
+        "../.."
+      ],
+      "verificationMethod": "exit-code",
+      "expected": "0",
+      "timeoutSeconds": 300
+    }
+  ]
+}

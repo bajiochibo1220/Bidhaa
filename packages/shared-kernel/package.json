@@ -1,0 +1,11 @@
+{
+  "name": "@bidhaalink/shared-kernel",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --experimental-strip-types --test test/*.test.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "exports": "./src/index.ts",
+  "types": "./src/index.ts"
+}

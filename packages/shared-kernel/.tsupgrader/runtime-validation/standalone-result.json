@@ -1,0 +1,183 @@
+{
+  "planHash": "bb6acaf2f0a4d494070a3bfb6c7a4edbbe607b7457840479a380979441f19088",
+  "phase": "standalone",
+  "recordedAtUtc": "2026-12-16T09:28:31.8982142Z",
+  "retryCount": 3,
+  "resetBaseline": false,
+  "complete": true,
+  "result": {
+    "setupSucceeded": true,
+    "setupDurationMs": 152103,
+    "setupFailureOutput": null,
+    "assertions": [
+      {
+        "name": "shared-kernel-typecheck",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "npm warn Unknown env config \u0022scripts-prepend-node-path\u0022. This will stop working in the next major version of npm. See \u0060npm help npmrc\u0060 for supported config options.\r\n\r\n\u003E typecheck\r\n\u003E tsc -p tsconfig.json --noEmit\r\n\r\n",
+        "durationMs": 1911
+      },
+      {
+        "name": "tests-pass",
+        "kind": "process",
+        "verificationMethod": "test-results",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "npm warn Unknown env config \u0022scripts-prepend-node-path\u0022. This will stop working in the next major version of npm. See \u0060npm help npmrc\u0060 for supported config options.\r\n\r\n\u003E test\r\n\u003E node --experimental-strip-types --test test/*.test.mjs\r\n\r\n\u2714 prompt 1 policy registry covers every category with owner and unresolved state (1.0947ms)\r\n\u2714 prompt 1 enforcement requires approved policy version and reason (1.2601ms)\r\n\u2714 Prompt 2 contracts keep reports and evidence as references, not copied content (44.5455ms)\r\n\u2714 Prompt 2 case transitions accept valid paths and reject terminal or skipped paths (1.3616ms)\r\n\u2714 Prompt 2 decisions require actor, target, policy version, reason, timestamp, and retention basis (7.147ms)\r\n\u2714 Prompt 2 enforcement requires an approved policy and carries audit-ready references (1.0154ms)\r\n\u2714 Prompt 2 appeals and audit events retain actor, target, policy, and time references (0.6806ms)\r\n\u2714 Prompt 2 case reads deny unauthorized evidence and enforce specialist-only access (0.5355ms)\r\n\u2714 Prompt 2 migration persists contract references without storing raw evidence payloads (13.5342ms)\r\n\u2714 Prompt 3 rejects report and block actions without an authenticated actor (2.2991ms)\r\n\u2714 Prompt 3 report submission is idempotent without suppressing a later distinct report (12.2864ms)\r\n\u2714 Prompt 3 report status is visible only to the reporting user and omits reporter identity (20.8162ms)\r\n\u2714 Prompt 3 blocks prevent contact in both directions and can be removed by the blocker (3.454ms)\r\n\u2714 Prompt 3 contact controls restrict inbound contact and blocks override connection status (3.5431ms)\r\n\u2714 domain plugins declare owned resources through a stable contract (1.4513ms)\r\n\u2714 invalid domain plugin contracts are rejected (0.7645ms)\r\n\u2714 routes, tables and events use the required domain namespace (0.4441ms)\r\n\u2714 one platform identity registers roles, profile, and an accessible default language (2.7577ms)\r\n\u2714 identity rejects invalid or duplicate platform accounts (0.6826ms)\r\n\u2714 sessions revoke and family/MFA records stay under the shared subject (1.7829ms)\r\n\u2714 consent is granular and revocation removes permission (0.6482ms)\r\n\u2714 consent denies missing fields, wrong recipient, cross-user use, and expiry (9.9525ms)\r\n\u2714 customer registration, password login, reset, logout, and unconfigured providers (306.6156ms)\r\n\u2714 business registration provisions the category-derived admin without a menu choice (88.7244ms)\r\n\u2714 consent scope and break-glass are granular, audited, and role gated (9.3383ms)\r\n\u2714 the registry exposes the foundational shared capabilities (4.0349ms)\r\n\u2714 identity is owned by the kernel and not a sector domain (0.3273ms)\r\n\u2714 unknown capabilities do not appear as kernel-owned (0.2005ms)\r\n\u2714 prompt 005 wallet records category transactions and blocked receipts (11.5185ms)\r\n\u2714 prompt 005 wallet denies invalid, replayed, currency, and balance errors (0.8666ms)\r\n\u2714 prompt 005 inbox isolates threads, participants, messages and read receipts (1.1199ms)\r\n\u2714 prompt 006 notification center supports category filtering, preferences and read isolation (4.537ms)\r\n\u2714 prompt 006 notification validation and priority/channel policies reject invalid data (7.2698ms)\r\n\u2714 prompt 006 matching integration creates opt-in medium notifications for matched users (0.4037ms)\r\n\u2714 prompt 006 calendar validates times, isolates owners and revokes sync adapters safely (1.4322ms)\r\n\u2714 prompt 006 Let\u0027s Talk opens a feed-card DM with business context (0.9747ms)\r\n\u2714 prompt 007 universal search indexes entities, ranks transparently and aggregates category matches (5.7456ms)\r\n\u2714 prompt 007 search denies protected entities and invalid query inputs (2.0063ms)\r\n\u2714 prompt 007 location hierarchy supports landmarks and multiple near relations (1.0633ms)\r\n\u2714 prompt 008 media ownership, public accessibility and private isolation (6.5886ms)\r\n\u2714 prompt 008 resumable chunk uploads track progress and reject unauthorized or invalid chunks (0.5643ms)\r\n\u2714 prompt 008 navigation shell exposes route/category contracts and default-denies protected routes (0.6185ms)\r\n\u2714 prompt 009 shell history, contextual back and command palette preser\n\u2026[truncated]",
+        "durationMs": 14157
+      },
+      {
+        "name": "repository-lint",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "npm warn Unknown env config \u0022scripts-prepend-node-path\u0022. This will stop working in the next major version of npm. See \u0060npm help npmrc\u0060 for supported config options.\r\n\r\n\u003E lint\r\n\u003E node scripts/validate-workspace.mjs \u0026\u0026 node scripts/validate-config.mjs \u0026\u0026 node scripts/validate-mobile-boundaries.mjs \u0026\u0026 node scripts/validate-package-boundaries.mjs\r\n\r\nWorkspace validation passed\r\nWorkspace patterns: apps/*, packages/*, domains/*\r\nRoot configuration validation passed (9 environment placeholders)\r\nMobile boundary validation passed\r\nPackage boundary validation passed (7 explicit packages)\r\n",
+        "durationMs": 1550
+      }
+    ],
+    "executions": [
+      {
+        "source": "setup[0]",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "args": [
+          "ci",
+          "--prefix",
+          "../..",
+          "--workspace=@bidhaalink/shared-kernel",
+          "--workspace=@bidhaalink/database",
+          "--prefer-offline"
+        ],
+        "cwd": "C:\\Users\\Khalyne\\Downloads\\BidhaaLink\\packages\\shared-kernel",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": "C:\\Program Files\\nodejs\\node.EXE",
+        "nodeVersion": "v26.13.1",
+        "packageManager": "npm",
+        "packageManagerExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "packageManagerVersion": "11.20.0",
+        "cleanup": {
+          "RootProcessId": 114176,
+          "Completed": true,
+          "ProcessesObserved": 9,
+          "ProcessesTerminated": 1,
+          "Failure": null
+        }
+      },
+      {
+        "source": "setup[1]",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "args": [
+          "run",
+          "db:generate",
+          "--workspace=@bidhaalink/database",
+          "--prefix",
+          "../.."
+        ],
+        "cwd": "C:\\Users\\Khalyne\\Downloads\\BidhaaLink\\packages\\shared-kernel",
+        "env": {
+          "DATABASE_URL": "postgresql://user:pass@localhost:5432/bidhaalink?schema=public"
+        },
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": "C:\\Program Files\\nodejs\\node.EXE",
+        "nodeVersion": "v26.13.1",
+        "packageManager": "npm",
+        "packageManagerExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "packageManagerVersion": "11.20.0",
+        "cleanup": {
+          "RootProcessId": 112060,
+          "Completed": true,
+          "ProcessesObserved": 8,
+          "ProcessesTerminated": 2,
+          "Failure": null
+        }
+      },
+      {
+        "source": "shared-kernel-typecheck",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "args": [
+          "run",
+          "typecheck"
+        ],
+        "cwd": "C:\\Users\\Khalyne\\Downloads\\BidhaaLink\\packages\\shared-kernel",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": "C:\\Program Files\\nodejs\\node.EXE",
+        "nodeVersion": "v26.13.1",
+        "packageManager": "npm",
+        "packageManagerExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "packageManagerVersion": "11.20.0",
+        "cleanup": {
+          "RootProcessId": 114540,
+          "Completed": true,
+          "ProcessesObserved": 8,
+          "ProcessesTerminated": 1,
+          "Failure": null
+        }
+      },
+      {
+        "source": "tests-pass",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "args": [
+          "test"
+        ],
+        "cwd": "C:\\Users\\Khalyne\\Downloads\\BidhaaLink\\packages\\shared-kernel",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": "C:\\Program Files\\nodejs\\node.EXE",
+        "nodeVersion": "v26.13.1",
+        "packageManager": "npm",
+        "packageManagerExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "packageManagerVersion": "11.20.0",
+        "cleanup": {
+          "RootProcessId": 114048,
+          "Completed": true,
+          "ProcessesObserved": 98,
+          "ProcessesTerminated": 1,
+          "Failure": null
+        }
+      },
+      {
+        "source": "repository-lint",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "args": [
+          "run",
+          "lint",
+          "--prefix",
+          "../.."
+        ],
+        "cwd": "C:\\Users\\Khalyne\\Downloads\\BidhaaLink\\packages\\shared-kernel",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": "C:\\Program Files\\nodejs\\node.EXE",
+        "nodeVersion": "v26.13.1",
+        "packageManager": "npm",
+        "packageManagerExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "packageManagerVersion": "11.20.0",
+        "cleanup": {
+          "RootProcessId": 112060,
+          "Completed": true,
+          "ProcessesObserved": 10,
+          "ProcessesTerminated": 1,
+          "Failure": null
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,2 @@
+-- Initial repository boundary migration.
+-- Domain models and tables are intentionally out of scope for this prompt.

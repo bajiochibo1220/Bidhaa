@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {},
+  "include": [
+    "scripts/**/*.mjs",
+    "apps/**/*.ts",
+    "apps/**/*.tsx",
+    "packages/**/*.ts",
+    "packages/**/*.tsx",
+    "domains/**/*.ts",
+    "domains/**/*.tsx"
+  ],
+  "exclude": ["node_modules", "dist", "build", ".next", "coverage"]
+}

@@ -1,0 +1,3 @@
+DEPLOYMENT_ENVIRONMENT=development
+DEPLOYMENT_REGION=not-configured
+DEPLOYMENT_SECRET_SOURCE=external-secret-store
