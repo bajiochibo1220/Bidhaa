@@ -7,6 +7,7 @@
     "domains/*"
   ],
   "scripts": {
+    "postinstall": "npm run db:generate --workspace @bidhaalink/database",
     "install:workspace": "node scripts/install-workspace.mjs",
     "dev": "node scripts/run-dev.mjs",
     "lint": "node scripts/validate-workspace.mjs && node scripts/validate-config.mjs && node scripts/validate-mobile-boundaries.mjs && node scripts/validate-package-boundaries.mjs",
