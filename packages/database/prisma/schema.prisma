@@ -1333,3 +1333,656 @@ model FavouriteFolder {
   @@unique([userId, name])
   @@index([userId, order])
 }
+
+enum SocialAuthorKind {
+  user
+  business
+  institution
+}
+
+enum SocialPostFormat {
+  text
+  photo
+  video
+  article
+}
+
+enum SocialPostVisibility {
+  public
+  authorized
+  private
+}
+
+enum SocialPostStatus {
+  draft
+  published
+  archived
+}
+
+enum SocialCardType {
+  user_post
+  product
+  service
+  job
+  event
+  property
+  article
+  scholarship
+  course
+  produce
+  equipment
+  reel
+  live
+  story
+}
+
+model SocialFeedPost {
+  id             String              @id
+  authorId       String
+  authorKind     SocialAuthorKind
+  authorName     String
+  authorVerified Boolean             @default(false)
+  cardType       SocialCardType      @default(user_post)
+  format         SocialPostFormat
+  category       String
+  title          String?
+  body           String
+  mediaUrl       String?
+  mediaAlt       String?
+  locationLabel  String?
+  landmark       String?
+  visibility     SocialPostVisibility @default(public)
+  status         SocialPostStatus     @default(draft)
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+
+  @@index([status, visibility, createdAt])
+  @@index([category, status, visibility, createdAt])
+  @@index([authorId, createdAt])
+}
+
+model Post {
+  id               String             @id @default(cuid())
+  authorId         String?
+  authorBusinessId String?
+  authorType       String
+  category         String
+  contentType      String
+  title            String?
+  body             String
+  media            String[]           @default([])
+  hashtags         String[]           @default([])
+  mentions         String[]           @default([])
+  locationId       String?
+  privacy          String             @default("public")
+  status           String             @default("published")
+  pinned           Boolean            @default(false)
+  boosted          Boolean            @default(false)
+  publishAt        DateTime?
+  publishedAt      DateTime           @default(now())
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  engagements      PostEngagement[]
+  comments         PostComment[]
+  saves            PostSave[]
+  shares           PostShare[]
+  views            PostView[]
+  rankings         FeedRanking[]
+
+  @@index([authorId])
+  @@index([authorBusinessId])
+  @@index([category, publishedAt])
+  @@index([contentType, publishedAt])
+  @@index([publishedAt])
+}
+
+model PostEngagement {
+  id        String   @id @default(cuid())
+  postId    String
+  userId    String
+  type      String
+  createdAt DateTime @default(now())
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, userId])
+  @@index([postId])
+  @@index([userId])
+}
+
+model PostComment {
+  id              String        @id @default(cuid())
+  postId          String
+  userId          String
+  parentCommentId String?
+  content         String
+  media           String[]      @default([])
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  deletedAt       DateTime?
+  post            Post          @relation(fields: [postId], references: [id], onDelete: Cascade)
+  parent          PostComment?  @relation("CommentReplies", fields: [parentCommentId], references: [id])
+  replies         PostComment[] @relation("CommentReplies")
+
+  @@index([postId])
+  @@index([userId])
+  @@index([parentCommentId])
+}
+
+model PostSave {
+  id         String   @id @default(cuid())
+  postId     String
+  userId     String
+  collection String   @default("default")
+  createdAt  DateTime @default(now())
+  post       Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, userId, collection])
+  @@index([postId])
+  @@index([userId])
+  @@index([collection])
+}
+
+model PostShare {
+  id        String   @id @default(cuid())
+  postId    String
+  userId    String
+  channel   String
+  createdAt DateTime @default(now())
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@index([postId])
+  @@index([userId])
+}
+
+model PostView {
+  id        String   @id @default(cuid())
+  postId    String
+  userId    String
+  viewedAt  DateTime @default(now())
+  durationMs Int?
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@index([postId])
+  @@index([userId])
+  @@index([viewedAt])
+}
+
+model FeedRanking {
+  id        String   @id @default(cuid())
+  userId    String
+  postId    String
+  score     Float
+  reason    Json?
+  createdAt DateTime @default(now())
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([postId])
+  @@index([userId, score])
+}
+
+model SocialFollow {
+  id          String   @id @default(cuid())
+  followerId  String
+  followingId String
+  createdAt   DateTime @default(now())
+
+  @@unique([followerId, followingId])
+  @@index([followerId])
+  @@index([followingId])
+}
+
+model SocialReport {
+  id        String   @id @default(cuid())
+  reporterId String
+  postId    String?
+  userId    String?
+  reason    String
+  notes     String?
+  anonymous Boolean  @default(false)
+  status    String   @default("queued")
+  createdAt DateTime @default(now())
+
+  @@index([reporterId])
+  @@index([status])
+  @@index([postId])
+}
+
+model SocialBlock {
+  id        String   @id @default(cuid())
+  blockerId String
+  blockedId String
+  createdAt DateTime @default(now())
+
+  @@unique([blockerId, blockedId])
+  @@index([blockerId])
+  @@index([blockedId])
+}
+
+model SocialMute {
+  id        String   @id @default(cuid())
+  muterId   String
+  mutedId   String
+  createdAt DateTime @default(now())
+
+  @@unique([muterId, mutedId])
+  @@index([muterId])
+  @@index([mutedId])
+}
+
+model SocialNotInterested {
+  id        String   @id @default(cuid())
+  userId    String
+  postId    String
+  undoUntil DateTime
+  createdAt DateTime @default(now())
+
+  @@unique([userId, postId])
+  @@index([userId])
+  @@index([postId])
+}
+
+model FeedCart {
+  id        String         @id @default(cuid())
+  userId    String         @unique
+  items     FeedCartItem[]
+  updatedAt DateTime       @updatedAt
+  createdAt DateTime       @default(now())
+}
+
+model FeedCartItem {
+  id          String   @id @default(cuid())
+  cartId      String
+  itemId      String
+  businessId  String?
+  title       String
+  quantity    Int
+  unitPrice   Decimal
+  variant     Json?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  cart        FeedCart @relation(fields: [cartId], references: [id], onDelete: Cascade)
+
+  @@unique([cartId, itemId])
+  @@index([cartId])
+}
+
+model FeedOrder {
+  id        String   @id @default(cuid())
+  userId    String
+  items     Json
+  total     Decimal
+  currency  String   @default("KES")
+  status    String   @default("pending_provider")
+  provider  String?
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([status])
+}
+
+model Story {
+  id         String       @id @default(cuid())
+  userId     String?
+  businessId String?
+  mediaUrl   String?
+  text       String?
+  stickers   Json         @default("{}")
+  duration   Int          @default(5)
+  expiresAt  DateTime
+  createdAt  DateTime     @default(now())
+  views      StoryView[]
+  replies    StoryReply[]
+
+  @@index([expiresAt])
+  @@index([userId])
+  @@index([businessId])
+}
+
+model StoryView {
+  id       String   @id @default(cuid())
+  storyId  String
+  userId   String
+  viewedAt DateTime @default(now())
+  story    Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+
+  @@unique([storyId, userId])
+  @@index([storyId])
+  @@index([userId])
+}
+
+model StoryReply {
+  id        String   @id @default(cuid())
+  storyId   String
+  userId    String
+  content   String
+  createdAt DateTime @default(now())
+  story     Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+
+  @@index([storyId])
+  @@index([userId])
+}
+
+model Reel {
+  id           String   @id @default(cuid())
+  userId       String?
+  businessId   String?
+  videoUrl     String
+  thumbnailUrl String?
+  caption      String
+  hashtags     String[] @default([])
+  sound        String?
+  duration     Int
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([userId])
+  @@index([businessId])
+}
+
+model LiveStream {
+  id           String   @id @default(cuid())
+  hostId       String
+  hostType     String
+  title        String
+  description  String?
+  status       String   @default("scheduled")
+  startedAt    DateTime?
+  endedAt      DateTime?
+  viewersCount Int      @default(0)
+  recordingUrl String?
+  createdAt    DateTime @default(now())
+
+  @@index([status, startedAt])
+  @@index([hostId])
+}
+
+model LiveViewer {
+  id       String   @id @default(cuid())
+  streamId String
+  userId   String
+  joinedAt DateTime @default(now())
+  leftAt   DateTime?
+
+  @@index([streamId])
+  @@index([userId])
+}
+
+model LiveMessage {
+  id        String   @id @default(cuid())
+  streamId  String
+  userId    String
+  content   String
+  createdAt DateTime @default(now())
+
+  @@index([streamId])
+  @@index([createdAt])
+}
+
+model HealthFacility {
+  id               String                 @id @default(cuid())
+  name             String
+  type             String
+  publicPrivate    String
+  verified         Boolean                @default(false)
+  vision           String?
+  mission          String?
+  about            String?
+  history          String?
+  locationId       String?
+  contactPhone     String?
+  contactEmail     String?
+  contactWhatsApp  String?
+  website          String?
+  hours            Json?
+  languages        String[]               @default([])
+  insuranceAccepted String[]              @default([])
+  logoUrl          String?
+  coverUrl         String?
+  gallery          String[]               @default([])
+  priceVisibility  String                 @default("public")
+  status           String                 @default("active")
+  createdAt        DateTime               @default(now())
+  updatedAt        DateTime               @updatedAt
+  departments      HealthDepartment[]
+  providers        HealthProvider[]
+  services         HealthService[]
+  technologies     HealthTechnology[]
+  handoffs         HealthHandoffLink[]
+  warnings         HealthWarning[]
+  camps            HealthCamp[]
+  reviews          HealthReview[]
+  jobs             HealthJob[]
+
+  @@index([type])
+  @@index([locationId])
+  @@index([verified])
+}
+
+model HealthDepartment {
+  id            String            @id @default(cuid())
+  facilityId    String
+  name          String
+  type          String
+  description   String?
+  headProviderId String?
+  location      String?
+  contact       String?
+  hours         Json?
+  status        String            @default("active")
+  createdAt     DateTime          @default(now())
+  facility      HealthFacility    @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+  providers     HealthProvider[]
+  services      HealthService[]
+  technologies  HealthTechnology[]
+
+  @@index([facilityId])
+  @@index([type])
+}
+
+model HealthProvider {
+  id              String            @id @default(cuid())
+  facilityId      String
+  departmentId    String?
+  userId          String?
+  name            String
+  title           String
+  credentials     String[]          @default([])
+  specialty       String
+  subSpecialty    String?
+  qualifications  String?
+  experienceYears Int?
+  languages       String[]          @default([])
+  gender          String?
+  insuranceAccepted String[]        @default([])
+  priceRange      String?
+  bio             String?
+  photoUrl        String?
+  videoUrl        String?
+  rating          Float?            @default(0)
+  reviewsCount    Int               @default(0)
+  status          String            @default("active")
+  createdAt       DateTime          @default(now())
+  facility        HealthFacility    @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+  department      HealthDepartment? @relation(fields: [departmentId], references: [id])
+
+  @@index([facilityId])
+  @@index([departmentId])
+  @@index([specialty])
+}
+
+model HealthService {
+  id             String            @id @default(cuid())
+  facilityId     String
+  departmentId   String?
+  name           String
+  description    String?
+  duration       Int?
+  price          Int?
+  currency       String            @default("KES")
+  priceVisibility String           @default("public")
+  preparation    String?
+  whatToExpect   String?
+  risks          String?
+  benefits       String?
+  alternatives   String?
+  requirements   String[]          @default([])
+  recovery       String?
+  videoUrl       String?
+  images         String[]          @default([])
+  videos         String[]          @default([])
+  relatedServices String[]         @default([])
+  similarServices String[]         @default([])
+  status         String            @default("active")
+  createdAt      DateTime          @default(now())
+  facility       HealthFacility    @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+  department     HealthDepartment? @relation(fields: [departmentId], references: [id])
+
+  @@index([facilityId])
+  @@index([departmentId])
+}
+
+model HealthTechnology {
+  id               String            @id @default(cuid())
+  facilityId       String
+  departmentId     String?
+  name             String
+  category         String
+  description      String?
+  conditionsTreated String[]         @default([])
+  howItWorks       String?
+  benefits         String?
+  risks            String?
+  preparation      String?
+  duration         Int?
+  recovery         String?
+  images           String[]          @default([])
+  videos           String[]          @default([])
+  requirements     String[]          @default([])
+  status           String            @default("active")
+  facility         HealthFacility    @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+  department       HealthDepartment? @relation(fields: [departmentId], references: [id])
+
+  @@index([facilityId])
+  @@index([departmentId])
+}
+
+model HealthHandoffLink {
+  id                 String         @id @default(cuid())
+  facilityId         String
+  title              String
+  description        String?
+  icon               String?
+  url                String
+  category           String
+  disclaimerRequired Boolean        @default(true)
+  openedInNewTab     Boolean        @default(true)
+  active             Boolean        @default(true)
+  order              Int            @default(0)
+  createdAt          DateTime       @default(now())
+  facility           HealthFacility @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+
+  @@index([facilityId])
+}
+
+model HealthWarning {
+  id          String         @id @default(cuid())
+  facilityId  String?
+  type        String
+  severity    String
+  title       String
+  description String
+  area        String?
+  publishedAt DateTime       @default(now())
+  expiresAt   DateTime?
+  status      String         @default("active")
+  facility    HealthFacility? @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+
+  @@index([facilityId])
+  @@index([status])
+}
+
+model HealthCamp {
+  id                 String         @id @default(cuid())
+  facilityId         String
+  name               String
+  description        String
+  date               DateTime
+  endDate            DateTime?
+  locationId         String?
+  servicesOffered    String[]       @default([])
+  free               Boolean        @default(true)
+  registrationRequired Boolean      @default(false)
+  registrationUrl    String?
+  status             String         @default("upcoming")
+  createdAt          DateTime       @default(now())
+  facility           HealthFacility @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+
+  @@index([facilityId])
+  @@index([date])
+}
+
+model HealthReview {
+  id         String         @id @default(cuid())
+  facilityId String?
+  providerId String?
+  serviceId  String?
+  userId     String
+  rating     Int
+  title      String?
+  text       String
+  photos     String[]       @default([])
+  response   String?
+  responseAt DateTime?
+  verified   Boolean        @default(false)
+  createdAt  DateTime       @default(now())
+  facility   HealthFacility? @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+
+  @@index([facilityId])
+  @@index([providerId])
+  @@index([userId])
+}
+
+model HealthJob {
+  id             String         @id @default(cuid())
+  facilityId     String
+  title          String
+  type           String
+  description    String
+  requirements   String[]       @default([])
+  responsibilities String[]     @default([])
+  benefits       String[]       @default([])
+  location       String?
+  salaryRange    String?
+  deadline       DateTime?
+  applyMethod    String?
+  contactEmail   String?
+  status         String         @default("active")
+  createdAt      DateTime       @default(now())
+  facility       HealthFacility @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+
+  @@index([facilityId])
+  @@index([status])
+}
+
+model HealthRequirementTemplate {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  categoryLinks String[] @default([])
+  priority    String   @default("recommended")
+  quantity    Int      @default(1)
+  timing      String
+  keywords    String[] @default([])
+  synonyms    String[] @default([])
+  brands      String[] @default([])
+  specs       Json?
+  imageUrl    String?
+  createdBy   String?
+  facilityId  String?
+  status      String   @default("published")
+  createdAt   DateTime @default(now())
+
+  @@index([facilityId])
+  @@index([status])
+}

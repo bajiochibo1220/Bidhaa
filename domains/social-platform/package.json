@@ -3,5 +3,9 @@
   "private": true,
   "type": "module",
   "exports": "./src/index.ts",
-  "types": "./src/index.ts"
+  "types": "./src/index.ts",
+  "scripts": {
+    "test": "node --experimental-strip-types --test test/*.test.mjs",
+    "build": "tsc --noEmit --strict --target ES2022 --module ESNext --moduleResolution Bundler --ignoreConfig src/index.ts src/feed/index.ts"
+  }
 }

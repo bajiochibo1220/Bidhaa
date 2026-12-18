@@ -1,0 +1,20 @@
+import { createDatabaseClient } from '@bidhaalink/database';
+
+export async function POST(request: Request, context: { params: Promise<{ id: string }> }): Promise<Response> {
+  const userId = request.headers.get('x-bidhaalink-user-id')?.trim();
+  if (!userId) return Response.json({ error: 'Authentication is required', code: 'UNAUTHORIZED' }, { status: 401 });
+  const { id } = await context.params;
+  let body: { channel?: unknown };
+  try { body = await request.json(); } catch { return Response.json({ error: 'Request body must be valid JSON', code: 'VALIDATION' }, { status: 400 }); }
+  const channel = typeof body.channel === 'string' ? body.channel : 'copy_link';
+  if (!['feed','story','dm','whatsapp','sms','email','external','copy_link'].includes(channel)) {
+    return Response.json({ error: 'Invalid share channel', code: 'VALIDATION' }, { status: 400 });
+  }
+  try {
+    const database = createDatabaseClient();
+    await database.postShare.create({ data: { id: crypto.randomUUID(), postId: id, userId, channel } });
+    return Response.json({ shared: true, channel, event: 'feed.post.shared' }, { status: 201 });
+  } catch {
+    return Response.json({ error: 'Share could not be recorded', code: 'FEED_UNAVAILABLE' }, { status: 500 });
+  }
+}

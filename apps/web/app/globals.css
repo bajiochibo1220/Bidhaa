@@ -747,3 +747,96 @@ h1 { margin: 0 0 16px; font-size: clamp(40px, 8vw, 72px); line-height: 0.98; let
   .data-governance-grid { grid-template-columns: 1fr; }
   .data-governance-card { padding: 16px; }
 }
+
+.feed-page { max-width: 760px; margin: 0 auto; }
+.feed-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+.feed-heading h1 { margin: 4px 0 0; }
+.feed-heading button { min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); background: var(--surface); }
+.feed-heading button:disabled { cursor: not-allowed; opacity: 0.55; }
+.feed-state, .feed-empty { border: 1px solid var(--line); background: var(--surface); padding: 24px; }
+.feed-error { border-color: #a33a32; color: #7a2019; }
+.feed-empty h2 { margin-top: 0; }
+.feed-stream { display: grid; gap: 14px; }
+.feed-card { overflow: hidden; border: 1px solid var(--line); background: var(--surface); padding: 18px; }
+.feed-card-author { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 14px; }
+.feed-card-author div { display: flex; align-items: center; gap: 8px; }
+.feed-card-author strong { color: var(--ink); }
+.feed-verified { padding: 3px 7px; border: 1px solid var(--green); color: var(--green); font-size: 12px; font-weight: 700; }
+.feed-card h2 { margin: 16px 0 8px; }
+.feed-card img, .feed-card video { width: 100%; max-height: 420px; object-fit: cover; background: #edf4ef; }
+.feed-card footer { display: flex; justify-content: space-between; gap: 12px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+.feed-categories { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 16px; scrollbar-width: thin; }
+.feed-tabs { display: flex; gap: 8px; margin-bottom: 10px; }
+.feed-tabs button { min-height: 40px; padding: 8px 12px; border: 1px solid var(--line); background: var(--surface); }
+.feed-tabs button[aria-pressed='true'] { border-color: var(--ink); background: var(--ink); color: #fff; }
+.feed-search-controls { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.feed-search-controls label { display: grid; gap: 4px; color: var(--muted); font-size: 13px; }
+.feed-search-controls input, .feed-search-controls select { min-height: 40px; border: 1px solid var(--line); background: var(--surface); padding: 8px; }
+.feed-categories button { flex: 0 0 auto; min-height: 40px; padding: 8px 12px; border: 1px solid var(--line); background: var(--surface); }
+.feed-categories button[aria-pressed='true'] { border-color: var(--ink); background: var(--ink); color: #fff; }
+.feed-card-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.feed-card-actions button { min-height: 42px; padding: 8px 12px; border: 1px solid var(--line); background: var(--surface); }
+.feed-card-actions button:disabled { cursor: not-allowed; opacity: 0.55; }
+.feed-author-link { min-height: 36px; padding: 4px 0; border: 0; background: transparent; color: inherit; cursor: pointer; }
+.feed-author-link strong { text-decoration: underline; text-underline-offset: 3px; }
+.feed-card-type { display: inline-block; margin-top: 10px; padding: 3px 7px; border: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+.feed-detail-page { max-width: 760px; margin: 0 auto; }
+.feed-return { min-height: 44px; margin-bottom: 14px; border: 1px solid var(--line); background: var(--surface); padding: 8px 12px; }
+.profile-preview { max-width: 760px; margin: 0 auto; padding: 18px; border: 1px solid var(--line); background: var(--surface); }
+.profile-preview dl { display: grid; gap: 8px; }
+.profile-preview dl div { display: grid; grid-template-columns: 180px 1fr; gap: 12px; border-bottom: 1px solid var(--line); padding: 10px 0; }
+.feed-card-showcase { max-width: 1160px; margin: 0 auto; }
+.feed-card-showcase-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.feed-card-skeleton { min-height: 180px; margin: 12px 0; border: 1px solid var(--line); background: #edf4ef; }
+.feed-card-states > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.composer-page { max-width: 760px; margin: 0 auto; }
+.composer-form { display: grid; gap: 12px; padding: 18px; border: 1px solid var(--line); background: var(--surface); }
+.composer-form label { display: grid; gap: 6px; font-weight: 700; }
+.composer-form textarea, .composer-form select, .composer-form input { min-height: 44px; width: 100%; border: 1px solid var(--ink); background: var(--surface); padding: 8px; }
+.composer-form textarea { min-height: 160px; resize: vertical; }
+.composer-actions { display: flex; gap: 8px; }
+.composer-actions button { min-height: 44px; padding: 8px 12px; border: 1px solid var(--ink); background: var(--surface); }
+.cart-page { max-width: 760px; margin: 0 auto; }
+.cart-items { display: grid; gap: 8px; margin: 12px 0; }
+.cart-items article { display: grid; gap: 6px; padding: 14px; border: 1px solid var(--line); background: var(--surface); }
+.health-page { max-width: 960px; margin: 0 auto; }
+.health-heading { margin-bottom: 18px; }
+.health-heading h1 { margin: 4px 0 8px; }
+.health-model-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.health-model-card { border: 1px solid var(--line); background: var(--surface); padding: 18px; }
+.health-model-card h2 { margin-top: 0; }
+.health-model-card ul { padding-left: 20px; }
+.health-model-card strong { display: block; margin-top: 12px; }
+.health-disclosure { margin-top: 12px; padding: 14px; border: 1px solid var(--line); background: #edf4ef; }
+.health-admin-model { margin-top: 12px; padding: 18px; border: 1px solid var(--line); background: var(--surface); }
+.health-admin-model h2 { margin-top: 0; }
+.health-quick-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.health-quick-actions a { min-height: 44px; display: inline-flex; align-items: center; border: 1px solid var(--ink); padding: 8px 12px; text-decoration: none; }
+.health-search-page, .health-detail-page, .health-emergency { max-width: 960px; margin: 0 auto; }
+.health-search-form div { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.health-search-form input, .health-search-form button { min-height: 44px; }
+.health-search-result { max-height: 420px; overflow: auto; border: 1px solid var(--line); background: var(--surface); padding: 12px; }
+.health-detail-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.health-detail-tabs a { border: 1px solid var(--line); padding: 8px 10px; text-decoration: none; }
+.health-detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.health-detail-grid article { border: 1px solid var(--line); background: var(--surface); padding: 14px; }
+.health-action-bar { position: sticky; bottom: 12px; display: flex; gap: 8px; padding: 10px; border: 1px solid var(--line); background: var(--surface); }
+.health-action-bar button { min-height: 44px; }
+.health-emergency-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.health-emergency-actions button { min-height: 56px; }
+@media (max-width: 640px) { .health-detail-grid, .health-emergency-actions { grid-template-columns: 1fr; } .health-search-form div { grid-template-columns: 1fr; } }
+@media (max-width: 640px) { .health-model-grid { grid-template-columns: 1fr; } }
+.reels-page, .live-page { max-width: 760px; margin: 0 auto; }
+.reel-placeholder { min-height: 520px; display: grid; place-content: center; text-align: center; border: 1px solid var(--line); background: #17324d; color: #fff; }
+.live-placeholder { min-height: 360px; display: grid; place-content: center; text-align: center; border: 1px solid var(--line); background: #edf4ef; }
+@media (max-width: 640px) {
+  .feed-card-showcase-grid { grid-template-columns: 1fr; }
+  .feed-card-states > div { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 640px) {
+  .feed-heading { align-items: flex-end; }
+  .feed-heading h1 { font-size: 30px; }
+  .feed-card { padding: 14px; }
+  .feed-card footer { flex-direction: column; }
+}

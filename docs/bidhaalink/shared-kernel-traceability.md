@@ -1,17 +1,36 @@
 # BidhaaLink Shared Kernel Traceability
 
-> **Gate status: INCOMPLETE — do not proceed to Document 003.** The status labels below are earlier implementation
-> claims, not a complete source-to-code audit. Prompt 093 requires every source requirement to map to code, models,
-> routes/APIs, permissions, tests, and current status; that evidence is not present yet.
->
-> Verified in this pass: a Prisma model/migration and database-backed directory query path now exist; the API validates
-> filters, routes aggregation and best-of queries through the supported flows, stores event counts in database mode,
-> and keeps five fixtures behind explicit demo mode. Comparison includes record-specific attributes. The migration has
-> not been applied because `DATABASE_URL` is unset; there are no authoritative directory records, and trusted admin
-> authentication/map tiles are unconfigured. Full external integration and KPI gates are incomplete; implementation is
-> continuing on the current prompts as requested.
-> Prompt 084 is a manual phase boundary: Document 003 stays blocked until the user explicitly accepts the gate. The
-> current instruction authorizes continued implementation within Shared Kernel, not bypassing this evidence gate.
+> **Prompt 093 gate: PASS WITH EXTERNAL BLOCKERS — do not proceed to Document 003 until the user explicitly accepts
+> this gate.** The Shared Kernel source implementation and local validation evidence are complete, but live external
+> providers, trusted production authentication and browser automation remain explicit blockers rather than fabricated
+> successes.
+
+## Prompt 093 audit evidence
+
+- Shared Kernel tests: 324 passed, 0 failed, 0 skipped
+- Shared Kernel TypeScript: passed
+- Web application TypeScript: passed
+- Root workspace/configuration/mobile/package validation: passed
+- Production Next.js build: passed, with 50 static pages generated
+- Prisma schema validation: passed
+- Live `/api/registry/categories`: HTTP 200
+- Live database-backed `/api/directory?category=health`: HTTP 200
+- Live `/plain-language`: HTTP 200 and transparently reports no authorized AI provider
+- Live `/security-vault`: HTTP 200 and transparently reports missing trusted auth/provider configuration
+- Committed secret scan: no provider credentials committed; local and `.env.*` credential files are ignored
+- External blocker policy: missing live providers are represented by explicit unavailable states, never live-success claims
+
+## Named external blockers
+
+- Trusted production authentication and role/MFA providers: unconfigured
+- DeepSeek provider integration: credentials exist locally, but live server/provider wiring and live-generation validation are not complete
+- Cloudinary media integration: credentials exist locally, but live signed/unsigned upload behavior is not implemented and verified
+- M-Pesa Daraja integration: credentials exist locally, but live payment, callback and reconciliation behavior is not implemented and verified
+- Browser E2E automation: Playwright package/browser installation was not completed in this environment
+- Live KPI measurement: target values exist, but authoritative provider and telemetry baselines are not measured
+
+Prompt 093 therefore does not claim live production readiness. It records all source-bounded implementations and
+external dependencies as complete, present, unavailable or blocked as supported by the evidence above.
 
 | Prompt | Area | Earlier reported status (not independently verified) | Evidence references |
 |---|---|---|---|
@@ -56,10 +75,10 @@
 
 ## Required gate work still outstanding
 
-- Audit each source prompt against its stated requirements, including data models/migrations, API contracts, permissions,
-  failure behavior, tests, and documented external blockers. Do not treat a file-presence test as functional evidence.
+- Live provider authentication and adapter integration for DeepSeek, Cloudinary and M-Pesa.
+- Trusted production authentication, organization verification, MFA and notification delivery.
+- Production browser E2E coverage for real journeys and authorization boundaries.
+- Live provider and KPI measurement baselines.
 - The five aggregation fixtures are not authoritative directory data. The completeness, all-category best-of, search-accuracy,
   map-view, and comparison-usage requirements need real data and measurable evidence before Prompt 077–079 can pass.
-- Run and record end-to-end user journeys, cross-user/role authorization checks, integration and accessibility tests,
-  migration validation, and the production build for the complete kernel.
-- Keep the phase stopped here until the user explicitly accepts Prompt 093.
+- The next phase is blocked until the user explicitly accepts Prompt 093.

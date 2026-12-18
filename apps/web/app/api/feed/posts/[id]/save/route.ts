@@ -1,0 +1,25 @@
+import { createDatabaseClient } from '@bidhaalink/database';
+export async function POST(request: Request, context: { params: Promise<{ id: string }> }): Promise<Response> {
+  const userId = request.headers.get('x-bidhaalink-user-id')?.trim();
+  if (!userId) return Response.json({ error: 'Authentication is required', code: 'UNAUTHORIZED' }, { status: 401 });
+  const { id } = await context.params;
+  try {
+    const database = createDatabaseClient();
+    await database.postSave.upsert({
+      where: { postId_userId_collection: { postId: id, userId, collection: 'default' } },
+      create: { id: crypto.randomUUID(), postId: id, userId, collection: 'default' },
+      update: {},
+    });
+    return Response.json({ saved: true, event: 'feed.post.saved' }, { status: 201 });
+  } catch { return Response.json({ error: 'Post could not be saved', code: 'FEED_UNAVAILABLE' }, { status: 500 }); }
+}
+export async function DELETE(request: Request, context: { params: Promise<{ id: string }> }): Promise<Response> {
+  const userId = request.headers.get('x-bidhaalink-user-id')?.trim();
+  if (!userId) return Response.json({ error: 'Authentication is required', code: 'UNAUTHORIZED' }, { status: 401 });
+  const { id } = await context.params;
+  try {
+    const database = createDatabaseClient();
+    await database.postSave.deleteMany({ where: { postId: id, userId } });
+    return Response.json({ saved: false, event: 'feed.post.unsaved' });
+  } catch { return Response.json({ error: 'Post could not be unsaved', code: 'FEED_UNAVAILABLE' }, { status: 500 }); }
+}

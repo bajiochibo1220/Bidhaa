@@ -1,0 +1,25 @@
+batch: social-feed-prompt-063
+status: BLOCKED
+scope:
+  prompt: "003-social-feed/prompt-063.md"
+validation:
+  social_feed_tests:
+    exit_code: 0
+    passed: 30
+    failed: 0
+    skipped: 0
+  domain_build:
+    exit_code: 0
+  web_typecheck:
+    exit_code: 0
+  production_build:
+    exit_code: 0
+external_blockers:
+  - trusted_authentication
+  - cloudinary_media
+  - mpesa_wallet_checkout
+  - live_streaming
+  - notification_delivery
+  - browser_e2e
+  - live_analytics
+gate_decision: "Document 004 remains blocked until provider-backed journeys and E2E evidence are completed."

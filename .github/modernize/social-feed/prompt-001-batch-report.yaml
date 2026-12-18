@@ -1,0 +1,49 @@
+batch: social-feed-prompt-001
+status: PASS
+scope:
+  prompt: "003-social-feed/prompt-001.md"
+  implemented_only:
+    - "Public mixed-format Social Feed data contract"
+    - "Public-feed projection and Neon persistence"
+    - "Responsive front-door feed journey"
+    - "Fail-closed unauthenticated post creation"
+validation:
+  social_feed_tests:
+    exit_code: 0
+    passed: 3
+    failed: 0
+    skipped: 0
+  database_test:
+    exit_code: 0
+    passed: 1
+    failed: 0
+    skipped: 0
+  domain_build:
+    exit_code: 0
+  web_typecheck:
+    exit_code: 0
+  root_validation:
+    exit_code: 0
+  production_build:
+    exit_code: 0
+  migration_deploy:
+    exit_code: 0
+required_endpoints:
+  - method: GET
+    path: /api/feed
+    status: implemented
+    verification: "HTTP 200; empty public post list"
+  - method: POST
+    path: /api/feed
+    status: implemented
+    verification: "HTTP 503; AUTH_UNCONFIGURED"
+  - method: GET
+    path: /
+    status: implemented
+    verification: "HTTP 200"
+unresolved:
+  - "Trusted author authentication provider"
+  - "Post creation and publishing workflow"
+  - "Live browser E2E automation"
+  - "Category and commerce behaviors belong to later prompts"
+next_prompt: "003-social-feed/prompt-002.md"

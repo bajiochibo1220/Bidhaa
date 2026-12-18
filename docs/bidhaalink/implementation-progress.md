@@ -1,5 +1,92 @@
 # BidhaaLink Implementation Progress
 
+## Document 004 — Health
+
+### Prompt 001-041 implementation pass
+
+- Status: implemented and source-verified; provider-backed production journeys remain blocked
+- Evidence:
+  - `domains/health/src/public-information/index.ts`
+  - `domains/health/test/prompt-*.test.mjs`
+  - `apps/web/app/health/`
+  - `apps/web/app/api/health/`
+  - `packages/database/prisma/schema.prisma`
+  - `20261217000700_health_core`
+  - `20261217000800_health_seed`
+- Validation:
+  - 17 Health tests pass, 0 fail
+  - Health domain build passes
+  - Web typecheck passes
+  - Next.js production build passes
+  - Health migrations apply to Neon
+  - Live demo facilities, search, matching, emergency, quote and handoff routes respond successfully
+- External blockers:
+  - Trusted authentication and role persistence
+  - Live HMS, booking, insurance, pharmacy and ambulance providers
+  - Verified provider credentials and patient data access
+  - Browser E2E and live KPI measurements
+- Gate:
+  - Prompt 042 recorded as BLOCKED in `docs/bidhaalink/health-traceability.md`
+  - Document 005/Education has not started
+
+## Document 003 — Social Feed
+
+### Prompt 002 — Category-aware mixed-commerce feed controls
+
+- Status: implemented and locally verified
+- Scope: 20-category feed filter sourced from the category registry, public/category API filtering, calm 1–50 item batch validation, mixed user/business/institution card rendering, verified organization badge, landmark/location context, and inline business action placeholders.
+- Implementation:
+  - `domains/social-platform/src/feed/index.ts`
+  - `domains/social-platform/test/prompt-002.test.mjs`
+  - `apps/web/app/api/feed/route.ts`
+  - `apps/web/app/page.tsx`
+  - `apps/web/app/globals.css`
+- Validation:
+  - Social Feed tests: 6 passed, 0 failed
+  - Social Feed domain build: passed
+  - Web TypeScript: passed
+  - Root validation: passed
+  - Next.js production build: passed
+  - Live category feed: 200
+  - Live `limit=51`: 400 validation error
+  - Live category registry: 200 with 20 categories
+  - Live `/`: 200
+- External boundaries:
+  - Add-to-cart, booking, applications, ticket purchase and in-feed handoffs require authenticated users and later domain/provider implementations.
+  - Business action buttons remain disabled and disclose that transactions are not live.
+- Gate: Prompt 002 complete within the bounded feed-filter and presentation scope.
+- STOP: do not implement Prompt 003 in the same batch.
+
+### Prompt 001 — Social Feed front door foundation
+
+- Status: implemented and locally verified
+- Scope: public mixed-format feed data contract, public-only feed projection, Neon persistence, public GET API, responsive `/` feed journey, loading/error/empty states, and fail-closed unauthenticated POST.
+- Implementation:
+  - `domains/social-platform/src/feed/index.ts`
+  - `domains/social-platform/test/prompt-001.test.mjs`
+  - `apps/web/app/api/feed/route.ts`
+  - `apps/web/app/page.tsx`
+  - `apps/web/app/globals.css`
+  - `packages/database/prisma/schema.prisma`
+  - `packages/database/prisma/migrations/20261217000100_prompt001_social_feed/migration.sql`
+- Validation:
+  - Social Feed tests: 3 passed, 0 failed
+  - Database test: 1 passed, 0 failed
+  - Social Feed domain build: passed
+  - Web TypeScript: passed
+  - Root validation: passed
+  - Next.js production build: passed
+  - Neon migration: successfully applied
+  - Live `GET /api/feed`: 200 with `{"posts":[]}`
+  - Live `POST /api/feed`: 503 `AUTH_UNCONFIGURED`
+  - Live `/`: 200
+- External boundaries:
+  - No trusted author authentication provider is configured.
+  - Feed creation is intentionally disabled and cannot claim successful authoring.
+  - Category controls, commerce actions and feed personalization belong to later Social Feed prompts.
+- Gate: Prompt 001 accepted only within the bounded feed foundation. Prompt 002 is the next prompt.
+- STOP: do not implement Prompt 002 in the same batch.
+
 ## Shared Kernel
 
 ### Prompt 027 — Inbox

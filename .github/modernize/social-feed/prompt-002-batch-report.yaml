@@ -1,0 +1,42 @@
+batch: social-feed-prompt-002
+status: PASS
+scope:
+  prompt: "003-social-feed/prompt-002.md"
+  implemented_only:
+    - "20-category feed filtering"
+    - "Calm bounded feed batches"
+    - "Mixed user/business/institution cards"
+    - "Verified organization and location presentation"
+    - "Explicitly disabled inline business actions"
+validation:
+  social_feed_tests:
+    exit_code: 0
+    passed: 6
+    failed: 0
+    skipped: 0
+  domain_build:
+    exit_code: 0
+  web_typecheck:
+    exit_code: 0
+  root_validation:
+    exit_code: 0
+  production_build:
+    exit_code: 0
+required_endpoints:
+  - method: GET
+    path: /api/feed
+    status: implemented
+    verification: "Category and calm-limit query behavior verified"
+  - method: GET
+    path: /api/registry/categories
+    status: implemented
+    verification: "HTTP 200; 20 category entries"
+  - method: GET
+    path: /
+    status: implemented
+    verification: "HTTP 200"
+unresolved:
+  - "Trusted author authentication"
+  - "Live add-to-cart, booking, application and ticket providers"
+  - "Live browser E2E automation"
+next_prompt: "003-social-feed/prompt-003.md"

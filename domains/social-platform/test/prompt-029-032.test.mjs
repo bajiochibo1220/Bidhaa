@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import {
+  toggleReaction,
+  validateComment,
+  getShareChannels,
+  getModerationReasons,
+} from '../src/feed/index.ts';
+
+test('Prompt 029-032 toggles reactions and validates comments', () => {
+  assert.equal(toggleReaction(false, 'like'), 'like');
+  assert.equal(toggleReaction(true, 'like'), null);
+  assert.throws(() => validateComment('', null), /comment/i);
+  assert.equal(validateComment('Helpful', null), true);
+});
+
+test('Prompt 029-032 exposes share and moderation channels', () => {
+  assert.deepEqual(getShareChannels(), ['feed','story','dm','whatsapp','sms','email','external','copy_link']);
+  assert.ok(getModerationReasons().includes('misinformation'));
+  assert.ok(getModerationReasons().includes('harassment'));
+});

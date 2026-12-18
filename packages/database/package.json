@@ -7,9 +7,12 @@
   "types": "./src/index.ts",
   "scripts": {
     "db:validate": "prisma validate --schema prisma/schema.prisma",
-    "db:generate": "prisma generate --schema prisma/schema.prisma"
+    "db:generate": "prisma generate --schema prisma/schema.prisma",
+    "test": "node --test test/*.test.mjs",
+    "build": "prisma validate --schema prisma/schema.prisma"
   },
   "dependencies": {
+    "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "7.10.1"
   },
   "devDependencies": {

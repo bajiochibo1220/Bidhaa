@@ -1,0 +1,29 @@
+batch: health-prompt-042
+status: BLOCKED
+scope:
+  prompt: "004-health/prompt-042.md"
+validation:
+  health_domain_tests:
+    exit_code: 0
+    passed: 17
+    failed: 0
+  health_domain_build:
+    exit_code: 0
+  web_typecheck:
+    exit_code: 0
+  production_build:
+    exit_code: 0
+  health_core_migration:
+    exit_code: 0
+  health_seed_migration:
+    exit_code: 0
+external_blockers:
+  - trusted_health_authentication
+  - verified_provider_credentials
+  - hms_patient_portal_adapters
+  - live_booking_payment_insurance
+  - emergency_dispatch_and_nearest_er
+  - live_notifications
+  - browser_e2e
+  - live_health_kpi_measurement
+gate_decision: "Document 005 remains blocked until provider-backed Health journeys are completed or formally waived."
