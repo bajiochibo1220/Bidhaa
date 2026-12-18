@@ -24,11 +24,30 @@ out/
 *.p12
 *.pfx
 *.der
+*.crt
+*.cer
+*.jks
+*.keystore
+id_rsa
+id_ed25519
+id_ecdsa
+id_dsa
 credentials.json
 secrets.json
 service-account*.json
 **/credentials/
 **/secrets/
+**/.ssh/
+.aws/
+.azure/
+.gcloud/
+.config/gcloud/
+
+# Local infrastructure state and variable files
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
 
 # Logs
 *.log
