@@ -11,33 +11,57 @@ interface AppShellProps {
 const destinations = [
   { label: 'Home', href: '/', icon: 'Home' },
   { label: 'Search', href: '/search', icon: 'Search' },
-  { label: 'Recommendations', href: '/recommendations', icon: 'For You' },
+  { label: 'For you', href: '/recommendations', icon: 'For You' },
   { label: 'Directory', href: '/directory', icon: 'Directory' },
-  { label: 'Plain Language', href: '/plain-language', icon: 'Accessibility' },
-  { label: 'Security Vault', href: '/security-vault', icon: 'Security' },
-  { label: 'Data Governance', href: '/data-governance', icon: 'Privacy' },
-  { label: 'Favourites', href: '/favourites', icon: 'Favourites' },
-  { label: 'Create', href: '/create', icon: 'Create' },
+  { label: 'Health', href: '/health', icon: 'Health' },
+  { label: 'Reels', href: '/reels', icon: 'Reels' },
+  { label: 'Live', href: '/live', icon: 'Live' },
   { label: 'Notifications', href: '/notifications', icon: 'Notifications' },
   { label: 'Calendar', href: '/calendar', icon: 'Calendar' },
-  { label: 'Emergency', href: '/emergency', icon: 'Emergency' },
-  { label: 'Audit Log', href: '/audit-log', icon: 'Audit' },
-  { label: 'Profile', href: '/profile', icon: 'Profile' },
-  { label: 'Safety & Privacy', href: '/safety-privacy', icon: 'Safety' },
+  { label: 'Create a post', href: '/create', icon: 'Create' },
+  { label: 'Quotes', href: '/quotes', icon: 'Quotes' },
+  { label: 'Cart', href: '/cart', icon: 'Cart' },
+  { label: 'Media library', href: '/media', icon: 'Media' },
+  { label: 'Favourites', href: '/favourites', icon: 'Favourites' },
+  { label: 'Profile preview', href: '/profile/demo-public-user', icon: 'Profile' },
+  { label: 'Plain language', href: '/plain-language', icon: 'Accessibility' },
+  { label: 'Security vault', href: '/security-vault', icon: 'Security' },
+  { label: 'Data governance', href: '/data-governance', icon: 'Privacy' },
+  { label: 'Safety & privacy', href: '/safety-privacy', icon: 'Safety' },
+  { label: 'Emergency help', href: '/emergency', icon: 'Emergency' },
+  { label: 'Audit log', href: '/audit-log', icon: 'Audit' },
+  { label: 'Category registry', href: '/registry', icon: 'Registry' },
+  { label: 'Time-Bank', href: '/time-bank', icon: 'Time' },
+];
+
+const navigationGroups = [
+  { label: 'Community', description: 'Connect and keep up', items: [destinations[0]!, destinations[5]!, destinations[6]!, destinations[7]!] },
+  { label: 'Discover', description: 'Find what you need', items: [destinations[1]!, destinations[2]!, destinations[3]!, destinations[4]!] },
+  { label: 'Your activity', description: 'Things you are working on', items: [destinations[8]!, destinations[9]!, destinations[10]!, destinations[11]!, destinations[12]!] },
+  { label: 'Your account', description: 'Your profile and saved items', items: [destinations[13]!, destinations[14]!] },
+  { label: 'Trust & tools', description: 'Privacy, safety and platform tools', items: [destinations[15]!, destinations[16]!, destinations[17]!, destinations[18]!, destinations[19]!, destinations[20]!, destinations[21]!, destinations[22]!] },
 ];
 
 const phoneDestinations = [
   destinations[0]!,
-  destinations[2]!,
-  destinations[4]!,
-  destinations[5]!,
-  destinations[6]!,
+  { label: 'Search', href: '/search', icon: 'Search' },
+  destinations[9]!,
+  destinations[7]!,
+  destinations[14]!,
 ];
+
+const navigationGlyphs: Readonly<Record<string, string>> = {
+  Home: '⌂', Search: '⌕', 'For You': '✦', Directory: '▦', Accessibility: '◉',
+  Security: '◇', Privacy: '◈', Favourites: '♡', Create: '+', Notifications: '◌',
+  Calendar: '□', Emergency: '!', Audit: '≡', Profile: '○', Safety: '✓',
+  Health: '✚', Reels: '▷', Live: '●', Quotes: '❞', Cart: '⌑', Media: '▧',
+  Registry: '▦', Time: '◷',
+};
 
 export default function AppShell({ children }: AppShellProps) {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [history, setHistory] = useState<string[]>([]);
   const [sidebarSearch, setSidebarSearch] = useState('');
   const [bottomNavRole, setBottomNavRole] = useState<'public' | 'admin' | 'provider'>('public');
@@ -48,7 +72,10 @@ export default function AppShell({ children }: AppShellProps) {
         event.preventDefault();
         setPaletteOpen((open) => !open);
       }
-      if (event.key === 'Escape') setPaletteOpen(false);
+      if (event.key === 'Escape') {
+        setPaletteOpen(false);
+        setMobileMenuOpen(false);
+      }
     };
     window.addEventListener('keydown', onKeyDown);
 
@@ -95,34 +122,43 @@ export default function AppShell({ children }: AppShellProps) {
     <div className="app-shell">
       <a className="skip-link" href="#main-content">Skip to content</a>
       <header className="top-bar">
-        <a className="brand" href="/" aria-label="BidhaaLink home">BidhaaLink</a>
-        <button className="icon-button top-search" type="button" onClick={() => setPaletteOpen(true)} aria-label="Open command palette">Search</button>
+        <a className="brand" href="/" aria-label="BidhaaLink home"><span className="brand-mark" aria-hidden="true">B</span><span>BidhaaLink</span></a>
+        <button className="icon-button top-search" type="button" onClick={() => setPaletteOpen(true)} aria-label="Search BidhaaLink"><span aria-hidden="true">⌕</span><span>Search people, places and ideas</span><kbd>⌘ K</kbd></button>
+        <button className="mobile-menu-button" type="button" aria-expanded={mobileMenuOpen} aria-controls="primary-navigation" onClick={() => setMobileMenuOpen((open) => !open)}><span aria-hidden="true">☰</span><span className="sr-only">{mobileMenuOpen ? 'Close menu' : 'Open menu'}</span></button>
         <nav className="top-actions" aria-label="Account actions">
-          <a href="/notifications" aria-label="Notifications">Notifications</a>
-          <a href="/messages" aria-label="Messages">Messages</a>
-          <a href="/help" aria-label="Help">Help</a>
-          <a href="/profile" aria-label="Profile">Profile</a>
+          <a href="/notifications" aria-label="Notifications"><span aria-hidden="true">◌</span><span>Notifications</span></a>
+          <a href="/profile/demo-public-user" className="top-profile" aria-label="Profile preview"><span className="profile-avatar" aria-hidden="true">○</span><span>Profile</span></a>
         </nav>
       </header>
 
-      <aside className={sidebarCollapsed ? 'sidebar collapsed' : 'sidebar'} aria-label="Primary navigation">
-        <button className="sidebar-toggle" type="button" onClick={() => setSidebarCollapsed((collapsed) => !collapsed)} aria-expanded={!sidebarCollapsed}>
-          {sidebarCollapsed ? 'Open menu' : 'Collapse menu'}
-        </button>
-        {!sidebarCollapsed && <label className="sidebar-search"><span>Filter sidebar</span><input value={sidebarSearch} onChange={(event) => setSidebarSearch(event.target.value)} placeholder="Filter destinations" /></label>}
-        <nav>
-          {destinations.filter((destination) => `${destination.label} ${destination.href}`.toLowerCase().includes(sidebarSearch.trim().toLowerCase())).map((destination) => (
-            <a key={destination.href} href={destination.href} aria-current={pathname === destination.href ? 'page' : undefined}>
-              <span>{destination.icon}</span>
-              {!sidebarCollapsed && <span>{destination.label}</span>}
-            </a>
-          ))}
+      {mobileMenuOpen && <button className="mobile-nav-scrim" type="button" aria-label="Close navigation menu" onClick={() => setMobileMenuOpen(false)} />}
+      <aside id="primary-navigation" className={`sidebar${mobileMenuOpen ? ' mobile-menu-open' : ''}`} aria-label="Primary navigation">
+        <div className="sidebar-heading"><span className="sidebar-heading-mark" aria-hidden="true">✦</span><div><strong>Explore BidhaaLink</strong><small>Everything in one place</small></div></div>
+        <label className="sidebar-search"><span className="sr-only">Filter modules</span><span aria-hidden="true">⌕</span><input value={sidebarSearch} onChange={(event) => setSidebarSearch(event.target.value)} placeholder="Find a module" /></label>
+        <nav className="module-navigation">
+          {navigationGroups.map((group) => {
+            const items = group.items.filter((destination) => `${destination.label} ${destination.href}`.toLowerCase().includes(sidebarSearch.trim().toLowerCase()));
+            if (!items.length) return null;
+            const active = items.some((destination) => pathname === destination.href || (destination.href !== '/' && pathname.startsWith(`${destination.href}/`)) || (destination.href === '/profile/demo-public-user' && pathname.startsWith('/profile/')));
+            return (
+              <details className="module-group" key={group.label} open={active || Boolean(sidebarSearch.trim())}>
+                <summary><span className="module-group-copy"><strong>{group.label}</strong><small>{group.description}</small></span><span className="module-chevron" aria-hidden="true">⌄</span></summary>
+                <div className="module-links">
+                  {items.map((destination) => (
+                    <a key={destination.href} href={destination.href} aria-current={pathname === destination.href || (destination.href === '/profile/demo-public-user' && pathname.startsWith('/profile/')) ? 'page' : undefined} onClick={() => setMobileMenuOpen(false)}>
+                      <span className="nav-icon" aria-hidden="true">{navigationGlyphs[destination.icon] ?? '•'}</span><span>{destination.label}</span>
+                    </a>
+                  ))}
+                </div>
+              </details>
+            );
+          })}
+          {navigationGroups.every((group) => !group.items.some((destination) => `${destination.label} ${destination.href}`.toLowerCase().includes(sidebarSearch.trim().toLowerCase()))) && <p className="module-no-results" role="status">No modules match that search.</p>}
         </nav>
-        {!sidebarCollapsed && <div className="profile-card" aria-label="Current profile"><strong>Public workspace</strong><small>Role: {bottomNavRole}</small><label>Bottom role<select value={bottomNavRole} onChange={(event) => setBottomNavRole(event.target.value as typeof bottomNavRole)}><option value="public">Public</option><option value="admin">Admin</option><option value="provider">Provider</option></select></label></div>}
-        <a className="where-can-i-go" href="/where-to-go"><span aria-hidden="true">Compass</span>{!sidebarCollapsed && <span>Where can I go?</span>}</a>
+        <div className="sidebar-footer"><span className="sidebar-footer-dot" aria-hidden="true" /><span>Discover. Connect. Grow.</span></div>
       </aside>
 
-      <div className="content-column">
+      <div className={pathname === '/' ? 'content-column home-content-column' : 'content-column'}>
         <div className="context-bar">
           <button type="button" className="back-button" onClick={() => { window.location.href = parentHref; }} aria-label={`Back to ${parentHref}`}>← Back</button>
           <nav className="breadcrumbs" aria-label="Breadcrumb">
@@ -134,16 +170,10 @@ export default function AppShell({ children }: AppShellProps) {
       </div>
 
       <nav className="bottom-nav" aria-label="Phone navigation">
-        {(bottomNavRole === 'provider'
-          ? phoneDestinations
-          : bottomNavRole === 'admin'
-              ? [phoneDestinations[0]!, phoneDestinations[1]!, phoneDestinations[2]!, phoneDestinations[3]!, phoneDestinations[4]!]
-            : phoneDestinations
-        ).map((destination) => (
+        {phoneDestinations.map((destination) => (
           <a key={destination.href} href={destination.href} aria-current={pathname === destination.href ? 'page' : undefined}>
-            <span aria-hidden="true">{destination.icon}</span>
+            <span className="nav-icon" aria-hidden="true">{navigationGlyphs[destination.icon] ?? '•'}</span>
             <span>{destination.label}</span>
-            {destination.label === 'Notifications' && <span className="nav-badge" aria-label="3 unread notifications">3</span>}
           </a>
         ))}
       </nav>
