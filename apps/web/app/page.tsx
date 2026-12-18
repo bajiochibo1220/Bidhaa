@@ -183,13 +183,14 @@ export default function HomePage() {
               <div className="feed-empty-art" aria-hidden="true"><span>✦</span></div>
               <h2>Your community starts here</h2>
               <p>There are no public posts yet. Explore BidhaaLink and check back soon.</p>
-              <a href="/directory" className="feed-empty-action">Explore <span aria-hidden="true">→</span></a>
+              <a href="/search" className="feed-empty-action">Explore <span aria-hidden="true">→</span></a>
             </div>
           )}
           {!loading && !error && posts.length > 0 && (
             <div className="feed-stream" aria-label="Public social feed">
               {posts.map((post) => (
                 <article className="feed-card" key={post.id}>
+              <div className="feed-card-content">
               <header className="feed-card-author">
                 <span className="feed-avatar" aria-hidden="true">{post.authorName.trim().slice(0, 1).toUpperCase() || 'B'}</span>
                 <div className="feed-author-meta">
@@ -203,7 +204,6 @@ export default function HomePage() {
                   {post.authorVerified && <span className="feed-verified" aria-label="Verified organization">Verified</span>}
                   <span className="feed-post-time">{formatPostTime(post.createdAt)}{(post.locationLabel || post.landmark) ? ` · ${post.landmark ?? post.locationLabel}` : ''}</span>
                 </div>
-                <button className="feed-more-button" type="button" aria-label="More post options" title="More options">•••</button>
               </header>
               {post.title && <h2>{post.title}</h2>}
               {post.format === 'photo' && post.mediaUrl && (
@@ -219,8 +219,9 @@ export default function HomePage() {
                 <span className="feed-category-chip">{post.category}</span>
                 <span>{post.authorKind === 'business' ? 'Business' : post.authorKind === 'institution' ? 'Organization' : 'Community'}</span>
               </footer>
+              </div>
               <div className="feed-card-actions" aria-label="Card actions">
-                {cardActions(post).map((action) => (
+                {cardActions(post).filter((action) => ['like', 'comment', 'save', 'share'].includes(action)).map((action) => (
                   <button
                     type="button"
                     key={action}
@@ -250,6 +251,12 @@ export default function HomePage() {
         </div>
 
       </div>
+      <footer className="community-footer">
+        <a href="/terms">Terms</a><span aria-hidden="true">·</span>
+        <a href="/safety-privacy">Privacy &amp; safety</a><span aria-hidden="true">·</span>
+        <a href="/safety-privacy">Help &amp; safety</a><span aria-hidden="true">·</span>
+        <span>© {new Date().getFullYear()} BidhaaLink</span>
+      </footer>
     </section>
   );
 }

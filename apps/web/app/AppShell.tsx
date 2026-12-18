@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import ChatPanel from './ChatPanel';
 import AnchorPanel from './AnchorPanel';
+import { DEFAULT_CATEGORIES } from '../../../packages/shared-kernel/src/category-registry/index.ts';
 
 interface AppShellProps {
   children: ReactNode;
@@ -35,7 +36,7 @@ const destinations = [
 ];
 
 const navigationGroups = [
-  { label: 'Community', description: 'Connect and keep up', items: [destinations[0]!, destinations[5]!, destinations[6]!, destinations[7]!] },
+  { label: 'Community', description: 'Connect and keep up', items: [destinations[0]!, destinations[5]!, destinations[6]!, { label: 'Messages', href: '/inbox', icon: 'Messages' }, destinations[7]!] },
   { label: 'Discover', description: 'Find what you need', items: [destinations[1]!, destinations[2]!, destinations[3]!, destinations[4]!] },
   { label: 'Your activity', description: 'Things you are working on', items: [destinations[8]!, destinations[9]!, destinations[10]!, destinations[11]!, destinations[12]!] },
   { label: 'Your account', description: 'Your profile and saved items', items: [destinations[13]!, destinations[14]!] },
@@ -46,17 +47,32 @@ const phoneDestinations = [
   destinations[0]!,
   { label: 'Search', href: '/search', icon: 'Search' },
   destinations[9]!,
+  { label: 'Messages', href: '/inbox', icon: 'Messages' },
   destinations[7]!,
-  destinations[14]!,
 ];
 
 const navigationGlyphs: Readonly<Record<string, string>> = {
   Home: '⌂', Search: '⌕', 'For You': '✦', Directory: '▦', Accessibility: '◉',
   Security: '◇', Privacy: '◈', Favourites: '♡', Create: '+', Notifications: '◌',
-  Calendar: '□', Emergency: '!', Audit: '≡', Profile: '○', Safety: '✓',
+  Calendar: '□', Emergency: '!', Audit: '≡', Profile: '○', Safety: '✓', Messages: '▤',
   Health: '✚', Reels: '▷', Live: '●', Quotes: '❞', Cart: '⌑', Media: '▧',
   Registry: '▦', Time: '◷',
 };
+
+const categoryGlyphs: Readonly<Record<string, string>> = {
+  'heart-pulse': '♥', 'graduation-cap': '◆', wheat: '✳', sparkles: '✦', 'bed-double': '▰',
+  plane: '✈', shirt: '◇', utensils: '♨', building: '▥', armchair: '▣', blender: '◍',
+  hammer: '⚒', construction: '⚒', laptop: '▣', dumbbell: '⌁', 'briefcase-business': '▰',
+  ticket: '▫', landmark: '▤', 'car-front': '▰', megaphone: '◖',
+};
+
+const businessCategories = [...DEFAULT_CATEGORIES].sort((a, b) => {
+  if (a.slug === 'education-training') return -1;
+  if (b.slug === 'education-training') return 1;
+  if (a.slug === 'health') return 1;
+  if (b.slug === 'health') return -1;
+  return a.order - b.order;
+});
 
 export default function AppShell({ children }: AppShellProps) {
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -124,8 +140,23 @@ export default function AppShell({ children }: AppShellProps) {
       <header className="top-bar">
         <a className="brand" href="/" aria-label="BidhaaLink home"><span className="brand-mark" aria-hidden="true">B</span><span>BidhaaLink</span></a>
         <button className="icon-button top-search" type="button" onClick={() => setPaletteOpen(true)} aria-label="Search BidhaaLink"><span aria-hidden="true">⌕</span><span>Search people, places and ideas</span><kbd>⌘ K</kbd></button>
+        <details className="business-switcher">
+          <summary aria-label="Browse business categories"><span className="business-switcher-icon" aria-hidden="true">▦</span><span className="business-switcher-label">Businesses</span><span className="business-switcher-chevron" aria-hidden="true">⌄</span></summary>
+          <div className="business-menu">
+            <div className="business-menu-heading"><div><strong>Explore businesses</strong><span>Choose a category to discover its directory</span></div></div>
+            <nav aria-label="Business categories">
+              {businessCategories.map((category) => (
+                <a href={`/directory/${encodeURIComponent(category.slug)}`} key={category.id}>
+                  <span className={`business-category-glyph business-category-${category.id}`} aria-hidden="true">{categoryGlyphs[category.icon] ?? '•'}</span>
+                  <span>{category.name}</span><span className="business-category-arrow" aria-hidden="true">→</span>
+                </a>
+              ))}
+            </nav>
+          </div>
+        </details>
         <button className="mobile-menu-button" type="button" aria-expanded={mobileMenuOpen} aria-controls="primary-navigation" onClick={() => setMobileMenuOpen((open) => !open)}><span aria-hidden="true">☰</span><span className="sr-only">{mobileMenuOpen ? 'Close menu' : 'Open menu'}</span></button>
         <nav className="top-actions" aria-label="Account actions">
+          <a href="/inbox" aria-label="Messages"><span aria-hidden="true">▤</span><span>Messages</span></a>
           <a href="/notifications" aria-label="Notifications"><span aria-hidden="true">◌</span><span>Notifications</span></a>
           <a href="/profile/demo-public-user" className="top-profile" aria-label="Profile preview"><span className="profile-avatar" aria-hidden="true">○</span><span>Profile</span></a>
         </nav>

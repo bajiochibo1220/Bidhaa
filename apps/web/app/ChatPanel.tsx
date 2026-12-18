@@ -93,8 +93,8 @@ export default function ChatPanel() {
 
   return (
     <>
-      <button className="chat-launcher" type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-controls="ai-chat-panel">
-        AI Chat
+      <button className="chat-launcher" type="button" onClick={() => setOpen((value) => !value)} aria-label={open ? 'Close BidhaaLink AI assistant' : 'Open BidhaaLink AI assistant'} title="Ask BidhaaLink AI" aria-expanded={open} aria-controls="ai-chat-panel">
+        <span aria-hidden="true">✦</span><span className="chat-launcher-label">AI</span>
       </button>
       {open && (
         <section id="ai-chat-panel" className={expanded ? 'chat-panel chat-panel-expanded' : 'chat-panel'} aria-label="BidhaaLink AI chat">
