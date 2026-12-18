@@ -90,6 +90,12 @@ export default function HomePage() {
       : getSocialCardActions('user-post');
   };
 
+  const formatPostTime = (value: string) => {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return 'Recently';
+    return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+  };
+
   useEffect(() => {
     let active = true;
     fetch('/api/registry/categories')
@@ -141,14 +147,10 @@ export default function HomePage() {
     <section className="feed-page" aria-labelledby="feed-title">
       <header className="feed-heading">
         <div className="feed-heading-copy">
-          <p className="eyebrow"><span className="feed-live-dot" aria-hidden="true" /> YOUR COMMUNITY, IN ONE PLACE</p>
-          <h1 id="feed-title">A little closer to <span>what matters.</span></h1>
-          <p>Discover people, ideas and opportunities from across your community.</p>
+          <p className="eyebrow"><span className="feed-live-dot" aria-hidden="true" /> BIDHAALINK COMMUNITY</p>
+          <h1 id="feed-title">Community</h1>
         </div>
-        <div className="feed-create-wrap">
-          <button className="feed-create-button" type="button" disabled aria-label="Create a post; author authentication is not configured"><span aria-hidden="true">＋</span> Create post</button>
-          <small>Posting is coming soon</small>
-        </div>
+        <button className="feed-create-button" type="button" disabled aria-label="Create a post; author authentication is not configured" title="Posting will be available when sign-in is enabled"><span aria-hidden="true">＋</span><span className="feed-create-label">Create</span></button>
       </header>
 
       <div className="feed-layout">
@@ -157,37 +159,31 @@ export default function HomePage() {
             <nav className="feed-tabs" aria-label="Feed view">
               {(['for_you', 'following', 'nearby', 'trending'] as const).map((item) => (
                 <button type="button" key={item} aria-pressed={view === item} onClick={() => setView(item)}>
-                  {item === 'for_you' ? 'For you' : item.charAt(0).toUpperCase() + item.slice(1)}
+                  {item === 'for_you' ? 'For you' : item === 'nearby' ? 'Nearby' : item.charAt(0).toUpperCase() + item.slice(1)}
                 </button>
               ))}
             </nav>
-            <form className="feed-search-controls" role="search" onSubmit={(event) => event.preventDefault()}>
-              <label className="feed-search-label"><span className="sr-only">Search the feed</span><span className="feed-search-icon" aria-hidden="true">⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search people, places and ideas" /></label>
+            <div className="feed-toolbar">
+              <label className="feed-search-label"><span className="sr-only">Search the feed</span><span className="feed-search-icon" aria-hidden="true">⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search the community" /></label>
               <details className="feed-filter-details">
-                <summary><span aria-hidden="true">☷</span> Filters</summary>
+                <summary aria-label="Feed filters"><span aria-hidden="true">☷</span><span className="feed-filter-label">Filters</span></summary>
                 <div className="feed-filter-popover">
+                  <label>Category<select value={category} onChange={(event) => setCategory(event.target.value)}><option value="all">All categories</option>{categories.map((item) => <option key={item.id} value={item.slug}>{item.name}</option>)}</select></label>
                   <label>Content type<select value={type} onChange={(event) => setType(event.target.value)}><option value="all">All types</option><option value="user-post">Posts</option><option value="product">Products</option><option value="service">Services</option><option value="job">Jobs</option><option value="event">Events</option><option value="article">Articles</option></select></label>
                   <label>Posted by<select value={source} onChange={(event) => setSource(event.target.value)}><option value="all">Everyone</option><option value="users">People</option><option value="businesses">Businesses</option><option value="verified">Verified</option></select></label>
                 </div>
               </details>
-            </form>
-            <nav className="feed-categories" aria-label="Filter feed by category">
-              <button type="button" aria-pressed={category === 'all'} onClick={() => setCategory('all')}>All</button>
-              {categories.map((item) => (
-                <button type="button" key={item.id} aria-pressed={category === item.slug} onClick={() => setCategory(item.slug)}>{item.name}</button>
-              ))}
-            </nav>
+            </div>
           </div>
 
           {loading && <div className="feed-state feed-loading" role="status"><span className="feed-spinner" aria-hidden="true" />Finding your community…</div>}
           {!loading && error && <div className="feed-state feed-error" role="alert"><strong>We couldn’t load the feed.</strong><span>{error}</span></div>}
           {!loading && !error && posts.length === 0 && (
             <div className="feed-empty" role="status">
-              <div className="feed-empty-art" aria-hidden="true"><span>✦</span><i>•</i><b>◦</b></div>
-              <p className="feed-empty-kicker">A FRESH START</p>
-              <h2>Your feed is ready to grow.</h2>
-              <p>There aren’t any public posts here yet. Explore a category to find useful places and people while your community gets started.</p>
-              <a href="/directory" className="feed-empty-action">Explore the directory <span aria-hidden="true">→</span></a>
+              <div className="feed-empty-art" aria-hidden="true"><span>✦</span></div>
+              <h2>Your community starts here</h2>
+              <p>There are no public posts yet. Explore BidhaaLink and check back soon.</p>
+              <a href="/directory" className="feed-empty-action">Explore <span aria-hidden="true">→</span></a>
             </div>
           )}
           {!loading && !error && posts.length > 0 && (
@@ -195,7 +191,8 @@ export default function HomePage() {
               {posts.map((post) => (
                 <article className="feed-card" key={post.id}>
               <header className="feed-card-author">
-                <div>
+                <span className="feed-avatar" aria-hidden="true">{post.authorName.trim().slice(0, 1).toUpperCase() || 'B'}</span>
+                <div className="feed-author-meta">
                   <button
                     className="feed-author-link"
                     type="button"
@@ -204,10 +201,10 @@ export default function HomePage() {
                     <strong>{post.authorName}</strong>
                   </button>
                   {post.authorVerified && <span className="feed-verified" aria-label="Verified organization">Verified</span>}
+                  <span className="feed-post-time">{formatPostTime(post.createdAt)}{(post.locationLabel || post.landmark) ? ` · ${post.landmark ?? post.locationLabel}` : ''}</span>
                 </div>
-                <span>{post.authorKind}</span>
+                <button className="feed-more-button" type="button" aria-label="More post options" title="More options">•••</button>
               </header>
-              <span className="feed-card-type">{post.cardType?.replaceAll('_', '-') ?? 'user-post'}</span>
               {post.title && <h2>{post.title}</h2>}
               {post.format === 'photo' && post.mediaUrl && (
                 <img src={post.mediaUrl} alt={post.mediaAlt ?? ''} />
@@ -217,12 +214,10 @@ export default function HomePage() {
                   <source src={post.mediaUrl} />
                 </video>
               )}
-              <p>{post.body}</p>
+              <p className="feed-post-body">{post.body}</p>
               <footer>
-                <span>{post.category}</span>
-                {(post.locationLabel || post.landmark) && (
-                  <span>{post.landmark ? `Near ${post.landmark}` : post.locationLabel}</span>
-                )}
+                <span className="feed-category-chip">{post.category}</span>
+                <span>{post.authorKind === 'business' ? 'Business' : post.authorKind === 'institution' ? 'Organization' : 'Community'}</span>
               </footer>
               <div className="feed-card-actions" aria-label="Card actions">
                 {cardActions(post).map((action) => (
@@ -230,7 +225,10 @@ export default function HomePage() {
                     type="button"
                     key={action}
                     disabled={!['like','save','share','comment','open'].includes(action)}
-                    onClick={action === 'save'
+                    aria-label={action === 'like' ? 'Like post' : action === 'save' ? 'Save post' : action === 'share' ? 'Share post' : action === 'comment' ? 'Comment on post' : action}
+                    onClick={action === 'open'
+                      ? () => saveAndNavigate(`/feed/${encodeURIComponent(post.id)}`)
+                      : action === 'save'
                       ? () => void savePost(post)
                       : action === 'like'
                         ? () => void likePost(post)
@@ -240,22 +238,10 @@ export default function HomePage() {
                             ? () => saveAndNavigate(`/feed/${encodeURIComponent(post.id)}#comments`)
                             : undefined}
                   >
-                    {action === 'cart' ? 'Add to cart'
-                      : action === 'talk' ? "Let's talk"
-                      : action === 'buy' ? 'Buy ticket'
-                      : action === 'rsvp' ? 'RSVP'
-                      : action === 'view' ? 'View'
-                      : action === 'read' ? 'Read'
-                      : action === 'save' ? 'Save to Favourites'
-                      : action.charAt(0).toUpperCase() + action.slice(1)}
+                    <span aria-hidden="true">{action === 'like' ? '♡' : action === 'comment' ? '◯' : action === 'share' ? '↗' : action === 'save' ? '♧' : action === 'open' ? '↗' : '•'}</span>
+                    <span className="feed-action-label">{action === 'save' ? 'Save' : action.charAt(0).toUpperCase() + action.slice(1)}</span>
                   </button>
                 ))}
-                <button
-                  type="button"
-                  onClick={() => saveAndNavigate(`/feed/${encodeURIComponent(post.id)}`)}
-                >
-                  Open post
-                </button>
               </div>
                 </article>
               ))}
@@ -263,21 +249,6 @@ export default function HomePage() {
           )}
         </div>
 
-        <aside className="feed-side-column" aria-label="Explore BidhaaLink">
-          <section className="feed-welcome-card">
-            <span className="feed-side-icon" aria-hidden="true">✦</span>
-            <p className="feed-side-kicker">WELCOME TO BIDHAALINK</p>
-            <h2>Good things happen when we connect.</h2>
-            <p>One place to discover what’s happening and find the people, services and opportunities around you.</p>
-          </section>
-          <section className="feed-explore-card">
-            <div className="feed-side-card-heading"><h2>Explore</h2><a href="/directory">See all</a></div>
-            <a href="/directory?category=health"><span className="explore-icon explore-health">✚</span><span><strong>Health</strong><small>Care and wellness</small></span><b aria-hidden="true">→</b></a>
-            <a href="/directory?category=education"><span className="explore-icon explore-learn">⌂</span><span><strong>Learn</strong><small>Education and skills</small></span><b aria-hidden="true">→</b></a>
-            <a href="/directory?category=agriculture"><span className="explore-icon explore-grow">✿</span><span><strong>Grow</strong><small>Farming and food</small></span><b aria-hidden="true">→</b></a>
-          </section>
-          <p className="feed-side-note">Public information may be incomplete. Check details with the provider before making decisions.</p>
-        </aside>
       </div>
     </section>
   );
