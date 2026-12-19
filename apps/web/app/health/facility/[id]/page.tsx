@@ -18,12 +18,17 @@ type HealthFacility = {
   readonly camps: readonly { readonly id: string; readonly name: string; readonly description: string; readonly date: string; readonly free: boolean }[];
   readonly reviews: readonly { readonly id: string; readonly rating: number; readonly title?: string | null; readonly text: string; readonly response?: string | null }[];
   readonly jobs: readonly { readonly id: string; readonly title: string; readonly type: string; readonly description: string; readonly location?: string | null; readonly deadline?: string | null; readonly applyMethod?: string | null }[];
+  readonly handoffs: readonly { readonly id: string; readonly title: string; readonly description?: string | null; readonly url: string; readonly category: string; readonly disclaimerRequired: boolean }[];
 };
 
 function safeImage(value: string | null | undefined): string | undefined {
   if (!value) return undefined;
   if (value.startsWith('/') && !value.startsWith('//')) return value;
   try { const url = new URL(value); return url.protocol === 'https:' ? value : undefined; } catch { return undefined; }
+}
+
+function safeExternal(value: string): string | undefined {
+  try { const url = new URL(value); return url.protocol === 'https:' ? url.toString() : undefined; } catch { return undefined; }
 }
 
 function displayHours(value: unknown): string {
@@ -69,6 +74,7 @@ export default function HealthFacilityPage({ params }: { readonly params: Promis
     {facility.providers.length > 0 && <section className="health-profile-section"><h2>Doctors and staff</h2><div className="health-profile-grid">{facility.providers.map((item) => <article key={item.id}>{safeImage(item.photoUrl) && <img src={safeImage(item.photoUrl)} alt="" loading="lazy" decoding="async" />}<h3>{item.name}</h3><p>{item.title} · {item.specialty}</p>{item.qualifications && <p>{item.qualifications}</p>}{item.languages?.length ? <p>Languages: {item.languages.join(', ')}</p> : null}{item.priceRange && <p>Consultation: {item.priceRange}</p>}<a href={`/health/book/${encodeURIComponent(facility.id)}`}>Request appointment</a></article>)}</div></section>}
     {facility.services.length > 0 && <section className="health-profile-section"><h2>Services and prices</h2><div className="health-profile-grid">{facility.services.map((item) => <article key={item.id}><h3>{item.name}</h3>{item.description && <p>{item.description}</p>}{item.price !== null && item.price !== undefined && item.currency === 'KES' && <p>KSh {new Intl.NumberFormat('en-KE').format(item.price)}</p>}{item.price == null && <p>Contact the facility for pricing</p>}</article>)}</div></section>}
     {(facility.referralPolicy || facility.referralRequirements.length > 0) && <section className="health-profile-section"><h2>Referrals</h2>{facility.referralPolicy && <p>{facility.referralPolicy}</p>}{facility.referralRequirements.length > 0 && <ul>{facility.referralRequirements.map((item) => <li key={item}>{item}</li>)}</ul>}{facility.referralContact && <p>Referral contact: {facility.referralContact}</p>}</section>}
+    {facility.handoffs.filter((item) => item.category === 'referral_partner' && safeExternal(item.url)).length > 0 && <section className="health-profile-section"><h2>Referral partners</h2>{facility.handoffs.filter((item) => item.category === 'referral_partner' && safeExternal(item.url)).map((item) => <article key={item.id}><h3>{item.title}</h3>{item.description && <p>{item.description}</p>}{item.disclaimerRequired && <p>You will continue to the partner’s website.</p>}<a href={safeExternal(item.url)} target="_blank" rel="noreferrer">Continue to referral partner</a></article>)}</section>}
     {(facility.insuranceAccepted.length > 0 || facility.paymentMethods.length > 0) && <section className="health-profile-section"><h2>Insurance and payment</h2>{facility.insuranceAccepted.length > 0 && <p>Accepted cover: {facility.insuranceAccepted.join(', ')}</p>}{facility.paymentMethods.length > 0 && <p>Payment methods: {facility.paymentMethods.join(', ')}</p>}</section>}
     {(facility.open24Hours || facility.ambulanceAvailable || facility.emergencyServices.length > 0 || facility.emergencyPhone) && <section className="health-profile-section"><h2>Emergency services</h2>{facility.open24Hours && <p>Open 24 hours</p>}{facility.ambulanceAvailable && <p>Ambulance available</p>}{facility.emergencyPhone && <p>Emergency contact: <a href={`tel:${facility.emergencyPhone}`}>{facility.emergencyPhone}</a></p>}{facility.emergencyServices.length > 0 && <p>{facility.emergencyServices.join(', ')}</p>}</section>}
     {facility.facilityFeatures.length > 0 && <section className="health-profile-section"><h2>Facilities and access</h2><ul>{facility.facilityFeatures.map((item) => <li key={item}>{item}</li>)}</ul></section>}

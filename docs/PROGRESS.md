@@ -12,6 +12,7 @@
 - Added architecture, category extension, Health and shared-kernel traceability notes. Full worktree contains earlier user changes; no existing changes were discarded.
 - Connected the super-admin Social report queue to stored `SocialReport` records. Admins can review report context, dismiss reports, remove the reported post from published feed results, or record an account action; each decision is saved with an audit log entry.
 - Added facility-scoped Health admin workflows for upcoming camps, Health job listings and facility notices. Authorized facility managers can create, list and archive records; validation and audit entries are applied, and the existing verified public profile surfaces active records.
+- Added Health referral-partner management using the shared handoff-link records. Facility managers can publish and deactivate secure HTTPS partner links; the verified public profile displays them with an external-site disclosure. No patient referral or diagnosis data is collected.
 
 ### Local verification
 
@@ -23,6 +24,7 @@
 - Vercel build log fix: added `@bidhaalink/security` as a web workspace dependency and assigned the workspace version `0.0.0`, updating the npm lockfile. Verified the local workspace link, web typecheck, package/root checks and production build (119 routes).
 - Moderation queue increment: web TypeScript check passes and production build passes with 120 routes, including `/api/admin/reports`. Decisions persist to report status and audit log; post removal sets the post status to `removed`.
 - Health operations increment: web TypeScript check and production build pass with 121 routes, including `/api/health/admin/operations`. Camp/job/notice data uses the existing Health schema and appears on the existing public facility profile after publishing.
+- Health referral partner increment: TypeScript and production build pass; the profile filters referral links to active `https:` destinations and clearly indicates the external handoff.
 - Shared-kernel test suite has a documentation assertion failure in Prompt 036; current traceability still needs that legacy prompt evidence reconciled before the suite passes.
 - `git diff --check` reports no whitespace errors (only Windows line-ending conversion warnings).
 

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { healthFacilityAccess } from '../_access';
 
-const resources = ['camps', 'jobs', 'notices'] as const;
+const resources = ['camps', 'jobs', 'notices', 'partners'] as const;
 type Resource = typeof resources[number];
 function text(body: Record<string, unknown>, key: string, max: number): string | null {
   const value = body[key];
@@ -17,7 +17,9 @@ export async function GET(request: Request): Promise<Response> {
   try {
     const access = await healthFacilityAccess(request, facilityId, 'profile:read');
     if (!access) return Response.json({ error: 'You do not have permission to view this module.' }, { status: 403 });
-    const items = resource === 'camps'
+    const items = resource === 'partners'
+      ? await access.database.healthHandoffLink.findMany({ where: { facilityId, category: 'referral_partner', active: true }, orderBy: [{ order: 'asc' }, { createdAt: 'asc' }], take: 100, select: { id: true, title: true, description: true, url: true, disclaimerRequired: true } })
+      : resource === 'camps'
       ? await access.database.healthCamp.findMany({ where: { facilityId, status: 'upcoming' }, orderBy: { date: 'asc' }, take: 100, select: { id: true, name: true, description: true, date: true, locationId: true, servicesOffered: true, free: true, registrationRequired: true, registrationUrl: true } })
       : resource === 'jobs'
         ? await access.database.healthJob.findMany({ where: { facilityId, status: 'active' }, orderBy: { createdAt: 'desc' }, take: 100, select: { id: true, title: true, type: true, description: true, location: true, salaryRange: true, deadline: true, applyMethod: true, contactEmail: true } })
@@ -38,7 +40,11 @@ export async function POST(request: Request): Promise<Response> {
     if (!access) return Response.json({ error: 'You do not have permission to manage this module.' }, { status: 403 });
     const id = randomUUID();
     let item: unknown;
-    if (resource === 'camps') {
+    if (resource === 'partners') {
+      const title = text(body, 'title', 160); const url = text(body, 'url', 500); const description = typeof body.description === 'string' ? body.description.trim().slice(0, 1000) : '';
+      if (!title || !url || !/^https:\/\//i.test(url)) return Response.json({ error: 'Add a partner name and a secure https:// referral destination.' }, { status: 400 });
+      item = await access.database.healthHandoffLink.create({ data: { id, facilityId, title, description: description || null, url, category: 'referral_partner', disclaimerRequired: true, openedInNewTab: true, active: true }, select: { id: true, title: true, description: true, url: true, disclaimerRequired: true } });
+    } else if (resource === 'camps') {
       const name = text(body, 'name', 160); const description = text(body, 'description', 2000); const date = typeof body.date === 'string' ? new Date(body.date) : null;
       const registrationUrl = body.registrationUrl === '' || body.registrationUrl === undefined ? null : text(body, 'registrationUrl', 500);
       if (!name || !description || !date || !Number.isFinite(date.getTime()) || date.getTime() < Date.now() || (body.registrationUrl && !registrationUrl)) return Response.json({ error: 'Add a camp name, description and future date. Use a valid registration link when provided.' }, { status: 400 });
@@ -70,7 +76,7 @@ export async function DELETE(request: Request): Promise<Response> {
     const access = await healthFacilityAccess(request, facilityId, 'profile:manage');
     if (!access) return Response.json({ error: 'You do not have permission to manage this module.' }, { status: 403 });
     const where = { id, facilityId };
-    const result = resource === 'camps' ? await access.database.healthCamp.updateMany({ where, data: { status: 'cancelled' } }) : resource === 'jobs' ? await access.database.healthJob.updateMany({ where, data: { status: 'closed' } }) : await access.database.healthWarning.updateMany({ where, data: { status: 'inactive' } });
+    const result = resource === 'partners' ? await access.database.healthHandoffLink.updateMany({ where, data: { active: false } }) : resource === 'camps' ? await access.database.healthCamp.updateMany({ where, data: { status: 'cancelled' } }) : resource === 'jobs' ? await access.database.healthJob.updateMany({ where, data: { status: 'closed' } }) : await access.database.healthWarning.updateMany({ where, data: { status: 'inactive' } });
     if (!result.count) return Response.json({ error: 'This record could not be found.' }, { status: 404 });
     await access.database.auditLog.create({ data: { id: randomUUID(), actorId: access.accountId, actorType: access.role, action: `health.${resource}.archived`, entityType: `Health${resource}`, entityId: id, category: 'health', changes: { archived: true }, metadata: {} } });
     return Response.json({ archived: true });
