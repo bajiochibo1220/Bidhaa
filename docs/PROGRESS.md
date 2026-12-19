@@ -13,6 +13,7 @@
 - Connected the super-admin Social report queue to stored `SocialReport` records. Admins can review report context, dismiss reports, remove the reported post from published feed results, or record an account action; each decision is saved with an audit log entry.
 - Added facility-scoped Health admin workflows for upcoming camps, Health job listings and facility notices. Authorized facility managers can create, list and archive records; validation and audit entries are applied, and the existing verified public profile surfaces active records.
 - Added Health referral-partner management using the shared handoff-link records. Facility managers can publish and deactivate secure HTTPS partner links; the verified public profile displays them with an external-site disclosure. No patient referral or diagnosis data is collected.
+- Added a private Health facility asset register for equipment category, tag, condition, location and maintenance dates. Records are facility-scoped, permission-checked, auditable, and soft-disposed rather than deleted. Migration `20261220000200_health_facility_assets` was applied successfully to the configured PostgreSQL database.
 
 ### Local verification
 
@@ -25,6 +26,7 @@
 - Moderation queue increment: web TypeScript check passes and production build passes with 120 routes, including `/api/admin/reports`. Decisions persist to report status and audit log; post removal sets the post status to `removed`.
 - Health operations increment: web TypeScript check and production build pass with 121 routes, including `/api/health/admin/operations`. Camp/job/notice data uses the existing Health schema and appears on the existing public facility profile after publishing.
 - Health referral partner increment: TypeScript and production build pass; the profile filters referral links to active `https:` destinations and clearly indicates the external handoff.
+- Health asset register increment: Prisma schema validation/client generation pass; migration applied; web typecheck and production build pass with 121 routes.
 - Shared-kernel test suite has a documentation assertion failure in Prompt 036; current traceability still needs that legacy prompt evidence reconciled before the suite passes.
 - `git diff --check` reports no whitespace errors (only Windows line-ending conversion warnings).
 
@@ -32,7 +34,7 @@
 
 - No Playwright runtime is installed/available in this workspace. Required 390x844 and 1366x768 screenshots, visual overlap/horizontal-scroll review, and performance measurements have not been produced for this milestone.
 - No deployed preview URL is available in this task; full production route journeys, real customer/business accounts and Health appointment journeys have not been run. The shared-kernel/Health migration was applied to the configured database.
-- Health staff invites only grant access to an existing active account; no SMS/email invitation delivery exists. Referral intake/partner management, insurance verification workflows, emergency response dispatch and facility asset inventory are not implemented as operational records. Insurance/referral/emergency public information is editable in the facility profile; notices, camps and jobs now have CRUD/soft-archive workflows.
+- Health staff invites only grant access to an existing active account; no SMS/email invitation delivery exists. Referral intake/partner management, insurance verification workflows and emergency response dispatch are not fully implemented as operational workflows. Referral partners are managed as external links; insurance/referral/emergency public information is editable in the facility profile; notices, camps, jobs and assets now have management workflows.
 - The moderation account action currently records a review outcome; it does not suspend/ban an account. The category admin section is still a registry/seed workflow, not a full editable configuration UI.
 - Social video/image upload and compression are not wired to a storage provider. For You is chronological, not a measured ranking. Media similarity recommendations are not implemented.
 - Account deletion is not yet connected to a complete production data-rights workflow. Confirm existing data-governance request APIs before treating deletion as available.

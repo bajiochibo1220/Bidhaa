@@ -1947,6 +1947,7 @@ model HealthFacility {
   jobs             HealthJob[]
   staffMemberships HealthStaffMembership[]
   appointmentRequests HealthAppointmentRequest[]
+  assets           HealthFacilityAsset[]
 
   @@index([type])
   @@index([locationId])
@@ -1969,6 +1970,26 @@ model HealthStaffMembership {
   @@unique([facilityId, accountId])
   @@index([accountId, status])
   @@index([facilityId, status])
+}
+
+model HealthFacilityAsset {
+  id             String         @id @default(cuid())
+  facilityId     String
+  name           String
+  category       String
+  assetTag       String?
+  condition      String         @default("operational")
+  location       String?
+  lastServicedAt DateTime?
+  maintenanceDue DateTime?
+  status         String         @default("active")
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  facility       HealthFacility @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+
+  @@index([facilityId, status])
+  @@index([facilityId, maintenanceDue])
+  @@unique([facilityId, assetTag])
 }
 
 model HealthAppointmentRequest {
