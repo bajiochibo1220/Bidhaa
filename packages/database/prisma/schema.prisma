@@ -1995,6 +1995,8 @@ model HealthFacilityAsset {
 model HealthAppointmentRequest {
   id                    String         @id
   facilityId            String
+  requestType           String         @default("appointment")
+  referralSource        String?
   requesterAccountId    String?
   requesterNameEnc      String
   requesterPhoneEnc     String
@@ -2013,6 +2015,7 @@ model HealthAppointmentRequest {
   facility              HealthFacility @relation(fields: [facilityId], references: [id], onDelete: Cascade)
 
   @@index([facilityId, status, preferredAt])
+  @@index([facilityId, requestType, status])
   @@index([facilityId, personalDataExpiresAt])
   @@index([requesterAccountId, createdAt])
 }
