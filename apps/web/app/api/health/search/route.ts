@@ -9,15 +9,27 @@ export async function GET(request: Request): Promise<Response> {
   try {
     const database = createDatabaseClient();
     const facilities = await database.healthFacility.findMany({
-      where: query ? { OR: [{ name: { contains: query, mode: 'insensitive' } }, { about: { contains: query, mode: 'insensitive' } }] } : {},
+      where: {
+        status: 'active',
+        verified: true,
+        ...(query ? { OR: [{ name: { contains: query, mode: 'insensitive' } }, { about: { contains: query, mode: 'insensitive' } }] } : {}),
+      },
       take: 20,
     });
     const services = await database.healthService.findMany({
-      where: query ? { OR: [{ name: { contains: query, mode: 'insensitive' } }, { description: { contains: query, mode: 'insensitive' } }] } : {},
+      where: {
+        status: 'active',
+        facility: { status: 'active', verified: true },
+        ...(query ? { OR: [{ name: { contains: query, mode: 'insensitive' } }, { description: { contains: query, mode: 'insensitive' } }] } : {}),
+      },
       take: 20,
     });
     const providers = await database.healthProvider.findMany({
-      where: query ? { OR: [{ name: { contains: query, mode: 'insensitive' } }, { specialty: { contains: query, mode: 'insensitive' } }] } : {},
+      where: {
+        status: 'active',
+        facility: { status: 'active', verified: true },
+        ...(query ? { OR: [{ name: { contains: query, mode: 'insensitive' } }, { specialty: { contains: query, mode: 'insensitive' } }] } : {}),
+      },
       take: 20,
     });
     return Response.json({
@@ -25,8 +37,8 @@ export async function GET(request: Request): Promise<Response> {
       facilities,
       services,
       providers,
-      source: 'demo',
-      disclaimer: 'Demo discovery results only; not medical advice or clinical availability.',
+      source: 'verified-directory',
+      disclaimer: 'Public provider information only; not medical advice or a guarantee of availability.',
     });
   } catch {
     return Response.json({ error: 'Health search is unavailable', code: 'HEALTH_UNAVAILABLE' }, { status: 500 });

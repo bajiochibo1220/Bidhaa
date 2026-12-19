@@ -1,70 +1,12 @@
 'use client';
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import ChatPanel from './ChatPanel';
-import AnchorPanel from './AnchorPanel';
 import { DEFAULT_CATEGORIES } from '../../../packages/shared-kernel/src/category-registry/index.ts';
 
 interface AppShellProps {
   children: ReactNode;
 }
-
-const destinations = [
-  { label: 'Home', href: '/', icon: 'Home' },
-  { label: 'Search', href: '/search', icon: 'Search' },
-  { label: 'For you', href: '/recommendations', icon: 'For You' },
-  { label: 'Directory', href: '/directory', icon: 'Directory' },
-  { label: 'Health', href: '/health', icon: 'Health' },
-  { label: 'Reels', href: '/reels', icon: 'Reels' },
-  { label: 'Live', href: '/live', icon: 'Live' },
-  { label: 'Notifications', href: '/notifications', icon: 'Notifications' },
-  { label: 'Calendar', href: '/calendar', icon: 'Calendar' },
-  { label: 'Create a post', href: '/create', icon: 'Create' },
-  { label: 'Quotes', href: '/quotes', icon: 'Quotes' },
-  { label: 'Cart', href: '/cart', icon: 'Cart' },
-  { label: 'Media library', href: '/media', icon: 'Media' },
-  { label: 'Favourites', href: '/favourites', icon: 'Favourites' },
-  { label: 'Profile preview', href: '/profile/demo-public-user', icon: 'Profile' },
-  { label: 'Plain language', href: '/plain-language', icon: 'Accessibility' },
-  { label: 'Security vault', href: '/security-vault', icon: 'Security' },
-  { label: 'Data governance', href: '/data-governance', icon: 'Privacy' },
-  { label: 'Safety & privacy', href: '/safety-privacy', icon: 'Safety' },
-  { label: 'Emergency help', href: '/emergency', icon: 'Emergency' },
-  { label: 'Audit log', href: '/audit-log', icon: 'Audit' },
-  { label: 'Category registry', href: '/registry', icon: 'Registry' },
-  { label: 'Time-Bank', href: '/time-bank', icon: 'Time' },
-];
-
-const navigationGroups = [
-  { label: 'Community', description: 'Connect and keep up', items: [destinations[0]!, destinations[5]!, destinations[6]!, { label: 'Messages', href: '/inbox', icon: 'Messages' }, destinations[7]!] },
-  { label: 'Discover', description: 'Find what you need', items: [destinations[1]!, destinations[2]!, destinations[3]!, destinations[4]!] },
-  { label: 'Your activity', description: 'Things you are working on', items: [destinations[8]!, destinations[9]!, destinations[10]!, destinations[11]!, destinations[12]!] },
-  { label: 'Your account', description: 'Your profile and saved items', items: [destinations[13]!, destinations[14]!] },
-  { label: 'Trust & tools', description: 'Privacy, safety and platform tools', items: [destinations[15]!, destinations[16]!, destinations[17]!, destinations[18]!, destinations[19]!, destinations[20]!, destinations[21]!, destinations[22]!] },
-];
-
-const phoneDestinations = [
-  destinations[0]!,
-  { label: 'Search', href: '/search', icon: 'Search' },
-  destinations[9]!,
-  { label: 'Messages', href: '/inbox', icon: 'Messages' },
-  destinations[7]!,
-];
-
-const navigationGlyphs: Readonly<Record<string, string>> = {
-  Home: '⌂', Search: '⌕', 'For You': '✦', Directory: '▦', Accessibility: '◉',
-  Security: '◇', Privacy: '◈', Favourites: '♡', Create: '+', Notifications: '◌',
-  Calendar: '□', Emergency: '!', Audit: '≡', Profile: '○', Safety: '✓', Messages: '▤',
-  Health: '✚', Reels: '▷', Live: '●', Quotes: '❞', Cart: '⌑', Media: '▧',
-  Registry: '▦', Time: '◷',
-};
-
-const categoryGlyphs: Readonly<Record<string, string>> = {
-  'heart-pulse': '♥', 'graduation-cap': '◆', wheat: '✳', sparkles: '✦', 'bed-double': '▰',
-  plane: '✈', shirt: '◇', utensils: '♨', building: '▥', armchair: '▣', blender: '◍',
-  hammer: '⚒', construction: '⚒', laptop: '▣', dumbbell: '⌁', 'briefcase-business': '▰',
-  ticket: '▫', landmark: '▤', 'car-front': '▰', megaphone: '◖',
-};
 
 const businessCategories = [...DEFAULT_CATEGORIES].sort((a, b) => {
   if (a.slug === 'education-training') return -1;
@@ -74,161 +16,117 @@ const businessCategories = [...DEFAULT_CATEGORIES].sort((a, b) => {
   return a.order - b.order;
 });
 
+const iconPaths: Readonly<Record<string, ReactNode>> = {
+  social: <><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m10 9 5 3-5 3z"/></>,
+  business: <><path d="M3 10h18l-1.2-6H4.2z"/><path d="M5 10v10h14V10M9 20v-6h6v6"/><path d="M3 10a2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0"/></>,
+  jobs: <><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18M10 12v2h4v-2"/></>,
+  messages: <><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-4.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 4H13a8.5 8.5 0 0 1 8 7.5"/><path d="M8 10h8M8 14h5"/></>,
+  notifications: <><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></>,
+  search: <><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></>,
+  login: <><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></>,
+  register: <><circle cx="9" cy="8" r="4"/><path d="M3 21v-2a6 6 0 0 1 12 0v2M19 8v6M16 11h6"/></>,
+  user: <><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></>,
+  wand: <><path d="m15 4 5 5M4 20 17 7M5 7l1 2 2 1-2 1-1 2-1-2-2-1 2-1zM17 14l1.2 2.8L21 18l-2.8 1.2L17 22l-1.2-2.8L13 18l2.8-1.2z"/></>,
+  chevron: <path d="m7 10 5 5 5-5"/>,
+  heart: <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/>,
+  'heart-pulse': <><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.9-8.6"/><path d="M3 12h4l2-3 3 6 2-3h7"/></>,
+  'graduation-cap': <><path d="m2 10 10-6 10 6-10 6z"/><path d="M6 12v5c3 3 9 3 12 0v-5M22 10v6"/></>,
+  wheat: <><path d="M12 22V5M12 8C7 8 5 5 5 3c4 0 7 2 7 5ZM12 13c-5 0-7-3-7-5 4 0 7 2 7 5ZM12 8c5 0 7-3 7-5-4 0-7 2-7 5ZM12 13c5 0 7-3 7-5-4 0-7 2-7 5Z"/></>,
+  sparkles: <><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3ZM19 16l1.2 2.8L23 20l-2.8 1.2L19 24l-1.2-2.8L15 20l2.8-1.2z"/></>,
+  'bed-double': <><path d="M3 7v14M21 7v14M3 17h18M5 17v-4h14v4M7 13V9h4v4M13 13V9h4v4"/></>,
+  plane: <path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13"/>,
+  shirt: <path d="m16 3 5 4-3 4-3-2v12H9V9L6 11 3 7l5-4a4 4 0 0 0 8 0Z"/>,
+  utensils: <><path d="M7 2v8M4 2v5a3 3 0 0 0 6 0V2M7 10v12M17 2v20M17 2c4 3 4 8 0 10"/></>,
+  building: <><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M9 21v-5h6v5M8 7h2M14 7h2M8 11h2M14 11h2"/></>,
+  armchair: <path d="M5 11V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v5M5 11a3 3 0 0 0-3 3v4h20v-4a3 3 0 0 0-3-3M5 18v3M19 18v3M5 14h14"/>,
+  blender: <><path d="M8 3h8l1 11H7L8 3ZM6 14h12l-1 6H7zM10 7h4M12 14v3"/></>,
+  hammer: <path d="m14 6 4 4M4 20l9-9M14 3l7 7-3 3-7-7zM3 21l3-3"/>,
+  construction: <><path d="M3 21 12 4l9 17zM8 15h8M10 11h4M12 8v13"/></>,
+  laptop: <><rect x="4" y="4" width="16" height="12" rx="2"/><path d="M2 20h20l-2-4H4z"/></>,
+  dumbbell: <><path d="M6 6v12M3 8v8M18 6v12M21 8v8M6 12h12"/></>,
+  'briefcase-business': <><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18M10 12v2h4v-2"/></>,
+  ticket: <path d="M2 9a3 3 0 0 0 0 6v4h20v-4a3 3 0 0 1 0-6V5H2zM13 5v2M13 11v2M13 17v2"/>,
+  landmark: <><path d="m3 9 9-6 9 6M4 10h16M5 10v9M9 10v9M15 10v9M19 10v9M3 21h18M2 19h20"/></>,
+  'car-front': <><path d="m5 17-1 3M20 20l-1-3M4 17h16l-1-7-2-5H7l-2 5zM4 13h16M8 17h.01M16 17h.01"/></>,
+  megaphone: <><path d="m3 11 18-5v12L3 13zM7 14l2 7h4l-2-8M21 10l2-1M21 15l2 1"/></>,
+};
+
+function Icon({ name, className }: { name: string; className?: string }) {
+  return <svg className={className} aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{iconPaths[name] ?? iconPaths.business}</svg>;
+}
+
+function BrandMark() {
+  return <span className="brand-mark" aria-hidden="true"><Icon name="business" /></span>;
+}
+
 export default function AppShell({ children }: AppShellProps) {
-  const [paletteOpen, setPaletteOpen] = useState(false);
-  const [query, setQuery] = useState('');
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [history, setHistory] = useState<string[]>([]);
-  const [sidebarSearch, setSidebarSearch] = useState('');
-  const [bottomNavRole, setBottomNavRole] = useState<'public' | 'admin' | 'provider'>('public');
+  const [chatOpen, setChatOpen] = useState(false);
+  const [pathname, setPathname] = useState('/');
 
   useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
-        event.preventDefault();
-        setPaletteOpen((open) => !open);
-      }
-      if (event.key === 'Escape') {
-        setPaletteOpen(false);
-        setMobileMenuOpen(false);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-
-    const saved = window.sessionStorage.getItem('bidhaalink-shell-history');
-    if (saved) {
-      try {
-        setHistory(JSON.parse(saved).slice(-50));
-      } catch {
-        setHistory([]);
-      }
-    }
-    const frame = window.requestAnimationFrame(() => {
-      const scrollY = Number(window.sessionStorage.getItem('bidhaalink-scroll-y') ?? '0');
-      window.scrollTo(0, scrollY);
-    });
+    setPathname(window.location.pathname);
     const saveScroll = () => window.sessionStorage.setItem('bidhaalink-scroll-y', String(window.scrollY));
     window.addEventListener('scroll', saveScroll, { passive: true });
-
-    return () => {
-      window.cancelAnimationFrame(frame);
-      window.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener('scroll', saveScroll);
-    };
+    const savedPosition = Number(window.sessionStorage.getItem('bidhaalink-scroll-y') ?? '0');
+    if (savedPosition > 0 && window.location.pathname === '/') window.scrollTo(0, savedPosition);
+    return () => window.removeEventListener('scroll', saveScroll);
   }, []);
 
-  useEffect(() => {
-    const href = window.location.pathname;
-    setHistory((previous) => {
-      const next = [...previous, href].filter((item, index, items) => index === 0 || items[index - 1] !== item).slice(-50);
-      window.sessionStorage.setItem('bidhaalink-shell-history', JSON.stringify(next));
-      return next;
-    });
-  }, []);
-
-  const filtered = useMemo(() => {
-    const normalized = query.trim().toLowerCase();
-    return destinations.filter((destination) => !normalized || `${destination.label} ${destination.href}`.toLowerCase().includes(normalized));
-  }, [query]);
-
-  const pathname = typeof window === 'undefined' ? '/' : window.location.pathname;
-  const parentHref = history.length > 1 ? (history[history.length - 2] ?? '/') : '/';
+  const isCommunityPage = pathname === '/' || pathname.startsWith('/businesses');
 
   return (
     <div className="app-shell">
       <a className="skip-link" href="#main-content">Skip to content</a>
       <header className="top-bar">
-        <a className="brand" href="/" aria-label="BidhaaLink home"><span className="brand-mark" aria-hidden="true">B</span><span>BidhaaLink</span></a>
-        <button className="icon-button top-search" type="button" onClick={() => setPaletteOpen(true)} aria-label="Search BidhaaLink"><span aria-hidden="true">⌕</span><span>Search people, places and ideas</span><kbd>⌘ K</kbd></button>
-        <details className="business-switcher">
-          <summary aria-label="Browse business categories"><span className="business-switcher-icon" aria-hidden="true">▦</span><span className="business-switcher-label">Businesses</span><span className="business-switcher-chevron" aria-hidden="true">⌄</span></summary>
-          <div className="business-menu">
-            <div className="business-menu-heading"><div><strong>Explore businesses</strong><span>Choose a category to discover its directory</span></div></div>
-            <nav aria-label="Business categories">
-              {businessCategories.map((category) => (
-                <a href={`/directory/${encodeURIComponent(category.slug)}`} key={category.id}>
-                  <span className={`business-category-glyph business-category-${category.id}`} aria-hidden="true">{categoryGlyphs[category.icon] ?? '•'}</span>
-                  <span>{category.name}</span><span className="business-category-arrow" aria-hidden="true">→</span>
-                </a>
-              ))}
-            </nav>
-          </div>
-        </details>
-        <button className="mobile-menu-button" type="button" aria-expanded={mobileMenuOpen} aria-controls="primary-navigation" onClick={() => setMobileMenuOpen((open) => !open)}><span aria-hidden="true">☰</span><span className="sr-only">{mobileMenuOpen ? 'Close menu' : 'Open menu'}</span></button>
-        <nav className="top-actions" aria-label="Account actions">
-          <a href="/inbox" aria-label="Messages"><span aria-hidden="true">▤</span><span>Messages</span></a>
-          <a href="/notifications" aria-label="Notifications"><span aria-hidden="true">◌</span><span>Notifications</span></a>
-          <a href="/profile/demo-public-user" className="top-profile" aria-label="Profile preview"><span className="profile-avatar" aria-hidden="true">○</span><span>Profile</span></a>
+        <a className="brand" href="/" aria-label="BidhaaLink social feed"><BrandMark /><span>BidhaaLink</span></a>
+
+        <nav className="primary-nav" aria-label="Primary navigation">
+          <a href="/" aria-current={pathname === '/' ? 'page' : undefined}><Icon name="social" /><span>Social</span></a>
+          <details className="business-switcher">
+            <summary aria-label="Browse Businesses"><Icon name="business" /><span>Businesses</span><Icon className="business-switcher-chevron" name="chevron" /></summary>
+            <div className="business-menu">
+              <div className="business-menu-heading"><strong>Businesses</strong><span>Explore by category</span></div>
+              <a className="business-all-link" href="/businesses">All businesses <span aria-hidden="true">→</span></a>
+              <nav aria-label="Business categories">
+                {businessCategories.map((category) => (
+                  <a href={`/businesses/${encodeURIComponent(category.slug)}`} key={category.id}>
+                    <span className="business-category-glyph"><Icon name={category.icon} /></span>
+                    <span>{category.name}</span>
+                  </a>
+                ))}
+              </nav>
+            </div>
+          </details>
         </nav>
+
+        <nav className="header-shortcuts" aria-label="Community links">
+          <a href="/jobs" aria-label="Jobs"><Icon name="jobs" /><span>Jobs</span></a>
+          <a href="/inbox" aria-label="Messages"><Icon name="messages" /><span>Messages</span></a>
+          <a href="/notifications" aria-label="Notifications"><Icon name="notifications" /><span>Notifications</span></a>
+        </nav>
+        <div className="guest-actions" aria-label="Account">
+          <a href="/login"><Icon name="login" /><span>Login</span></a>
+          <a href="/register" className="register-link"><Icon name="register" /><span>Register</span></a>
+        </div>
       </header>
 
-      {mobileMenuOpen && <button className="mobile-nav-scrim" type="button" aria-label="Close navigation menu" onClick={() => setMobileMenuOpen(false)} />}
-      <aside id="primary-navigation" className={`sidebar${mobileMenuOpen ? ' mobile-menu-open' : ''}`} aria-label="Primary navigation">
-        <div className="sidebar-heading"><span className="sidebar-heading-mark" aria-hidden="true">✦</span><div><strong>Explore BidhaaLink</strong><small>Everything in one place</small></div></div>
-        <label className="sidebar-search"><span className="sr-only">Filter modules</span><span aria-hidden="true">⌕</span><input value={sidebarSearch} onChange={(event) => setSidebarSearch(event.target.value)} placeholder="Find a module" /></label>
-        <nav className="module-navigation">
-          {navigationGroups.map((group) => {
-            const items = group.items.filter((destination) => `${destination.label} ${destination.href}`.toLowerCase().includes(sidebarSearch.trim().toLowerCase()));
-            if (!items.length) return null;
-            const active = items.some((destination) => pathname === destination.href || (destination.href !== '/' && pathname.startsWith(`${destination.href}/`)) || (destination.href === '/profile/demo-public-user' && pathname.startsWith('/profile/')));
-            return (
-              <details className="module-group" key={group.label} open={active || Boolean(sidebarSearch.trim())}>
-                <summary><span className="module-group-copy"><strong>{group.label}</strong><small>{group.description}</small></span><span className="module-chevron" aria-hidden="true">⌄</span></summary>
-                <div className="module-links">
-                  {items.map((destination) => (
-                    <a key={destination.href} href={destination.href} aria-current={pathname === destination.href || (destination.href === '/profile/demo-public-user' && pathname.startsWith('/profile/')) ? 'page' : undefined} onClick={() => setMobileMenuOpen(false)}>
-                      <span className="nav-icon" aria-hidden="true">{navigationGlyphs[destination.icon] ?? '•'}</span><span>{destination.label}</span>
-                    </a>
-                  ))}
-                </div>
-              </details>
-            );
-          })}
-          {navigationGroups.every((group) => !group.items.some((destination) => `${destination.label} ${destination.href}`.toLowerCase().includes(sidebarSearch.trim().toLowerCase()))) && <p className="module-no-results" role="status">No modules match that search.</p>}
-        </nav>
-        <div className="sidebar-footer"><span className="sidebar-footer-dot" aria-hidden="true" /><span>Discover. Connect. Grow.</span></div>
-      </aside>
+      {isCommunityPage && (
+        <button className="desktop-assistant-trigger" type="button" onClick={() => setChatOpen(true)}>
+          <Icon name="wand" /><span>Ask BidhaaLink</span><span className="assistant-online-dot" aria-label="Assistant ready" />
+        </button>
+      )}
 
       <div className={pathname === '/' ? 'content-column home-content-column' : 'content-column'}>
-        <div className="context-bar">
-          <button type="button" className="back-button" onClick={() => { window.location.href = parentHref; }} aria-label={`Back to ${parentHref}`}>← Back</button>
-          <nav className="breadcrumbs" aria-label="Breadcrumb">
-            <a href="/">Home</a>
-            {pathname !== '/' && <><span aria-hidden="true">/</span><span aria-current="page">{pathname.slice(1).replaceAll('-', ' ')}</span></>}
-          </nav>
-        </div>
         <main id="main-content">{children}</main>
       </div>
 
-      <nav className="bottom-nav" aria-label="Phone navigation">
-        {phoneDestinations.map((destination) => (
-          <a key={destination.href} href={destination.href} aria-current={pathname === destination.href ? 'page' : undefined}>
-            <span className="nav-icon" aria-hidden="true">{navigationGlyphs[destination.icon] ?? '•'}</span>
-            <span>{destination.label}</span>
-          </a>
-        ))}
+      <nav className="bottom-nav" aria-label="Main navigation">
+        <a href="/" aria-label="Social" aria-current={pathname === '/' ? 'page' : undefined}><Icon name="social" /></a>
+        <a href="/businesses" aria-label="Businesses" aria-current={pathname.startsWith('/businesses') ? 'page' : undefined}><Icon name="business" /></a>
+        <button type="button" aria-label="Ask BidhaaLink" aria-expanded={chatOpen} onClick={() => setChatOpen((open) => !open)}><Icon name="wand" /></button>
       </nav>
 
-      <ChatPanel />
-      <AnchorPanel />
-
-      {paletteOpen && (
-        <div className="palette-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setPaletteOpen(false); }}>
-          <section className="command-palette" role="dialog" aria-modal="true" aria-labelledby="palette-title">
-            <h2 id="palette-title">Command palette</h2>
-            <label htmlFor="palette-search">Search everything</label>
-            <input id="palette-search" autoFocus value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search BidhaaLink" />
-            <div role="list" aria-label="Matching destinations">
-              {filtered.map((destination) => (
-                <a role="listitem" key={destination.href} href={destination.href} onClick={() => setPaletteOpen(false)}>
-                  {destination.label}<span>{destination.href}</span>
-                </a>
-              ))}
-              {filtered.length === 0 && <p role="status">No matching destinations.</p>}
-            </div>
-          </section>
-        </div>
-      )}
+      <ChatPanel open={chatOpen} onClose={() => setChatOpen(false)} />
     </div>
   );
 }

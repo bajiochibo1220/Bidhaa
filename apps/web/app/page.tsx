@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import FeedIcon from './FeedIcon';
+import Picker, { type PickerOption } from './Picker';
 import {
   getSocialCardActions,
   isSupportedSocialCardType,
@@ -90,6 +92,19 @@ export default function HomePage() {
       : getSocialCardActions('user-post');
   };
 
+  const typeOptions: readonly PickerOption[] = [
+    { value: 'all', label: 'All content' }, { value: 'user-post', label: 'Posts' },
+    { value: 'product', label: 'Products' }, { value: 'service', label: 'Services' },
+    { value: 'job', label: 'Jobs' }, { value: 'event', label: 'Events' }, { value: 'article', label: 'Articles' },
+  ];
+  const sourceOptions: readonly PickerOption[] = [
+    { value: 'all', label: 'Everyone' }, { value: 'users', label: 'People' },
+    { value: 'businesses', label: 'Businesses' }, { value: 'verified', label: 'Verified' },
+  ];
+  const categoryOptions: readonly PickerOption[] = [
+    { value: 'all', label: 'All categories' }, ...categories.map((item) => ({ value: item.slug, label: item.name })),
+  ];
+
   const formatPostTime = (value: string) => {
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return 'Recently';
@@ -147,10 +162,9 @@ export default function HomePage() {
     <section className="feed-page" aria-labelledby="feed-title">
       <header className="feed-heading">
         <div className="feed-heading-copy">
-          <p className="eyebrow"><span className="feed-live-dot" aria-hidden="true" /> BIDHAALINK COMMUNITY</p>
-          <h1 id="feed-title">Community</h1>
+          <p className="eyebrow"><span className="feed-live-dot" aria-hidden="true" /> BIDHAALINK SOCIAL</p>
+          <h1 id="feed-title">Your feed</h1>
         </div>
-        <button className="feed-create-button" type="button" disabled aria-label="Create a post; author authentication is not configured" title="Posting will be available when sign-in is enabled"><span aria-hidden="true">＋</span><span className="feed-create-label">Create</span></button>
       </header>
 
       <div className="feed-layout">
@@ -164,13 +178,13 @@ export default function HomePage() {
               ))}
             </nav>
             <div className="feed-toolbar">
-              <label className="feed-search-label"><span className="sr-only">Search the feed</span><span className="feed-search-icon" aria-hidden="true">⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search the community" /></label>
+              <label className="feed-search-label"><span className="sr-only">Search the feed</span><FeedIcon name="search" className="feed-search-icon"/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search posts, people and businesses" /></label>
               <details className="feed-filter-details">
-                <summary aria-label="Feed filters"><span aria-hidden="true">☷</span><span className="feed-filter-label">Filters</span></summary>
+                <summary aria-label="Feed filters"><FeedIcon name="filter"/><span className="feed-filter-label">Filters</span></summary>
                 <div className="feed-filter-popover">
-                  <label>Category<select value={category} onChange={(event) => setCategory(event.target.value)}><option value="all">All categories</option>{categories.map((item) => <option key={item.id} value={item.slug}>{item.name}</option>)}</select></label>
-                  <label>Content type<select value={type} onChange={(event) => setType(event.target.value)}><option value="all">All types</option><option value="user-post">Posts</option><option value="product">Products</option><option value="service">Services</option><option value="job">Jobs</option><option value="event">Events</option><option value="article">Articles</option></select></label>
-                  <label>Posted by<select value={source} onChange={(event) => setSource(event.target.value)}><option value="all">Everyone</option><option value="users">People</option><option value="businesses">Businesses</option><option value="verified">Verified</option></select></label>
+                  <label>Category<Picker label="Category" value={category} options={categoryOptions} onChange={setCategory}/></label>
+                  <label>Content type<Picker label="Content type" value={type} options={typeOptions} onChange={setType}/></label>
+                  <label>Posted by<Picker label="Posted by" value={source} options={sourceOptions} onChange={setSource}/></label>
                 </div>
               </details>
             </div>
@@ -180,10 +194,10 @@ export default function HomePage() {
           {!loading && error && <div className="feed-state feed-error" role="alert"><strong>We couldn’t load the feed.</strong><span>{error}</span></div>}
           {!loading && !error && posts.length === 0 && (
             <div className="feed-empty" role="status">
-              <div className="feed-empty-art" aria-hidden="true"><span>✦</span></div>
+              <div className="feed-empty-art" aria-hidden="true"><FeedIcon name="sparkle"/></div>
               <h2>Your community starts here</h2>
               <p>There are no public posts yet. Explore BidhaaLink and check back soon.</p>
-              <a href="/search" className="feed-empty-action">Explore <span aria-hidden="true">→</span></a>
+              <a href="/businesses" className="feed-empty-action">Explore businesses <FeedIcon name="arrow"/></a>
             </div>
           )}
           {!loading && !error && posts.length > 0 && (
@@ -239,7 +253,7 @@ export default function HomePage() {
                             ? () => saveAndNavigate(`/feed/${encodeURIComponent(post.id)}#comments`)
                             : undefined}
                   >
-                    <span aria-hidden="true">{action === 'like' ? '♡' : action === 'comment' ? '◯' : action === 'share' ? '↗' : action === 'save' ? '♧' : action === 'open' ? '↗' : '•'}</span>
+                    <FeedIcon name={action === 'like' ? 'heart' : action === 'comment' ? 'comment' : action === 'share' ? 'share' : 'bookmark'}/>
                     <span className="feed-action-label">{action === 'save' ? 'Save' : action.charAt(0).toUpperCase() + action.slice(1)}</span>
                   </button>
                 ))}

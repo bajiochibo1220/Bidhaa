@@ -1,32 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useAnchor } from './useAnchor';
 
 export default function AnchorPanel() {
   const [open, setOpen] = useState(false);
-  const [seedAttempted, setSeedAttempted] = useState(false);
   const anchor = useAnchor();
-
-  useEffect(() => {
-    if (!seedAttempted && !anchor.loading && !anchor.error && !anchor.anchor) {
-      setSeedAttempted(true);
-      void anchor.set({
-        anchorId: 'course-bsc-cs',
-        sourceType: 'course',
-        sourceId: 'bsc-cs',
-        sourceTitle: 'BSc Computer Science',
-        context: { institution: 'University of Nairobi', requirements: 5 },
-        requirements: [
-          { requirementId: 'laptop', label: '4GB RAM Lenovo laptop', completed: false, category: 'Technology', businessCount: 14 },
-          { requirementId: 'flash', label: '8GB flash drive', completed: false, category: 'Technology', businessCount: 22 },
-          { requirementId: 'calculator', label: 'Scientific calculator', completed: false, category: 'Stationery', businessCount: 18 },
-          { requirementId: 'lab-coat', label: 'Laboratory coat', completed: false, category: 'Health', businessCount: 12 },
-          { requirementId: 'textbook', label: 'BSc CS textbook', completed: false, category: 'Education', businessCount: 9 },
-        ],
-      });
-    }
-  }, [anchor, seedAttempted]);
 
   const count = anchor.anchor?.requirements.length ?? 0;
   const title = anchor.anchor?.sourceTitle ?? 'Current context';

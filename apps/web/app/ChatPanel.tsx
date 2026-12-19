@@ -3,6 +3,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { useAIChat, type AIRichResponse } from './useAIChat';
 
+interface ChatPanelProps {
+  readonly open: boolean;
+  readonly onClose: () => void;
+}
+
 interface SpeechRecognitionEventLike {
   readonly results: { readonly [index: number]: { readonly [index: number]: { readonly transcript: string } } };
 }
@@ -19,8 +24,7 @@ interface SpeechRecognitionLike {
 
 type SpeechRecognitionConstructor = new () => SpeechRecognitionLike;
 
-export default function ChatPanel() {
-  const [open, setOpen] = useState(false);
+export default function ChatPanel({ open, onClose }: ChatPanelProps) {
   const [expanded, setExpanded] = useState(false);
   const [draft, setDraft] = useState('');
   const [attachments, setAttachments] = useState<readonly string[]>([]);
@@ -93,9 +97,6 @@ export default function ChatPanel() {
 
   return (
     <>
-      <button className="chat-launcher" type="button" onClick={() => setOpen((value) => !value)} aria-label={open ? 'Close BidhaaLink AI assistant' : 'Open BidhaaLink AI assistant'} title="Ask BidhaaLink AI" aria-expanded={open} aria-controls="ai-chat-panel">
-        <span aria-hidden="true">✦</span><span className="chat-launcher-label">AI</span>
-      </button>
       {open && (
         <section id="ai-chat-panel" className={expanded ? 'chat-panel chat-panel-expanded' : 'chat-panel'} aria-label="BidhaaLink AI chat">
           <header>
@@ -103,7 +104,7 @@ export default function ChatPanel() {
             <div className="chat-header-actions">
               <button type="button" onClick={() => setHistoryOpen((value) => !value)} aria-expanded={historyOpen}>History</button>
               <button type="button" onClick={() => setExpanded((value) => !value)} aria-expanded={expanded}>{expanded ? 'Restore' : 'Expand'}</button>
-              <button type="button" onClick={() => setOpen(false)} aria-label="Close AI chat">Close</button>
+              <button type="button" onClick={onClose} aria-label="Close AI chat">Close</button>
             </div>
           </header>
           {historyOpen && (

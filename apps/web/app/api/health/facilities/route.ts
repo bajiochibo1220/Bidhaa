@@ -12,6 +12,7 @@ export async function GET(request: Request): Promise<Response> {
     const facilities = await database.healthFacility.findMany({
       where: {
         status: 'active',
+        verified: true,
         ...(type ? { type } : {}),
         ...(query ? {
           OR: [
@@ -32,7 +33,7 @@ export async function GET(request: Request): Promise<Response> {
         languages: facility.languages,
         insuranceAccepted: facility.insuranceAccepted,
         priceVisibility: facility.priceVisibility,
-        source: 'demo',
+        source: 'verified-directory',
       })),
     });
   } catch (error) {
