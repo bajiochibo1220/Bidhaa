@@ -20,7 +20,7 @@ test('Prompt 013-017 card anatomy supports all 14 types and accessible menu acti
 });
 
 test('Prompt 013-017 preserves social actions for user cards and distinct commerce actions', () => {
-  assert.deepEqual(getSocialCardActions('user-post'), ['like','comment','save','share','more']);
+  assert.deepEqual(getSocialCardActions('user-post'), ['like','comment','share','favourite','save','more']);
   assert.equal(getSocialCardActions('product').includes('cart'), true);
   assert.equal(getSocialCardActions('service').includes('book'), true);
 });

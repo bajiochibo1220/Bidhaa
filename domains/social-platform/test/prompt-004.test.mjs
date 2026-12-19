@@ -29,12 +29,12 @@ test('Prompt 004 registers all 14 source card types', () => {
 });
 
 test('Prompt 004 exposes social actions on every card and commerce actions only for business cards', () => {
-  assert.deepEqual(getSocialCardActions('user-post'), ['like', 'comment', 'save', 'share', 'more']);
-  assert.deepEqual(getSocialCardActions('product'), ['like', 'comment', 'save', 'share', 'more', 'cart', 'talk']);
-  assert.deepEqual(getSocialCardActions('job'), ['like', 'comment', 'save', 'share', 'more', 'apply', 'talk']);
+  assert.deepEqual(getSocialCardActions('user-post'), ['like', 'comment', 'share', 'favourite', 'save', 'more']);
+  assert.deepEqual(getSocialCardActions('product'), ['like', 'comment', 'share', 'favourite', 'save', 'more', 'cart', 'talk']);
+  assert.deepEqual(getSocialCardActions('job'), ['like', 'comment', 'share', 'favourite', 'save', 'more', 'apply', 'talk']);
 });
 
 test('Prompt 004 keeps live status explicit and rejects unknown card types', () => {
-  assert.deepEqual(getSocialCardActions('live'), ['like', 'comment', 'save', 'share', 'more']);
+  assert.deepEqual(getSocialCardActions('live'), ['like', 'comment', 'share', 'favourite', 'save', 'more']);
   assert.equal(isSupportedSocialCardType('unknown-card'), false);
 });

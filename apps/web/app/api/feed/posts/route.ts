@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { createDatabaseClient } from '@bidhaalink/database';
 import { normalizeComposerPublishState, validateUserPostDraft } from '../../../../../../domains/social-platform/src/feed/index.ts';
 import { DEFAULT_CATEGORIES } from '../../../../../../packages/shared-kernel/src/category-registry/index.ts';
+import { verifySocialAsset } from '../media/_cloudinary';
 
 function actorFor(request: Request): { id: string; role: string } | null {
   const id = request.headers.get('x-bidhaalink-user-id')?.trim();
@@ -19,6 +20,25 @@ function secureMediaList(input: unknown): string[] | null {
     catch { return null; }
   }
   return result;
+}
+
+async function verifyOwnedMedia(urls: readonly string[], ownerId: string, format: string): Promise<boolean> {
+  if (format === 'video' && urls.length !== 1) return false;
+  if (format === 'photo' && urls.length === 0) return false;
+  const mediaTypes = new Set<string>();
+  for (const value of urls) {
+    let url: URL;
+    try { url = new URL(value); } catch { return false; }
+    const match = url.pathname.match(/^\/[^/]+\/(image|video)\/upload\/(?:v\d+\/)?bidhaalink\/social\/([A-Za-z0-9_-]+)\.(jpg|jpeg|png|webp|mp4|webm)$/u);
+    if (!match || !match[1] || !match[2]) return false;
+    const resourceType = match[1] as 'image' | 'video';
+    const publicId = match[2];
+    const media = await verifySocialAsset(publicId, resourceType, ownerId);
+    if (!media || media.secureUrl !== url.toString() || (resourceType === 'video' && (media.duration === null || media.duration > 90))) return false;
+    mediaTypes.add(resourceType);
+  }
+  if (mediaTypes.size > 1 || (format === 'video' && !mediaTypes.has('video')) || (format === 'photo' && !mediaTypes.has('image'))) return false;
+  return true;
 }
 
 export async function POST(request: Request): Promise<Response> {
@@ -42,6 +62,7 @@ export async function POST(request: Request): Promise<Response> {
   try { validateUserPostDraft({ body: text, category, privacy, format }); }
   catch (cause) { return Response.json({ error: cause instanceof Error ? cause.message : 'Check your post details.', code: 'VALIDATION' }, { status: 400 }); }
   if (['photo', 'video'].includes(format) && mediaUrls.length === 0) return Response.json({ error: 'Add media for this post type.', code: 'VALIDATION' }, { status: 400 });
+  if (mediaUrls.length > 0 && !(await verifyOwnedMedia(mediaUrls, actor.id, format))) return Response.json({ error: 'Attached media must be a verified upload from your account and meet the post media limits.', code: 'MEDIA_INVALID' }, { status: 400 });
   const price = body.price === undefined || body.price === null || body.price === '' ? undefined : Number(body.price);
   if ((cardType === 'product' && (price === undefined || !Number.isFinite(price) || price < 0 || price > 10_000_000_000)) || (price !== undefined && (!Number.isFinite(price) || price < 0))) return Response.json({ error: 'Enter a valid product price.', code: 'VALIDATION' }, { status: 400 });
   const eventAt = typeof body.eventAt === 'string' ? new Date(body.eventAt) : undefined;

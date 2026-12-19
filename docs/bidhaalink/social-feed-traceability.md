@@ -17,12 +17,12 @@
 | Core data model | `Post`, engagement, comments, saves, shares, views, ranking | Migrated |
 | Feed views | For You, Following, Nearby, Trending | Implemented; Following/Nearby need live relationships/location data |
 | Cursor pagination | `cursor`, limit 1–50 and cursor helpers | Implemented |
-| Composer | User and business composer pages, post CRUD routes | Implemented; trusted authentication incomplete |
+| Composer | Customer composer, signed Cloudinary uploads, account-owned asset verification and post CRUD routes | Implemented locally; Cloudinary runtime upload journey and deployed environment still require verification |
 | 12 business content types | Business composer selector and card mappings | Implemented; domain-specific fields partial |
 | Engagement | Like, comment, share, save, follow, report, block, mute | Migrated and routed |
 | Commerce | Cart, checkout block, DM/book/apply/ticket/viewing blocks | Partial; providers incomplete |
 | Stories, Reels, Live | Models and source-bounded APIs/pages | Partial; media/live adapters external |
-| Search and filters | Query/category/type/source/location/date parameters | Implemented; live ranking/search provider incomplete |
+| Search and filters | Query/category/type/source/location/date/price parameters; public product similarity query and feed sheet | Implemented locally; live ranking/search provider incomplete |
 | Profile routing | Safe profile/post routes | Implemented |
 | Moderation | Report/block/mute/not-interested storage and report API | Implemented; AI queue/admin tools incomplete |
 | Education/remaining category content | Category content-type inventories and education feed types | Contract-level |
@@ -33,7 +33,7 @@
 | Blocker | Required action | Why it blocks completion |
 |---|---|---|
 | Trusted authentication | Configure and verify a real auth provider | Post creation, ownership, follows and protected actions are not production-authorized |
-| Cloudinary | Configure server signing and live media upload | Story/reel/photo/video upload and media delivery are not live |
+| Cloudinary | Configure server signing and verify live media upload | Customer photo/video uploads now use signed, account-scoped Cloudinary assets; story/reel integrations and deployed media verification remain |
 | M-Pesa/Wallet | Configure and verify a sandbox payment adapter | Cart checkout, applications and ticket flows cannot complete |
 | Live RTMP/HLS | Configure a streaming provider | Live streaming and live chat cannot be runtime-tested |
 | Notification delivery | Configure SMS/email/push adapters | Comments, likes, follows and live notifications cannot be delivered |
@@ -55,7 +55,8 @@
 - The home page loads additional cursors near the feed end and provides a manual fallback. Like/save/favourite actions update optimistically; business chat preserves post context; cart additions derive product price from published server records.
 - Session identity is stamped by the server proxy after signed-cookie and active-session validation; caller-supplied identity headers are removed first.
 - Local verification: web TypeScript and production build pass; Social source behavior has no new route-level database integration test in this pass. No Playwright screenshots or real account/feed journeys were run.
-- Remaining: authenticated Following depends on real follows; Nearby needs location data; For You remains chronological; media upload/compression requires storage wiring; Similar recommendations are not in the feed UI; live delivery, moderation operations, pagination under real traffic and performance targets remain unverified. Gate stays partial/not accepted.
+- Current update: customer and approved-business composers use signed Cloudinary uploads, client-side image resizing/compression, ownership verification, and server-side format/size/duration enforcement. Similar products use published, public, non-demo feed records and are shown from the feed. Feed price filters are applied to server-side product queries.
+- Remaining: authenticated Following depends on real follows; Nearby needs location data; For You remains chronological; story/reel uploads and live delivery, pagination under real traffic and performance targets remain unverified. Gate stays partial/not accepted.
 - Live feed API: returns an empty public list
 - Live feed POST route: remains fail-closed without trusted authentication
 

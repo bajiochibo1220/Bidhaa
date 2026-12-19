@@ -88,13 +88,18 @@ export default function HomePage() {
   const [error, setError] = useState('');
   const [actionMessage, setActionMessage] = useState('');
   const [location, setLocation] = useState('');
+  const [minPrice, setMinPrice] = useState('');
+  const [maxPrice, setMaxPrice] = useState('');
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [activePanel, setActivePanel] = useState<'assistant' | 'comments' | null>(null);
+  const [activePanel, setActivePanel] = useState<'assistant' | 'comments' | 'similar' | null>(null);
   const [selectedPost, setSelectedPost] = useState<FeedPost | null>(null);
   const [comments, setComments] = useState<readonly { id: string; userId: string; content: string; createdAt: string }[]>([]);
   const [commentText, setCommentText] = useState('');
   const [commentError, setCommentError] = useState('');
+  const [similarItems, setSimilarItems] = useState<readonly FeedPost[]>([]);
+  const [similarLoading, setSimilarLoading] = useState(false);
+  const [similarError, setSimilarError] = useState('');
   const [retryToken, setRetryToken] = useState(0);
   const [descriptionOpen, setDescriptionOpen] = useState<string | null>(null);
   const [needsLogin, setNeedsLogin] = useState(false);
@@ -182,6 +187,17 @@ export default function HomePage() {
     } catch (cause) { setCommentError(cause instanceof Error ? cause.message : 'Comments could not be loaded.'); }
   };
 
+  const showSimilarProducts = async (post: FeedPost) => {
+    setSelectedPost(post); setActivePanel('similar'); setSimilarItems([]); setSimilarError(''); setSimilarLoading(true);
+    try {
+      const response = await fetch(`/api/recommendations/similar/product/${encodeURIComponent(post.id)}`, { cache: 'no-store' });
+      const result = await response.json() as { recommendations?: FeedPost[]; error?: string };
+      if (!response.ok) throw new Error(result.error ?? 'Similar products could not be loaded.');
+      setSimilarItems(result.recommendations ?? []);
+    } catch (cause) { setSimilarError(cause instanceof Error ? cause.message : 'Similar products could not be loaded.'); }
+    finally { setSimilarLoading(false); }
+  };
+
   const sendComment = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!selectedPost || !commentText.trim()) return;
@@ -255,6 +271,8 @@ export default function HomePage() {
       if (type !== 'all') params.set('type', type);
       if (source !== 'all') params.set('source', source);
       if (location.trim()) params.set('location', location.trim());
+      if (minPrice) params.set('minPrice', minPrice);
+      if (maxPrice) params.set('maxPrice', maxPrice);
       const response = await fetch(`/api/feed?${params.toString()}`);
       const payload = await response.json() as { posts?: FeedPost[]; nextCursor?: string | null; error?: string };
       if (!response.ok) throw new Error(payload.error ?? 'More posts could not be loaded.');
@@ -262,7 +280,7 @@ export default function HomePage() {
       setNextCursor(payload.nextCursor ?? null);
     } catch (cause) { setActionMessage(cause instanceof Error ? cause.message : 'More posts could not be loaded.'); }
     finally { loadingMoreRef.current = false; setLoadingMore(false); }
-  }, [category, loading, location, nextCursor, query, source, type, view]);
+  }, [category, loading, location, maxPrice, minPrice, nextCursor, query, source, type, view]);
 
   useEffect(() => {
     const target = loadMoreRef.current;
@@ -307,6 +325,8 @@ export default function HomePage() {
     if (type !== 'all') params.set('type', type);
     if (source !== 'all') params.set('source', source);
     if (location.trim()) params.set('location', location.trim());
+    if (minPrice) params.set('minPrice', minPrice);
+    if (maxPrice) params.set('maxPrice', maxPrice);
     fetch(`/api/feed?${params.toString()}`)
       .then(async (response) => {
         if (!response.ok) throw new Error((await response.json()).error ?? 'Unable to load the feed');
@@ -324,7 +344,7 @@ export default function HomePage() {
     return () => {
       active = false;
     };
-  }, [category, view, query, type, source, location, retryToken]);
+  }, [category, view, query, type, source, location, minPrice, maxPrice, retryToken]);
 
   return (
     <section className="feed-page" aria-labelledby="feed-title">
@@ -348,12 +368,13 @@ export default function HomePage() {
             <div className="feed-toolbar">
               <form className="feed-search-form" onSubmit={(event) => void submitSearch(event)}><label className="feed-search-label"><span className="sr-only">Search products or services</span><FeedIcon name="search" className="feed-search-icon"/><input value={query} onChange={(event) => { setQuery(event.target.value); setSearchResults(null); }} placeholder="Search products or services" /></label><button className="feed-search-submit" type="submit" disabled={searching}>Search</button><button className="feed-refresh-button" type="button" aria-label="Refresh feed" onClick={() => { setQuery(''); setSearchResults(null); setRetryToken((value) => value + 1); }}><FeedIcon name="refresh"/></button></form>
               <details className="feed-filter-details">
-                <summary aria-label="Feed filters"><FeedIcon name="filter"/><span className="feed-filter-label">Filters</span>{(category !== 'all' || type !== 'all' || source !== 'all' || location) && <i className="feed-filter-dot"/>}</summary>
+                <summary aria-label="Feed filters"><FeedIcon name="filter"/><span className="feed-filter-label">Filters</span>{(category !== 'all' || type !== 'all' || source !== 'all' || location || minPrice || maxPrice) && <i className="feed-filter-dot"/>}</summary>
                 <div className="feed-filter-popover">
                   <label>Category<Picker label="Category" value={category} options={categoryOptions} onChange={setCategory}/></label>
                   <label>Content type<Picker label="Content type" value={type} options={typeOptions} onChange={setType}/></label>
                   <label>Posted by<Picker label="Posted by" value={source} options={sourceOptions} onChange={setSource}/></label>
                   <label>Town or county<input value={location} onChange={(event) => setLocation(event.target.value)} placeholder="e.g. Nairobi" maxLength={120}/></label>
+                  <fieldset><legend>Product price (KSh)</legend><label>Minimum<input type="number" min="0" max="10000000000" inputMode="numeric" value={minPrice} onChange={(event) => setMinPrice(event.target.value)}/></label><label>Maximum<input type="number" min="0" max="10000000000" inputMode="numeric" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)}/></label></fieldset>
                 </div>
               </details>
             </div>
@@ -380,7 +401,7 @@ export default function HomePage() {
                 <article className="feed-card" key={post.id}>
                   <div className="feed-post-seller">
                     <header className="feed-card-author"><span className="feed-avatar" aria-hidden="true">{post.authorName.trim().slice(0, 1).toUpperCase() || 'B'}</span><div className="feed-author-meta"><button className="feed-author-link" type="button" onClick={() => saveAndNavigate(post.businessId ? post.category === 'health' ? `/health/facility/${encodeURIComponent(post.businessId)}` : `/businesses/${encodeURIComponent(post.category)}/${encodeURIComponent(post.businessId)}` : `/profile/${encodeURIComponent(post.authorId)}`)}><strong>{post.authorName}</strong></button>{post.authorVerified && <span className="feed-verified" aria-label="Verified business">Verified</span>}<span className="feed-post-time">{formatPostTime(post.createdAt)}{(post.locationLabel || post.landmark) ? ` · ${post.landmark ?? post.locationLabel}` : ''}</span></div></header>
-                    <div className="feed-commerce-actions">{post.cardType === 'product' && <><button type="button" onClick={() => void startChat(post)}><FeedIcon name="comment"/><span>Let’s talk</span></button><button type="button" onClick={() => void addToCart(post)}><FeedIcon name="cart"/><span>Add to cart</span></button></>}{post.cardType === 'service' && <><button type="button" onClick={() => void startChat(post)}><FeedIcon name="comment"/><span>Let’s talk</span></button>{post.category === 'health' && <a href={`/health/book/${encodeURIComponent(post.businessId ?? post.authorId)}`}>Book appointment</a>}</>}{post.cardType === 'job' && <a href="/jobs">Apply</a>}{post.cardType === 'event' && <a href="/events">RSVP</a>}{post.cardType === 'article' && <a href={`/feed/${encodeURIComponent(post.id)}`}>Read</a>}</div>
+                    <div className="feed-commerce-actions">{post.cardType === 'product' && <><button type="button" onClick={() => void startChat(post)}><FeedIcon name="comment"/><span>Let’s talk</span></button><button type="button" onClick={() => void addToCart(post)}><FeedIcon name="cart"/><span>Add to cart</span></button><button type="button" onClick={() => void showSimilarProducts(post)}>Similar products</button></>}{post.cardType === 'service' && <><button type="button" onClick={() => void startChat(post)}><FeedIcon name="comment"/><span>Let’s talk</span></button>{post.category === 'health' && <a href={`/health/book/${encodeURIComponent(post.businessId ?? post.authorId)}`}>Book appointment</a>}</>}{post.cardType === 'job' && <a href="/jobs">Apply</a>}{post.cardType === 'event' && <a href="/events">RSVP</a>}{post.cardType === 'article' && <a href={`/feed/${encodeURIComponent(post.id)}`}>Read</a>}</div>
                     <div className="feed-post-info">{post.title && <h2>{post.title}</h2>}{post.price !== undefined && post.currency === 'KES' && <strong className="feed-product-price">KSh {new Intl.NumberFormat('en-KE').format(post.price)}</strong>}{post.cardType === 'product' && post.category === 'health' && <span className="feed-health-note">Contact the facility before visiting.</span>}<p className={descriptionOpen === post.id ? 'feed-post-body is-expanded' : 'feed-post-body'}>{post.body}</p>{post.body.length > 110 && <button className="feed-more-copy" type="button" onClick={() => setDescriptionOpen((current) => current === post.id ? null : post.id)}>{descriptionOpen === post.id ? 'Less' : 'More'}</button>}<span className="feed-category-chip">{categories.find((item) => item.slug === post.category)?.name ?? post.category}</span></div>
                   </div>
                   <FeedMedia post={post} onDoubleLike={() => void likePost(post)}/>
@@ -405,6 +426,7 @@ export default function HomePage() {
             </div>
           )}
         </div>
+        {activePanel === 'similar' && selectedPost && <aside className="feed-context-panel" role="dialog" aria-modal="false" aria-labelledby="feed-similar-title"><header><div><p>More in {categories.find((item) => item.slug === selectedPost.category)?.name ?? selectedPost.category}</p><h2 id="feed-similar-title">Similar products</h2></div><button type="button" aria-label="Close similar products" onClick={() => setActivePanel(null)}>Close</button></header>{similarLoading && <p role="status">Loading similar products…</p>}{similarError && <p role="alert">{similarError}</p>}{!similarLoading && !similarError && similarItems.length === 0 && <p>No similar public products are available right now.</p>}<div className="feed-comments-list">{similarItems.map((item) => <article key={item.id}><h3>{item.title ?? item.authorName}</h3>{item.price !== undefined && item.currency === 'KES' && <strong>KSh {new Intl.NumberFormat('en-KE').format(item.price)}</strong>}<p>{item.body}</p><a href={`/feed/${encodeURIComponent(item.id)}`}>View product</a></article>)}</div></aside>}
         {activePanel === 'comments' && selectedPost && <aside className="feed-context-panel" role="dialog" aria-modal="false" aria-labelledby="feed-comments-title"><header><div><p>Comments on</p><h2 id="feed-comments-title">{selectedPost.title ?? selectedPost.authorName}</h2></div><button type="button" aria-label="Close comments" onClick={() => setActivePanel(null)}>Close</button></header>{commentError && <p role="alert">{commentError}</p>}<div className="feed-comments-list" role="log" aria-live="polite">{comments.length === 0 ? <p>No comments yet. Start the conversation.</p> : comments.map((comment) => <article key={comment.id}><strong>{comment.userId === 'unknown' ? 'BidhaaLink member' : 'Member'}</strong><p>{comment.content}</p><time>{formatPostTime(comment.createdAt)}</time></article>)}</div><form onSubmit={(event) => void sendComment(event)}><label><span className="sr-only">Write a comment</span><textarea value={commentText} onChange={(event) => setCommentText(event.target.value)} maxLength={2000} placeholder="Write a comment" required /></label><button type="submit" className="auth-primary">Comment</button></form></aside>}
       </div>
       <footer className="community-footer">

@@ -1,14 +1,18 @@
-import { authenticate, candidates, recommendationEngine, recommendationJson } from '../../../_runtime';
+import { createDatabaseClient } from '@bidhaalink/database';
 
-export function GET(request: Request, context: { params: Promise<{ entityType: string; entityId: string }> }): Promise<Response> {
-  const user = authenticate(request);
-  if (!user) return Promise.resolve(recommendationJson({ error: 'Authentication is required', code: 'UNAUTHORIZED' }, 401));
-  return context.params.then((params) => {
-    if (!params.entityType.trim() || !params.entityId.trim()) return recommendationJson({ error: 'entityType and entityId are required', code: 'VALIDATION' }, 400);
-    const source = candidates().find((candidate) => candidate.entityId === params.entityId);
-    if (!source) return recommendationJson({ error: 'Similar entity was not found', code: 'NOT_FOUND' }, 404);
-    const similar = candidates().filter((candidate) => candidate.entityId !== source.entityId && candidate.category === source.category);
-    const results = recommendationEngine.recommend(user.userId, 'feed', similar.length ? similar : candidates().filter((candidate) => candidate.entityId !== source.entityId), 'Nairobi');
-    return recommendationJson({ entityType: params.entityType, entityId: params.entityId, recommendations: results });
-  });
+export async function GET(_request: Request, context: { params: Promise<{ entityType: string; entityId: string }> }): Promise<Response> {
+  const { entityType, entityId } = await context.params;
+  if (!['post', 'product'].includes(entityType) || !entityId.trim()) return Response.json({ error: 'A valid post or product is required.' }, { status: 400 });
+  if (!process.env.DATABASE_URL) return Response.json({ error: 'Similar products are unavailable.' }, { status: 503 });
+  try {
+    const database = createDatabaseClient();
+    const source = await database.socialFeedPost.findFirst({ where: { id: entityId, status: 'published', visibility: 'public', isDemo: false }, select: { id: true, category: true, cardType: true } });
+    if (!source || (entityType === 'product' && source.cardType !== 'product')) return Response.json({ error: 'This public post was not found.' }, { status: 404 });
+    const posts = await database.socialFeedPost.findMany({
+      where: { id: { not: source.id }, category: source.category, cardType: 'product', status: 'published', visibility: 'public', isDemo: false },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: 10,
+      select: { id: true, authorId: true, businessId: true, authorName: true, authorKind: true, authorVerified: true, cardType: true, format: true, category: true, title: true, body: true, mediaUrl: true, mediaUrls: true, mediaAlt: true, price: true, currency: true, createdAt: true },
+    });
+    return Response.json({ entityType, entityId, recommendations: posts.map((post) => ({ ...post, price: post.price === null ? undefined : Number(post.price) })) }, { headers: { 'cache-control': 'public, max-age=30, stale-while-revalidate=60' } });
+  } catch { return Response.json({ error: 'Similar products could not be loaded.' }, { status: 503 }); }
 }

@@ -38,6 +38,10 @@ export async function GET(request: Request): Promise<Response> {
   const view = normalizeFeedView(url.searchParams.get('view') ?? undefined);
   const query = url.searchParams.get('query')?.trim().slice(0, 120) || '';
   const location = url.searchParams.get('location')?.trim().slice(0, 120) || '';
+  const minPriceInput = url.searchParams.get('minPrice');
+  const maxPriceInput = url.searchParams.get('maxPrice');
+  const minPrice = minPriceInput ? Number(minPriceInput) : undefined;
+  const maxPrice = maxPriceInput ? Number(maxPriceInput) : undefined;
   const dateFrom = optionalDate(url.searchParams.get('dateFrom'));
   const actorId = request.headers.get('x-bidhaalink-user-id')?.trim() || null;
   const rawCursor = url.searchParams.get('cursor');
@@ -51,6 +55,7 @@ export async function GET(request: Request): Promise<Response> {
   const validTypes = ['user-post', 'product', 'service', 'job', 'event', 'property', 'article', 'scholarship', 'course', 'produce', 'equipment', 'reel', 'live', 'story'];
   if (type !== 'all' && !validTypes.includes(type)) return Response.json({ error: 'Choose a valid content type.', code: 'VALIDATION' }, { status: 400 });
   if (source !== 'all' && !['users', 'businesses', 'verified'].includes(source)) return Response.json({ error: 'Choose a valid post source.', code: 'VALIDATION' }, { status: 400 });
+  if ((minPriceInput && (!Number.isFinite(minPrice) || minPrice! < 0 || minPrice! > 10_000_000_000)) || (maxPriceInput && (!Number.isFinite(maxPrice) || maxPrice! < 0 || maxPrice! > 10_000_000_000)) || (minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice)) return Response.json({ error: 'Enter a valid product price range.', code: 'VALIDATION' }, { status: 400 });
 
   try {
     const followedIds = view === 'following' && actorId
@@ -60,6 +65,7 @@ export async function GET(request: Request): Promise<Response> {
     if (location) and.push({ OR: [{ landmark: { contains: location, mode: 'insensitive' } }, { locationLabel: { contains: location, mode: 'insensitive' } }] });
     if (query) and.push({ OR: [{ title: { contains: query, mode: 'insensitive' } }, { body: { contains: query, mode: 'insensitive' } }, { authorName: { contains: query, mode: 'insensitive' } }] });
     if (dateFrom) and.push({ createdAt: { gte: dateFrom } });
+    if (minPrice !== undefined || maxPrice !== undefined) and.push({ cardType: 'product', price: { ...(minPrice !== undefined ? { gte: minPrice } : {}), ...(maxPrice !== undefined ? { lte: maxPrice } : {}) } });
     if (view === 'trending') and.push({ createdAt: { gte: new Date(Date.now() - 48 * 60 * 60_000) } });
     if (cursor) {
       const cursorDate = new Date(cursor.publishedAt);
