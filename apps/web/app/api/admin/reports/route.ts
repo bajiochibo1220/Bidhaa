@@ -1,0 +1,46 @@
+import { createDatabaseClient } from '@bidhaalink/database';
+
+function admin(request: Request): string | null {
+  return request.headers.get('x-bidhaalink-role')?.trim() === 'admin'
+    ? request.headers.get('x-bidhaalink-user-id')?.trim() || null
+    : null;
+}
+
+export async function GET(request: Request): Promise<Response> {
+  if (!admin(request)) return Response.json({ error: 'Administrator access is required.' }, { status: 403 });
+  try {
+    const database = createDatabaseClient();
+    const reports = await database.socialReport.findMany({
+      where: { status: 'queued' }, orderBy: { createdAt: 'asc' }, take: 100,
+      select: { id: true, reporterId: true, postId: true, userId: true, reason: true, notes: true, anonymous: true, status: true, createdAt: true },
+    });
+    const postIds = [...new Set(reports.map((report) => report.postId).filter((id): id is string => Boolean(id)))];
+    const posts = postIds.length ? await database.post.findMany({ where: { id: { in: postIds } }, select: { id: true, title: true, body: true, status: true, authorId: true, authorBusinessId: true } }) : [];
+    const postById = new Map(posts.map((post) => [post.id, post]));
+    return Response.json({ reports: reports.map((report) => ({ ...report, post: report.postId ? postById.get(report.postId) ?? null : null })) });
+  } catch { return Response.json({ error: 'Moderation queue could not be loaded.' }, { status: 503 }); }
+}
+
+export async function PATCH(request: Request): Promise<Response> {
+  const actorId = admin(request);
+  if (!actorId) return Response.json({ error: 'Administrator access is required.' }, { status: 403 });
+  let body: { id?: unknown; decision?: unknown };
+  try { body = await request.json(); } catch { return Response.json({ error: 'Request body must be valid JSON.' }, { status: 400 }); }
+  if (typeof body.id !== 'string' || !['dismissed', 'content_removed', 'account_actioned'].includes(String(body.decision))) return Response.json({ error: 'Choose a report and a valid moderation decision.' }, { status: 400 });
+  try {
+    const database = createDatabaseClient();
+    const result = await database.$transaction(async (transaction) => {
+      const report = await transaction.socialReport.findUnique({ where: { id: body.id as string } });
+      if (!report || report.status !== 'queued') return null;
+      const status = body.decision as string;
+      if (status === 'content_removed' && report.postId) {
+        await transaction.post.updateMany({ where: { id: report.postId, status: 'published' }, data: { status: 'removed' } });
+      }
+      await transaction.socialReport.update({ where: { id: report.id }, data: { status } });
+      await transaction.auditLog.create({ data: { id: crypto.randomUUID(), actorId, actorType: 'admin', action: `social.report.${status}`, entityType: 'SocialReport', entityId: report.id, category: 'social', changes: { status }, metadata: { reason: report.reason, postId: report.postId } } });
+      return { id: report.id, status };
+    });
+    if (!result) return Response.json({ error: 'This report has already been reviewed.' }, { status: 409 });
+    return Response.json({ report: result });
+  } catch { return Response.json({ error: 'Moderation decision could not be saved.' }, { status: 503 }); }
+}
