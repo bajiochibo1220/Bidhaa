@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Picker, { type PickerOption } from '../Picker';
-import { getBusinessCategoryConfig } from '../../../../packages/shared-kernel/src/business-category-config/index.ts';
+import { type BusinessCategoryConfig, getBusinessCategoryConfig } from '../../../../packages/shared-kernel/src/business-category-config/index.ts';
 
 interface Facility {
   readonly id: string;
@@ -23,9 +23,24 @@ export default function HealthDirectory() {
   const [ownership, setOwnership] = useState('all');
   const [location, setLocation] = useState('');
   const [retry, setRetry] = useState(0);
-  const config = getBusinessCategoryConfig('health')!;
+  const [config, setConfig] = useState<BusinessCategoryConfig>(() => getBusinessCategoryConfig('health')!);
   const typeOptions: readonly PickerOption[] = [{ value: 'all', label: 'All facility types' }, ...config.subTypes.map((item) => ({ value: item, label: item }))];
   const ownershipOptions: readonly PickerOption[] = [{ value: 'all', label: 'All ownership' }, ...config.ownershipOptions.map((item) => ({ value: item, label: item }))];
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/registry/categories', { cache: 'no-store' }).then(async (response) => {
+      const payload = await response.json() as { categories?: { slug?: string; config?: BusinessCategoryConfig }[] };
+      const health = payload.categories?.find((item) => item.slug === 'health')?.config;
+      if (response.ok && health && active) setConfig(health);
+    }).catch(() => undefined);
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (facilityType !== 'all' && !config.subTypes.includes(facilityType)) setFacilityType('all');
+    if (ownership !== 'all' && !config.ownershipOptions.includes(ownership)) setOwnership('all');
+  }, [config, facilityType, ownership]);
 
   useEffect(() => {
     let active = true;

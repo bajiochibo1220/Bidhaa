@@ -1,5 +1,5 @@
 import { createDatabaseClient } from '@bidhaalink/database';
-import { getBusinessCategoryConfig } from '../../../../../../packages/shared-kernel/src/business-category-config/index.ts';
+import { getBusinessCategoryConfig, parseBusinessCategoryConfig } from '../../../../../../packages/shared-kernel/src/business-category-config/index.ts';
 
 export async function GET(request: Request): Promise<Response> {
   if (!process.env.DATABASE_URL) {
@@ -10,10 +10,11 @@ export async function GET(request: Request): Promise<Response> {
   const type = url.searchParams.get('type')?.trim();
   const ownership = url.searchParams.get('ownership')?.trim();
   const location = url.searchParams.get('location')?.trim().slice(0, 120);
-  const config = getBusinessCategoryConfig('health')!;
-  if (type && !config.subTypes.includes(type) || ownership && !config.ownershipOptions.includes(ownership)) return Response.json({ error: 'Choose a valid Health facility filter', code: 'VALIDATION' }, { status: 400 });
   try {
     const database = createDatabaseClient();
+    const categoryRecord = await database.businessCategoryConfigRecord.findUnique({ where: { categoryId: 'health' }, select: { config: true } });
+    const config = parseBusinessCategoryConfig('health', categoryRecord?.config) ?? getBusinessCategoryConfig('health')!;
+    if (type && !config.subTypes.includes(type) || ownership && !config.ownershipOptions.includes(ownership)) return Response.json({ error: 'Choose a valid Health facility filter', code: 'VALIDATION' }, { status: 400 });
     const facilities = await database.healthFacility.findMany({
       where: {
         status: 'active',

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { createDatabaseClient } from '@bidhaalink/database';
-import { getBusinessCategoryConfig } from '../../../../../packages/shared-kernel/src/business-category-config/index.ts';
+import { getBusinessCategoryConfig, parseBusinessCategoryConfig } from '../../../../../packages/shared-kernel/src/business-category-config/index.ts';
 import { DEFAULT_CATEGORIES } from '../../../../../packages/shared-kernel/src/category-registry/index.ts';
 import { normalizeKenyanPhone } from '../auth/_runtime';
 
@@ -24,7 +24,14 @@ export async function POST(request: Request): Promise<Response> {
   let body: { id?: unknown; category?: unknown; subType?: unknown; ownership?: unknown; answers?: unknown; submit?: unknown; documentRefs?: unknown };
   try { body = await request.json(); } catch { return Response.json({ error: 'Request body must be valid JSON.' }, { status: 400 }); }
   if (typeof body.category !== 'string' || !DEFAULT_CATEGORIES.some((category) => category.slug === body.category)) return Response.json({ error: 'Choose a valid business category.' }, { status: 400 });
-  const config = getBusinessCategoryConfig(body.category)!;
+  const fallbackConfig = getBusinessCategoryConfig(body.category)!;
+  let database: ReturnType<typeof createDatabaseClient>;
+  let config = fallbackConfig;
+  try {
+    database = createDatabaseClient();
+    const record = await database.businessCategoryConfigRecord.findUnique({ where: { categoryId: body.category }, select: { config: true } });
+    if (record) config = parseBusinessCategoryConfig(body.category, record.config) ?? fallbackConfig;
+  } catch { return Response.json({ error: 'Business registration settings are temporarily unavailable.' }, { status: 503 }); }
   if (body.subType !== undefined && (typeof body.subType !== 'string' || !config.subTypes.includes(body.subType))) return Response.json({ error: 'Choose a valid business type for this category.' }, { status: 400 });
   if (body.ownership !== undefined && (typeof body.ownership !== 'string' || !config.ownershipOptions.includes(body.ownership))) return Response.json({ error: 'Choose a valid ownership type.' }, { status: 400 });
   if (typeof body.answers !== 'object' || body.answers === null || Array.isArray(body.answers)) return Response.json({ error: 'Enter the business details to continue.' }, { status: 400 });
@@ -44,7 +51,6 @@ export async function POST(request: Request): Promise<Response> {
   const requiredDocs = config.requiredDocuments;
   const refs = Array.isArray(body.documentRefs) && body.documentRefs.length <= 20 && body.documentRefs.every((value) => typeof value === 'string' && value.length < 256 && value.startsWith('cloudinary:')) ? body.documentRefs as string[] : [];
   try {
-    const database = createDatabaseClient();
     const existing = typeof body.id === 'string' ? await database.businessApplication.findFirst({ where: { id: body.id, ownerAccountId: actor.id }, select: { id: true, status: true } }) : null;
     if (body.id && !existing) return Response.json({ error: 'Application not found.' }, { status: 404 });
     if (existing && !['draft', 'more_information'].includes(existing.status)) return Response.json({ error: 'Submitted applications can no longer be edited.' }, { status: 409 });

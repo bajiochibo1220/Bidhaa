@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { getBusinessCategoryConfig } from '../../../../packages/shared-kernel/src/business-category-config/index.ts';
+import { type BusinessCategoryConfig, BUSINESS_CATEGORY_CONFIGS, getBusinessCategoryConfig } from '../../../../packages/shared-kernel/src/business-category-config/index.ts';
 import { DEFAULT_CATEGORIES } from '../../../../packages/shared-kernel/src/category-registry/index.ts';
 import Picker from '../Picker';
 
@@ -13,6 +13,7 @@ export default function BusinessDashboardPage() {
   const [module, setModule] = useState('Overview');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [categoryRegistry, setCategoryRegistry] = useState(() => DEFAULT_CATEGORIES.map((item) => ({ ...item, config: BUSINESS_CATEGORY_CONFIGS.find((config) => config.categoryId === item.slug)! })));
 
   useEffect(() => {
     let active = true;
@@ -25,9 +26,19 @@ export default function BusinessDashboardPage() {
     return () => { active = false; };
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    fetch('/api/registry/categories', { cache: 'no-store' }).then(async (response) => {
+      const payload = await response.json() as { categories?: { slug?: string; name?: string; order?: number; config?: BusinessCategoryConfig }[] };
+      const items = payload.categories?.filter((item): item is { slug: string; name: string; order: number; config: BusinessCategoryConfig } => typeof item.slug === 'string' && typeof item.name === 'string' && typeof item.order === 'number' && Boolean(item.config && typeof item.config === 'object'));
+      if (response.ok && active && items?.length === DEFAULT_CATEGORIES.length) setCategoryRegistry(items.map((item) => ({ ...item, id: item.slug, icon: categoryRegistry.find((original) => original.slug === item.slug)?.icon ?? 'building', hasSubTypes: item.config.subTypes.length > 0, status: 'active' as const })));
+    }).catch(() => undefined);
+    return () => { active = false; };
+  }, []);
+
   const application = applications.find((item) => item.id === selectedId);
-  const config = useMemo(() => application ? getBusinessCategoryConfig(application.category) : undefined, [application]);
-  const categoryName = application ? DEFAULT_CATEGORIES.find((item) => item.slug === application.category)?.name ?? application.category : 'Business';
+  const config = useMemo(() => application ? categoryRegistry.find((item) => item.slug === application.category)?.config ?? getBusinessCategoryConfig(application.category) : undefined, [application, categoryRegistry]);
+  const categoryName = application ? categoryRegistry.find((item) => item.slug === application.category)?.name ?? application.category : 'Business';
 
   if (loading) return <section className="business-dashboard-state" role="status">Loading your workspace…</section>;
   if (error) return <section className="business-dashboard-state" role="alert">{error}</section>;

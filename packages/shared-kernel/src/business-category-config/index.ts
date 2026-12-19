@@ -47,3 +47,12 @@ export const BUSINESS_CATEGORY_CONFIGS: readonly BusinessCategoryConfig[] = Obje
 export function getBusinessCategoryConfig(categoryId: string): BusinessCategoryConfig | undefined {
   return BUSINESS_CATEGORY_CONFIGS.find((config) => config.categoryId === categoryId);
 }
+
+export function parseBusinessCategoryConfig(categoryId: string, value: unknown): BusinessCategoryConfig | undefined {
+  if (!getBusinessCategoryConfig(categoryId) || typeof value !== 'object' || value === null || Array.isArray(value)) return undefined;
+  const config = value as Record<string, unknown>;
+  const list = (input: unknown, maxLength = 160): input is string[] => Array.isArray(input) && input.length <= 100 && input.every((item) => typeof item === 'string' && item.trim().length > 0 && item.length <= maxLength) && new Set(input).size === input.length;
+  const commerceModes: readonly string[] = ['orders', 'bookings', 'enquiries', 'applications', 'orders_and_reservations', 'bookings_and_quotes', 'orders_and_quotes', 'listings_and_bookings', 'memberships_and_bookings', 'quotes'];
+  if (config.categoryId !== categoryId || typeof config.icon !== 'string' || !config.icon || config.icon.length > 80 || !list(config.subTypes, 100) || !list(config.ownershipOptions, 100) || !list(config.extraRegistrationFields) || !list(config.requiredDocuments) || typeof config.requiresApproval !== 'boolean' || typeof config.commerceMode !== 'string' || !commerceModes.includes(config.commerceMode) || !list(config.publicProfileSections, 100) || !list(config.dashboardModules, 100)) return undefined;
+  return config as unknown as BusinessCategoryConfig;
+}

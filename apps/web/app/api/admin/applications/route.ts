@@ -1,5 +1,5 @@
 import { createDatabaseClient } from '@bidhaalink/database';
-import { getBusinessCategoryConfig } from '../../../../../../packages/shared-kernel/src/business-category-config/index.ts';
+import { getBusinessCategoryConfig, parseBusinessCategoryConfig } from '../../../../../../packages/shared-kernel/src/business-category-config/index.ts';
 
 function admin(request: Request): string | null {
   return request.headers.get('x-bidhaalink-role')?.trim() === 'admin' ? request.headers.get('x-bidhaalink-user-id')?.trim() || null : null;
@@ -27,7 +27,8 @@ export async function PATCH(request: Request): Promise<Response> {
     const application = await database.$transaction(async (transaction) => {
       const current = await transaction.businessApplication.findUnique({ where: { id: body.id as string } });
       if (!current || !['submitted', 'pending_review'].includes(current.status)) return null;
-      const config = getBusinessCategoryConfig(current.category);
+      const record = await transaction.businessCategoryConfigRecord.findUnique({ where: { categoryId: current.category }, select: { config: true } });
+      const config = parseBusinessCategoryConfig(current.category, record?.config) ?? getBusinessCategoryConfig(current.category);
       if (!config) return null;
       if (status === 'approved' && config.requiresApproval) {
         const publicIds = current.documentRefs.filter((ref) => ref.startsWith('cloudinary:')).map((ref) => ref.slice('cloudinary:'.length));

@@ -19,6 +19,7 @@
 - Added a product-level “Similar products” panel backed by published, public, non-demo Social product posts in the same category. Updated the Social action-contract expectations to include Favourite and verified all 30 Social domain tests pass.
 - Rebuilt the business Social composer around signed-in approved workspaces. Removed its fake identity headers and native select; businesses now publish category-scoped posts/listings with product prices, event times, optional signed media, and server-authorized ownership.
 - Added minimum and maximum KSh price filters to the feed controls and server query, alongside the existing category, content type, source, and location filters.
+- Seeded all 20 source-defined category configurations into the configured PostgreSQL database. The admin category editor now validates and audits config changes and persists display names and sort order. Business registration, category-specific approval, Health type/ownership filters, and business dashboard module labels consume the database config, with safe static defaults. Registry responses use a short 30-second cache.
 
 ### Local verification
 
@@ -37,7 +38,8 @@
 - Similar products increment: no demo candidates are returned; web build passes with 123 routes, Social domain tests pass (30/30), and Social domain build passes.
 - Business composer and filter increment: signed-in approved business applications are loaded and selected via the shared picker; web TypeScript check passes. Price ranges are validated and applied in the database query.
 - Social milestone verification: Social domain suite passes 30/30; Social domain TypeScript build passes; web typecheck passes; Next.js production build passes with 123 routes. `git diff --check` reports no whitespace errors.
-- Shared-kernel test suite has a documentation assertion failure in Prompt 036; current traceability still needs that legacy prompt evidence reconciled before the suite passes.
+- Shared category config increment: web and shared-kernel typechecks pass; Next.js production build passes with 124 routes. All 20 configs were synchronized into the configured database. Visual/admin edit journey and deployed behavior are not yet browser-verified.
+- Shared-kernel test suite currently passes 317/326. Nine prompt checks fail: 036 (legacy navigation link), 043 (emergency UI contract), 071 (favourites UI contract), two 077 aggregation/search contracts, 082 (registry read API contract), 086 (explanation UI contract), 087 (security-vault UI contract), and 088 (data-governance UI contract). These need individual triage; no full shared-kernel acceptance claim is made.
 - `git diff --check` reports no whitespace errors (only Windows line-ending conversion warnings).
 
 ### Not verified / not complete
@@ -45,10 +47,10 @@
 - No Playwright runtime is installed/available in this workspace. Required 390x844 and 1366x768 screenshots, visual overlap/horizontal-scroll review, and performance measurements have not been produced for this milestone.
 - No deployed preview URL is available in this task; full production route journeys, real customer/business accounts and Health appointment journeys have not been run. The shared-kernel/Health migration was applied to the configured database.
 - Health staff invites only grant access to an existing active account; no SMS/email invitation delivery exists. Referral intake and partner-link management are implemented; insurance verification workflows and emergency response dispatch are not. Insurance/referral/emergency public information is editable in the facility profile; notices, camps, jobs and assets now have management workflows.
-- The moderation account action currently records a review outcome; it does not suspend/ban an account. The category admin section is still a registry/seed workflow, not a full editable configuration UI.
+- The moderation account action currently records a review outcome; it does not suspend/ban an account. The category editor is an audited JSON configuration editor with editable display name and order; it does not yet provide structured per-field editing, category creation, or deletion.
 - Social customer photo/video upload and compression are wired to signed Cloudinary endpoints locally; actual external upload, deployed storage configuration, story/reel uploads and live ranking remain unverified or unimplemented. Similar product recommendations are implemented from public database records but have no seeded data to demonstrate results.
 - Account deletion is not yet connected to a complete production data-rights workflow. Confirm existing data-governance request APIs before treating deletion as available.
-- Category configuration table migration is applied, but `npm run db:seed:category-config` has not been run. Categories beyond Health do not yet have completed category-specific business/admin workflows. Do not start Education until this milestone's verification gate is accepted.
+- All 20 categories have source-defined configs and their DB rows have been seeded. Config-driven registration and dashboard foundations exist, but category-specific module workflows for the remaining 19 categories have not been built. Do not start Education until this milestone's verification gate is accepted.
 - Live reference CSS cannot be inspected from this environment; design values based on the six local screenshots remain estimates.
 
 ## Earlier project foundation
