@@ -1,107 +1,100 @@
 import { createDatabaseClient } from '@bidhaalink/database';
 import {
+  decodeFeedCursor,
+  encodeFeedCursor,
   filterSocialFeedByCategory,
   isCalmFeedBatchSize,
   normalizeFeedView,
 } from '../../../../../domains/social-platform/src/feed/index.ts';
+import { DEFAULT_CATEGORIES } from '../../../../../packages/shared-kernel/src/category-registry/index.ts';
 
 type DatabaseClient = ReturnType<typeof createDatabaseClient>;
 type FeedGlobal = typeof globalThis & { bidhaalinkFeedDatabase?: DatabaseClient };
 const runtime = globalThis as FeedGlobal;
 
 function getDatabaseClient(): DatabaseClient {
-  if (!process.env.DATABASE_URL) {
-    throw new Error('DATABASE_URL is required');
-  }
+  if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required');
   runtime.bidhaalinkFeedDatabase ??= createDatabaseClient();
   return runtime.bidhaalinkFeedDatabase;
 }
 
+function optionalDate(value: string | null): Date | undefined {
+  if (!value) return undefined;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? undefined : date;
+}
+
 export async function GET(request: Request): Promise<Response> {
   let database: DatabaseClient;
-  try {
-    database = getDatabaseClient();
-  } catch (error) {
-    return Response.json(
-      { error: error instanceof Error ? error.message : 'Feed database unavailable', code: 'FEED_DATABASE_UNCONFIGURED' },
-      { status: 503 },
-    );
-  }
+  try { database = getDatabaseClient(); }
+  catch { return Response.json({ error: 'Feed storage is not configured.', code: 'FEED_DATABASE_UNCONFIGURED' }, { status: 503 }); }
 
   const url = new URL(request.url);
-  const requestedLimit = Number(url.searchParams.get('limit') ?? '20');
-  if (!isCalmFeedBatchSize(requestedLimit)) {
-    return Response.json(
-      { error: 'Feed limit must be an integer from 1 to 50', code: 'VALIDATION' },
-      { status: 400 },
-    );
-  }
-  const limit = requestedLimit;
-  const cursor = url.searchParams.get('cursor');
+  const limit = Number(url.searchParams.get('limit') ?? '10');
+  if (!isCalmFeedBatchSize(limit)) return Response.json({ error: 'Feed limit must be an integer from 1 to 50.', code: 'VALIDATION' }, { status: 400 });
   const category = url.searchParams.get('category')?.trim() || 'all';
   const type = url.searchParams.get('type')?.trim() || 'all';
   const source = url.searchParams.get('source')?.trim() || 'all';
-  const location = url.searchParams.get('location')?.trim();
-  const dateFrom = url.searchParams.get('dateFrom')?.trim();
-  const query = url.searchParams.get('query')?.trim();
   const view = normalizeFeedView(url.searchParams.get('view') ?? undefined);
-  if (view === 'nearby' && (!url.searchParams.get('lat') || !url.searchParams.get('lng'))) {
-    return Response.json(
-      { error: 'Nearby feed requires latitude and longitude', code: 'LOCATION_REQUIRED' },
-      { status: 400 },
-    );
-  }
-  let cardTypeFilter:
-    | 'user_post'
-    | 'product'
-    | 'service'
-    | 'job'
-    | 'event'
-    | 'property'
-    | 'article'
-    | 'scholarship'
-    | 'course'
-    | 'produce'
-    | 'equipment'
-    | 'reel'
-    | 'live'
-    | 'story'
-    | undefined;
-  if (type === 'user-post') cardTypeFilter = 'user_post';
-  else if (type === 'product') cardTypeFilter = 'product';
-  else if (type === 'service') cardTypeFilter = 'service';
-  else if (type === 'job') cardTypeFilter = 'job';
-  else if (type === 'event') cardTypeFilter = 'event';
-  else if (type === 'property') cardTypeFilter = 'property';
-  else if (type === 'article') cardTypeFilter = 'article';
-  else if (type === 'scholarship') cardTypeFilter = 'scholarship';
-  else if (type === 'course') cardTypeFilter = 'course';
-  else if (type === 'produce') cardTypeFilter = 'produce';
-  else if (type === 'equipment') cardTypeFilter = 'equipment';
-  else if (type === 'reel') cardTypeFilter = 'reel';
-  else if (type === 'live') cardTypeFilter = 'live';
-  else if (type === 'story') cardTypeFilter = 'story';
+  const query = url.searchParams.get('query')?.trim().slice(0, 120) || '';
+  const location = url.searchParams.get('location')?.trim().slice(0, 120) || '';
+  const dateFrom = optionalDate(url.searchParams.get('dateFrom'));
+  const actorId = request.headers.get('x-bidhaalink-user-id')?.trim() || null;
+  const rawCursor = url.searchParams.get('cursor');
+  let cursor: { publishedAt: string; id: string } | undefined;
+  try { cursor = rawCursor ? decodeFeedCursor(rawCursor) : undefined; }
+  catch { return Response.json({ error: 'Feed cursor is invalid. Refresh to continue.', code: 'VALIDATION' }, { status: 400 }); }
+
+  if (view === 'following' && !actorId) return Response.json({ posts: [], nextCursor: null, requiresLogin: true });
+  if (view === 'nearby' && !location) return Response.json({ error: 'Choose a town or county to see nearby posts.', code: 'LOCATION_REQUIRED' }, { status: 400 });
+  if (category !== 'all' && !DEFAULT_CATEGORIES.some((item) => item.slug === category)) return Response.json({ error: 'Choose a valid business category.', code: 'VALIDATION' }, { status: 400 });
+  const validTypes = ['user-post', 'product', 'service', 'job', 'event', 'property', 'article', 'scholarship', 'course', 'produce', 'equipment', 'reel', 'live', 'story'];
+  if (type !== 'all' && !validTypes.includes(type)) return Response.json({ error: 'Choose a valid content type.', code: 'VALIDATION' }, { status: 400 });
+  if (source !== 'all' && !['users', 'businesses', 'verified'].includes(source)) return Response.json({ error: 'Choose a valid post source.', code: 'VALIDATION' }, { status: 400 });
 
   try {
-    const records = await database.socialFeedPost.findMany({
-      where: {
-        status: 'published',
-        visibility: 'public',
-        ...(category !== 'all' ? { category } : {}),
-        ...(cardTypeFilter ? { cardType: cardTypeFilter } : {}),
-        ...(source === 'businesses' ? { authorKind: 'business' } : {}),
-        ...(source === 'users' ? { authorKind: 'user' } : {}),
-        ...(source === 'verified' ? { authorVerified: true } : {}),
-        ...(location ? { OR: [{ landmark: { contains: location, mode: 'insensitive' } }, { locationLabel: { contains: location, mode: 'insensitive' } }] } : {}),
-        ...(dateFrom ? { createdAt: { gte: new Date(dateFrom) } } : {}),
-        ...(query ? { OR: [{ title: { contains: query, mode: 'insensitive' } }, { body: { contains: query, mode: 'insensitive' } }, { authorName: { contains: query, mode: 'insensitive' } }] } : {}),
+    const followedIds = view === 'following' && actorId
+      ? (await database.socialFollow.findMany({ where: { followerId: actorId }, select: { followingId: true }, take: 500 })).map(({ followingId }) => followingId)
+      : undefined;
+    const and: Record<string, unknown>[] = [];
+    if (location) and.push({ OR: [{ landmark: { contains: location, mode: 'insensitive' } }, { locationLabel: { contains: location, mode: 'insensitive' } }] });
+    if (query) and.push({ OR: [{ title: { contains: query, mode: 'insensitive' } }, { body: { contains: query, mode: 'insensitive' } }, { authorName: { contains: query, mode: 'insensitive' } }] });
+    if (dateFrom) and.push({ createdAt: { gte: dateFrom } });
+    if (view === 'trending') and.push({ createdAt: { gte: new Date(Date.now() - 48 * 60 * 60_000) } });
+    if (cursor) {
+      const cursorDate = new Date(cursor.publishedAt);
+      if (Number.isNaN(cursorDate.getTime())) return Response.json({ error: 'Feed cursor is invalid. Refresh to continue.', code: 'VALIDATION' }, { status: 400 });
+      and.push({ OR: [{ createdAt: { lt: cursorDate } }, { createdAt: cursorDate, id: { lt: cursor.id } }] });
+    }
+    const typeMap: Record<string, string> = { 'user-post': 'user_post' };
+    const where = {
+      status: 'published' as const,
+      visibility: 'public' as const,
+      isDemo: false,
+      ...(category !== 'all' ? { category } : {}),
+      ...(type !== 'all' ? { cardType: (typeMap[type] ?? type) as never } : {}),
+      ...(source === 'businesses' ? { authorKind: 'business' as const } : {}),
+      ...(source === 'users' ? { authorKind: 'user' as const } : {}),
+      ...(source === 'verified' ? { authorVerified: true } : {}),
+      ...(view === 'following' ? { authorId: { in: followedIds ?? [] } } : {}),
+      ...(and.length ? { AND: and } : {}),
+    };
+    const rows = await database.socialFeedPost.findMany({
+      where,
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: limit + 1,
+      include: {
+        _count: { select: { engagements: true, comments: true, saves: true, shares: true } },
+        engagements: actorId ? { where: { userId: actorId }, select: { type: true } } : false,
+        saves: actorId ? { where: { userId: actorId }, select: { id: true } } : false,
       },
-      orderBy: { createdAt: 'desc' },
-      take: limit,
-      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
     });
-
-    const publicPosts = filterSocialFeedByCategory(records.map((record) => ({
+    const hasMore = rows.length > limit;
+    const page = hasMore ? rows.slice(0, limit) : rows;
+    const pageIds = page.map(({ id }) => id);
+    const likeCounts = pageIds.length ? await database.socialFeedEngagement.groupBy({ by: ['postId'], where: { postId: { in: pageIds }, type: 'like' }, _count: { _all: true } }) : [];
+    const likeCountByPost = new Map(likeCounts.map((row) => [row.postId, row._count._all]));
+    const posts = filterSocialFeedByCategory(page.map((record) => ({
       id: record.id,
       authorId: record.authorId,
       authorKind: record.authorKind,
@@ -113,31 +106,28 @@ export async function GET(request: Request): Promise<Response> {
       body: record.body,
       ...(record.title ? { title: record.title } : {}),
       ...(record.mediaUrl ? { mediaUrl: record.mediaUrl } : {}),
+      mediaUrls: record.mediaUrls,
       ...(record.mediaAlt ? { mediaAlt: record.mediaAlt } : {}),
+      ...(record.price !== null ? { price: Number(record.price), currency: record.currency } : {}),
+      ...(record.eventAt ? { eventAt: record.eventAt.toISOString() } : {}),
+      ...(record.businessId ? { businessId: record.businessId } : {}),
       ...(record.locationLabel ? { locationLabel: record.locationLabel } : {}),
       ...(record.landmark ? { landmark: record.landmark } : {}),
       visibility: record.visibility,
       status: record.status,
       createdAt: record.createdAt.toISOString(),
       updatedAt: record.updatedAt.toISOString(),
+      counts: { likes: likeCountByPost.get(record.id) ?? 0, comments: record._count.comments, saves: record._count.saves, shares: record._count.shares },
+      viewer: { liked: record.engagements.some(({ type }) => type === 'like'), favourited: record.engagements.some(({ type }) => type === 'favourite'), saved: record.saves.length > 0 },
     })), category);
-
-    const nextCursor = publicPosts.length === limit ? publicPosts[publicPosts.length - 1]?.id : undefined;
-    return Response.json({
-      posts: publicPosts,
-      ...(nextCursor ? { nextCursor } : {}),
-    });
-  } catch (error) {
-    return Response.json(
-      { error: 'Unable to load the public feed', code: 'FEED_UNAVAILABLE', detail: error instanceof Error ? error.message : undefined },
-      { status: 500 },
-    );
+    const last = page.at(-1);
+    const nextCursor = hasMore && last ? encodeFeedCursor(last.createdAt.toISOString(), last.id) : null;
+    return Response.json({ posts, nextCursor, view, ...(view === 'following' && followedIds?.length === 0 ? { emptyReason: 'follow_someone' } : {}) }, { headers: { 'cache-control': actorId ? 'private, no-store' : 'public, max-age=15, stale-while-revalidate=45' } });
+  } catch {
+    return Response.json({ error: 'Unable to load the public feed. Please retry.', code: 'FEED_UNAVAILABLE' }, { status: 500 });
   }
 }
 
 export async function POST(): Promise<Response> {
-  return Response.json(
-    { error: 'Trusted author authentication is not configured', code: 'AUTH_UNCONFIGURED' },
-    { status: 503 },
-  );
+  return Response.json({ error: 'Sign in to create a post.', code: 'UNAUTHORIZED' }, { status: 401 });
 }

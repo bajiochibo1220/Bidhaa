@@ -14,7 +14,10 @@
     "typecheck": "node scripts/validate-workspace.mjs && node scripts/validate-config.mjs && node scripts/validate-mobile-boundaries.mjs && node scripts/validate-package-boundaries.mjs",
     "test": "node scripts/validate-workspace.mjs && node scripts/validate-config.mjs && node scripts/validate-mobile-boundaries.mjs && node scripts/validate-package-boundaries.mjs",
     "build": "node scripts/validate-workspace.mjs && node scripts/validate-config.mjs && node scripts/validate-mobile-boundaries.mjs && node scripts/validate-package-boundaries.mjs",
-    "validate:workspace": "node scripts/validate-workspace.mjs"
+    "validate:workspace": "node scripts/validate-workspace.mjs",
+    "admin:create": "node --experimental-strip-types scripts/create-super-admin.mjs",
+    "db:seed:category-config": "node --experimental-strip-types scripts/seed-category-config.mjs",
+    "db:health:retention": "node --experimental-strip-types scripts/cleanup-health-appointment-data.mjs"
   },
   "engines": {
     "node": ">=20"

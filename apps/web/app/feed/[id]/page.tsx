@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 
 type FeedPost = {
   id: string;
@@ -17,11 +17,16 @@ type FeedPost = {
   landmark?: string;
 };
 
+type FeedComment = { id: string; userId: string; content: string; createdAt: string };
+
 export default function FeedPostPage({ params }: { params: Promise<{ id: string }> }) {
   const [id, setId] = useState('');
   const [post, setPost] = useState<FeedPost | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [comments, setComments] = useState<readonly FeedComment[]>([]);
+  const [commentText, setCommentText] = useState('');
+  const [actionMessage, setActionMessage] = useState('');
 
   useEffect(() => {
     void params.then((value) => setId(value.id));
@@ -52,6 +57,34 @@ export default function FeedPostPage({ params }: { params: Promise<{ id: string 
     };
   }, [id]);
 
+  useEffect(() => {
+    if (!id) return;
+    fetch(`/api/feed/posts/${encodeURIComponent(id)}/comment`).then(async (response) => {
+      const data = await response.json() as { comments?: FeedComment[] };
+      if (response.ok) setComments(data.comments ?? []);
+    }).catch(() => undefined);
+  }, [id]);
+
+  async function submitComment(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const response = await fetch(`/api/feed/posts/${encodeURIComponent(id)}/comment`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ content: commentText }) });
+    const data = await response.json() as { comment?: FeedComment; error?: string };
+    if (response.status === 401) { window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname + '#comments')}`); return; }
+    if (!response.ok || !data.comment) { setActionMessage(data.error ?? 'Your comment could not be added.'); return; }
+    setComments((current) => [...current, data.comment!]); setCommentText(''); setActionMessage('Comment added.');
+  }
+
+  async function runAction(action: 'like' | 'save' | 'share') {
+    const response = await fetch(`/api/feed/posts/${encodeURIComponent(id)}/${action}`, {
+      method: 'POST', ...(action === 'share' ? { headers: { 'content-type': 'application/json' } } : {}),
+      ...(action === 'share' ? { body: JSON.stringify({ channel: 'copy_link' }) } : {}),
+    });
+    if (response.status === 401) { window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`); return; }
+    if (!response.ok) { setActionMessage('That action could not be completed. Please try again.'); return; }
+    if (action === 'share' && navigator.clipboard) await navigator.clipboard.writeText(window.location.href).catch(() => undefined);
+    setActionMessage(action === 'like' ? 'Thanks for the like.' : action === 'save' ? 'Saved to your favourites.' : 'Link copied.');
+  }
+
   return (
     <section className="feed-detail-page" aria-labelledby="feed-detail-title">
       <button type="button" className="feed-return" onClick={() => { window.location.href = '/'; }}>← Back to feed</button>
@@ -72,13 +105,10 @@ export default function FeedPostPage({ params }: { params: Promise<{ id: string 
             <span>{post.category}</span>
             {(post.locationLabel || post.landmark) && <span>{post.landmark ? `Near ${post.landmark}` : post.locationLabel}</span>}
           </footer>
-          <div className="feed-card-actions">
-            <button type="button" disabled>Like</button>
-            <button type="button" disabled>Comment</button>
-            <button type="button" disabled>Save to Favourites</button>
-          </div>
+          <div className="feed-card-actions"><button type="button" onClick={() => void runAction('like')}>Like</button><button type="button" onClick={() => document.getElementById('comments')?.scrollIntoView({ behavior: 'smooth' })}>Comment</button><button type="button" onClick={() => void runAction('save')}>Save</button><button type="button" onClick={() => void runAction('share')}>Share</button></div>
         </article>
       )}
+      {!loading && post && <section className="feed-detail-comments" id="comments" aria-labelledby="comments-title"><h2 id="comments-title">Comments</h2>{comments.length === 0 ? <p>Start the conversation.</p> : comments.map((comment) => <article key={comment.id}><strong>Community member</strong><p>{comment.content}</p></article>)}<form onSubmit={(event) => void submitComment(event)}><label htmlFor="feed-comment">Add a comment</label><textarea id="feed-comment" value={commentText} onChange={(event) => setCommentText(event.target.value)} maxLength={2000} required /><button type="submit">Post comment</button></form>{actionMessage && <p role="status">{actionMessage}</p>}</section>}
     </section>
   );
 }

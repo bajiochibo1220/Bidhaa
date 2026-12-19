@@ -48,6 +48,14 @@
 - Next.js production build: passed
 - Root workspace validation: passed
 - Prisma migrations: Social Feed models/migrations applied to Neon
+
+## Current workspace implementation update (2026-12-19)
+
+- `/api/feed` now uses stable 10-item cursor pages and filters to public, published, non-demo records. It supports Following, Nearby, Trending and For You views, with category, type, source, text and location constraints.
+- The home page loads additional cursors near the feed end and provides a manual fallback. Like/save/favourite actions update optimistically; business chat preserves post context; cart additions derive product price from published server records.
+- Session identity is stamped by the server proxy after signed-cookie and active-session validation; caller-supplied identity headers are removed first.
+- Local verification: web TypeScript and production build pass; Social source behavior has no new route-level database integration test in this pass. No Playwright screenshots or real account/feed journeys were run.
+- Remaining: authenticated Following depends on real follows; Nearby needs location data; For You remains chronological; media upload/compression requires storage wiring; Similar recommendations are not in the feed UI; live delivery, moderation operations, pagination under real traffic and performance targets remain unverified. Gate stays partial/not accepted.
 - Live feed API: returns an empty public list
 - Live feed POST route: remains fail-closed without trusted authentication
 

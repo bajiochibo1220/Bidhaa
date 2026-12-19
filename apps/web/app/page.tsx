@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import FeedIcon from './FeedIcon';
 import Picker, { type PickerOption } from './Picker';
 import {
@@ -12,6 +12,7 @@ import {
 type FeedPost = {
   id: string;
   authorId: string;
+  businessId?: string;
   cardType?: string;
   authorName: string;
   authorKind: 'user' | 'business' | 'institution';
@@ -25,6 +26,12 @@ type FeedPost = {
   locationLabel?: string;
   landmark?: string;
   createdAt: string;
+  mediaUrls?: readonly string[];
+  price?: number;
+  currency?: string;
+  eventAt?: string;
+  counts?: { likes: number; comments: number; saves: number; shares: number };
+  viewer?: { liked: boolean; favourited: boolean; saved: boolean };
 };
 
 type FeedCategory = {
@@ -33,6 +40,41 @@ type FeedCategory = {
   slug: string;
   icon: string;
 };
+type SearchResults = { readonly posts: readonly Record<string, unknown>[]; readonly businesses: readonly Record<string, unknown>[]; readonly people: readonly Record<string, unknown>[] };
+
+function FeedMedia({ post, onDoubleLike }: { readonly post: FeedPost; readonly onDoubleLike: () => void }) {
+  const [index, setIndex] = useState(0);
+  const [muted, setMuted] = useState(true);
+  const [playing, setPlaying] = useState(false);
+  const frameRef = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const media = (post.mediaUrls?.length ? post.mediaUrls : post.mediaUrl ? [post.mediaUrl] : []).filter((item) => {
+    try { return new URL(item).protocol === 'https:'; } catch { return false; }
+  });
+  const current = media[Math.min(index, Math.max(0, media.length - 1))];
+
+  useEffect(() => {
+    const frame = frameRef.current;
+    if (!frame || post.format !== 'video' || !videoRef.current) return;
+    const connection = navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } };
+    const dataSaver = connection.connection?.saveData || connection.connection?.effectiveType === '2g' || connection.connection?.effectiveType === 'slow-2g';
+    const video = videoRef.current;
+    if (dataSaver) { setPlaying(false); return; }
+    if (!('IntersectionObserver' in window)) { void video.play().then(() => setPlaying(true)).catch(() => setPlaying(false)); return; }
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting && entry.intersectionRatio >= 0.6)) void video.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
+      else { video.pause(); setPlaying(false); }
+    }, { threshold: [0, 0.6, 1] });
+    observer.observe(frame);
+    return () => { observer.disconnect(); video.pause(); };
+  }, [post.format, current]);
+
+  return <div className="feed-media-frame" ref={frameRef} onDoubleClick={onDoubleLike}>
+    {current && post.format === 'video' ? <video ref={videoRef} src={current} muted={muted} playsInline loop preload="none" aria-label={post.mediaAlt ?? 'Feed video'} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} /> : current ? <><img className="feed-media-blur" src={current} alt="" aria-hidden="true" decoding="async"/><img className="feed-media-main" src={current} alt={post.mediaAlt ?? ''} loading="lazy" decoding="async" fetchPriority="low"/></> : <div className="feed-media-text"><span>{post.category}</span><p>{post.title ?? post.body}</p></div>}
+    {post.format === 'video' && current && <div className="feed-video-controls"><button type="button" onClick={() => { const video = videoRef.current; if (!video) return; if (video.paused) void video.play().then(() => setPlaying(true)); else { video.pause(); setPlaying(false); } }} aria-label={playing ? 'Pause video' : 'Play video'}>{playing ? 'Pause' : 'Play'}</button><button type="button" onClick={() => setMuted((value) => !value)} aria-label={muted ? 'Unmute video' : 'Mute video'}>{muted ? 'Unmute' : 'Mute'}</button></div>}
+    {media.length > 1 && <div className="feed-media-dots" aria-label="Post images">{media.map((item, itemIndex) => <button key={`${item}-${itemIndex}`} type="button" aria-label={`Show image ${itemIndex + 1}`} aria-current={itemIndex === index} onClick={() => setIndex(itemIndex)} />)}</div>}
+  </div>;
+}
 
 export default function HomePage() {
   const [posts, setPosts] = useState<readonly FeedPost[]>([]);
@@ -44,6 +86,24 @@ export default function HomePage() {
   const [source, setSource] = useState('all');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [actionMessage, setActionMessage] = useState('');
+  const [location, setLocation] = useState('');
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [activePanel, setActivePanel] = useState<'assistant' | 'comments' | null>(null);
+  const [selectedPost, setSelectedPost] = useState<FeedPost | null>(null);
+  const [comments, setComments] = useState<readonly { id: string; userId: string; content: string; createdAt: string }[]>([]);
+  const [commentText, setCommentText] = useState('');
+  const [commentError, setCommentError] = useState('');
+  const [retryToken, setRetryToken] = useState(0);
+  const [descriptionOpen, setDescriptionOpen] = useState<string | null>(null);
+  const [needsLogin, setNeedsLogin] = useState(false);
+  const [searchResults, setSearchResults] = useState<SearchResults | null>(null);
+  const [searchTab, setSearchTab] = useState<'posts' | 'businesses' | 'people'>('posts');
+  const [searching, setSearching] = useState(false);
+  const [searchError, setSearchError] = useState('');
+  const loadMoreRef = useRef<HTMLDivElement>(null);
+  const loadingMoreRef = useRef(false);
 
   const saveAndNavigate = (href: string) => {
     window.sessionStorage.setItem('bidhaalink-feed-return', JSON.stringify({
@@ -53,37 +113,117 @@ export default function HomePage() {
     window.location.href = href;
   };
 
-  const savePost = async (post: FeedPost) => {
-    await fetch('/api/favourites', {
-      method: 'POST',
-      headers: {
-        'x-bidhaalink-user-id': 'demo-public-user',
-        'x-bidhaalink-role': 'public',
-        'content-type': 'application/json',
-      },
-      body: JSON.stringify({
-        entityType: 'social-post',
-        entityId: post.id,
-        category: post.category,
-        customLabel: post.title ?? post.body.slice(0, 80),
-      }),
-    });
+  const runPostAction = async (url: string, options: RequestInit, successMessage: string) => {
+    setActionMessage('');
+    try {
+      const response = await fetch(url, options);
+      if (response.status === 401) {
+        window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+        return false;
+      }
+      const result = await response.json().catch(() => ({})) as { error?: string };
+      if (!response.ok) throw new Error(result.error ?? 'That action could not be completed.');
+      setActionMessage(successMessage);
+      return true;
+    } catch (cause) {
+      setActionMessage(cause instanceof Error ? cause.message : 'That action could not be completed.');
+      return false;
+    }
   };
 
+  const updatePost = (postId: string, update: (post: FeedPost) => FeedPost) => setPosts((current) => current.map((post) => post.id === postId ? update(post) : post));
+
   const likePost = async (post: FeedPost) => {
-    await fetch(`/api/feed/posts/${encodeURIComponent(post.id)}/like`, {
-      method: 'POST',
-      headers: { 'x-bidhaalink-user-id': 'demo-public-user', 'x-bidhaalink-role': 'public' },
-    });
+    const wasLiked = Boolean(post.viewer?.liked);
+    const apply = (liked: boolean) => updatePost(post.id, (item) => ({ ...item, viewer: { liked, favourited: Boolean(item.viewer?.favourited), saved: Boolean(item.viewer?.saved) }, counts: { likes: Math.max(0, (item.counts?.likes ?? 0) + (liked ? 1 : -1)), comments: item.counts?.comments ?? 0, saves: item.counts?.saves ?? 0, shares: item.counts?.shares ?? 0 } }));
+    apply(!wasLiked);
+    const response = await fetch(`/api/feed/posts/${encodeURIComponent(post.id)}/like`, { method: 'POST' });
+    if (response.status === 401) { apply(wasLiked); window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`); return; }
+    const result = await response.json().catch(() => ({})) as { liked?: boolean; error?: string };
+    if (!response.ok || typeof result.liked !== 'boolean') { apply(wasLiked); setActionMessage(result.error ?? 'Your reaction could not be recorded.'); return; }
+    if (result.liked !== !wasLiked) { apply(result.liked); }
+  };
+
+  const favouritePost = async (post: FeedPost) => {
+    const wasFavourited = Boolean(post.viewer?.favourited);
+    updatePost(post.id, (item) => ({ ...item, viewer: { liked: Boolean(item.viewer?.liked), favourited: !wasFavourited, saved: Boolean(item.viewer?.saved) } }));
+    const response = await fetch(`/api/feed/posts/${encodeURIComponent(post.id)}/favourite`, { method: 'POST' });
+    if (response.status === 401) { updatePost(post.id, (item) => ({ ...item, viewer: { liked: Boolean(item.viewer?.liked), favourited: wasFavourited, saved: Boolean(item.viewer?.saved) } })); window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`); return; }
+    const result = await response.json().catch(() => ({})) as { favourited?: boolean; error?: string };
+    if (!response.ok || typeof result.favourited !== 'boolean') { updatePost(post.id, (item) => ({ ...item, viewer: { liked: Boolean(item.viewer?.liked), favourited: wasFavourited, saved: Boolean(item.viewer?.saved) } })); setActionMessage(result.error ?? 'This post could not be added to your favourites.'); }
+    else if (result.favourited !== !wasFavourited) updatePost(post.id, (item) => ({ ...item, viewer: { liked: Boolean(item.viewer?.liked), favourited: result.favourited!, saved: Boolean(item.viewer?.saved) } }));
+  };
+
+  const savePost = async (post: FeedPost) => {
+    const wasSaved = Boolean(post.viewer?.saved);
+    updatePost(post.id, (item) => ({ ...item, viewer: { liked: Boolean(item.viewer?.liked), favourited: Boolean(item.viewer?.favourited), saved: !wasSaved }, counts: { likes: item.counts?.likes ?? 0, comments: item.counts?.comments ?? 0, saves: Math.max(0, (item.counts?.saves ?? 0) + (wasSaved ? -1 : 1)), shares: item.counts?.shares ?? 0 } }));
+    const response = await fetch(`/api/feed/posts/${encodeURIComponent(post.id)}/save`, { method: wasSaved ? 'DELETE' : 'POST' });
+    if (response.status === 401) { updatePost(post.id, (item) => ({ ...item, viewer: { liked: Boolean(item.viewer?.liked), favourited: Boolean(item.viewer?.favourited), saved: wasSaved }, counts: { likes: item.counts?.likes ?? 0, comments: item.counts?.comments ?? 0, saves: Math.max(0, (item.counts?.saves ?? 0) + (wasSaved ? 1 : -1)), shares: item.counts?.shares ?? 0 } })); window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`); return; }
+    if (!response.ok) { updatePost(post.id, (item) => ({ ...item, viewer: { liked: Boolean(item.viewer?.liked), favourited: Boolean(item.viewer?.favourited), saved: wasSaved }, counts: { likes: item.counts?.likes ?? 0, comments: item.counts?.comments ?? 0, saves: Math.max(0, (item.counts?.saves ?? 0) + (wasSaved ? 1 : -1)), shares: item.counts?.shares ?? 0 } })); setActionMessage('This post could not be saved. Please try again.'); }
   };
 
   const sharePost = async (post: FeedPost) => {
-    await fetch(`/api/feed/posts/${encodeURIComponent(post.id)}/share`, {
+    const href = `${window.location.origin}/feed/${encodeURIComponent(post.id)}`;
+    const shared = await runPostAction(`/api/feed/posts/${encodeURIComponent(post.id)}/share`, {
       method: 'POST',
-      headers: { 'x-bidhaalink-user-id': 'demo-public-user', 'x-bidhaalink-role': 'public', 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ channel: 'copy_link' }),
-    });
+    }, 'Post link copied.');
+    if (shared && navigator.clipboard?.writeText) await navigator.clipboard.writeText(href).catch(() => setActionMessage('Post shared. Copy the link from your browser address bar.'));
   };
+
+  const showComments = async (post: FeedPost) => {
+    setSelectedPost(post); setActivePanel('comments'); setCommentError(''); setComments([]);
+    try {
+      const response = await fetch(`/api/feed/posts/${encodeURIComponent(post.id)}/comment`, { cache: 'no-store' });
+      const result = await response.json() as { comments?: typeof comments; error?: string };
+      if (!response.ok) throw new Error(result.error ?? 'Comments could not be loaded.');
+      setComments(result.comments ?? []);
+    } catch (cause) { setCommentError(cause instanceof Error ? cause.message : 'Comments could not be loaded.'); }
+  };
+
+  const sendComment = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!selectedPost || !commentText.trim()) return;
+    const content = commentText.trim(); setCommentText(''); setCommentError('');
+    try {
+      const response = await fetch(`/api/feed/posts/${encodeURIComponent(selectedPost.id)}/comment`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ content }) });
+      if (response.status === 401) { window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`); return; }
+      const result = await response.json() as { comment?: { id: string; userId: string; content: string; createdAt: string }; error?: string };
+      if (!response.ok || !result.comment) throw new Error(result.error ?? 'Your comment could not be posted.');
+      setComments((current) => [...current, result.comment!]);
+      updatePost(selectedPost.id, (post) => ({ ...post, counts: { likes: post.counts?.likes ?? 0, comments: (post.counts?.comments ?? 0) + 1, saves: post.counts?.saves ?? 0, shares: post.counts?.shares ?? 0 } }));
+    } catch (cause) { setCommentText(content); setCommentError(cause instanceof Error ? cause.message : 'Your comment could not be posted.'); }
+  };
+
+  const startChat = async (post: FeedPost) => {
+    const response = await fetch('/api/feed/dm/start', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ postId: post.id }) });
+    if (response.status === 401) { window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`); return; }
+    const result = await response.json() as { conversation?: { threadId: string }; error?: string };
+    if (!response.ok || !result.conversation) { setActionMessage(result.error ?? 'This business could not be reached right now.'); return; }
+    window.location.assign(`/inbox?threadId=${encodeURIComponent(result.conversation.threadId)}`);
+  };
+
+  const addToCart = async (post: FeedPost) => {
+    const response = await fetch('/api/feed/cart/add', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ itemId: post.id, quantity: 1 }) });
+    if (response.status === 401) { window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`); return; }
+    const result = await response.json() as { error?: string };
+    setActionMessage(response.ok ? 'Added to your cart.' : result.error ?? 'This item could not be added to your cart.');
+  };
+
+  async function submitSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!query.trim()) { setSearchResults(null); setSearchError(''); setRetryToken((value) => value + 1); return; }
+    setSearching(true); setSearchError('');
+    try {
+      const response = await fetch(`/api/search?mode=all&q=${encodeURIComponent(query.trim())}`, { cache: 'no-store' });
+      const payload = await response.json() as { results?: SearchResults; error?: string };
+      if (!response.ok) throw new Error(payload.error ?? 'Search is temporarily unavailable.');
+      setSearchResults(payload.results ?? { posts: [], businesses: [], people: [] });
+      setSearchTab('posts');
+    } catch (cause) { setSearchError(cause instanceof Error ? cause.message : 'Search is temporarily unavailable.'); }
+    finally { setSearching(false); }
+  }
 
   const cardActions = (post: FeedPost): readonly string[] => {
     const normalized = post.cardType?.replaceAll('_', '-') ?? 'user-post';
@@ -104,6 +244,33 @@ export default function HomePage() {
   const categoryOptions: readonly PickerOption[] = [
     { value: 'all', label: 'All categories' }, ...categories.map((item) => ({ value: item.slug, label: item.name })),
   ];
+
+  const loadMore = useCallback(async () => {
+    if (!nextCursor || loading || loadingMoreRef.current) return;
+    loadingMoreRef.current = true; setLoadingMore(true);
+    try {
+      const params = new URLSearchParams({ limit: '10', view, cursor: nextCursor });
+      if (category !== 'all') params.set('category', category);
+      if (query.trim()) params.set('query', query.trim());
+      if (type !== 'all') params.set('type', type);
+      if (source !== 'all') params.set('source', source);
+      if (location.trim()) params.set('location', location.trim());
+      const response = await fetch(`/api/feed?${params.toString()}`);
+      const payload = await response.json() as { posts?: FeedPost[]; nextCursor?: string | null; error?: string };
+      if (!response.ok) throw new Error(payload.error ?? 'More posts could not be loaded.');
+      setPosts((current) => [...current, ...(payload.posts ?? []).filter((post) => !current.some((item) => item.id === post.id))]);
+      setNextCursor(payload.nextCursor ?? null);
+    } catch (cause) { setActionMessage(cause instanceof Error ? cause.message : 'More posts could not be loaded.'); }
+    finally { loadingMoreRef.current = false; setLoadingMore(false); }
+  }, [category, loading, location, nextCursor, query, source, type, view]);
+
+  useEffect(() => {
+    const target = loadMoreRef.current;
+    if (!target || !nextCursor || !('IntersectionObserver' in window)) return;
+    const observer = new IntersectionObserver((entries) => { if (entries.some((entry) => entry.isIntersecting)) void loadMore(); }, { rootMargin: '500px 0px' });
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [loadMore, nextCursor]);
 
   const formatPostTime = (value: string) => {
     const date = new Date(value);
@@ -133,19 +300,20 @@ export default function HomePage() {
     let active = true;
     setLoading(true);
     setError('');
-    const params = new URLSearchParams({ limit: '20' });
+    const params = new URLSearchParams({ limit: '10' });
     params.set('view', view);
     if (category !== 'all') params.set('category', category);
     if (query.trim()) params.set('query', query.trim());
     if (type !== 'all') params.set('type', type);
     if (source !== 'all') params.set('source', source);
+    if (location.trim()) params.set('location', location.trim());
     fetch(`/api/feed?${params.toString()}`)
       .then(async (response) => {
         if (!response.ok) throw new Error((await response.json()).error ?? 'Unable to load the feed');
-        return response.json();
+        return response.json() as Promise<{ posts?: FeedPost[]; nextCursor?: string | null; requiresLogin?: boolean }>;
       })
       .then((payload) => {
-        if (active) setPosts(payload.posts ?? []);
+        if (active) { setPosts(payload.posts ?? []); setNextCursor(payload.nextCursor ?? null); setNeedsLogin(Boolean(payload.requiresLogin)); }
       })
       .catch((cause: unknown) => {
         if (active) setError(cause instanceof Error ? cause.message : 'Unable to load the feed');
@@ -156,7 +324,7 @@ export default function HomePage() {
     return () => {
       active = false;
     };
-  }, [category, view, query, type, source]);
+  }, [category, view, query, type, source, location, retryToken]);
 
   return (
     <section className="feed-page" aria-labelledby="feed-title">
@@ -178,92 +346,66 @@ export default function HomePage() {
               ))}
             </nav>
             <div className="feed-toolbar">
-              <label className="feed-search-label"><span className="sr-only">Search the feed</span><FeedIcon name="search" className="feed-search-icon"/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search posts, people and businesses" /></label>
+              <form className="feed-search-form" onSubmit={(event) => void submitSearch(event)}><label className="feed-search-label"><span className="sr-only">Search products or services</span><FeedIcon name="search" className="feed-search-icon"/><input value={query} onChange={(event) => { setQuery(event.target.value); setSearchResults(null); }} placeholder="Search products or services" /></label><button className="feed-search-submit" type="submit" disabled={searching}>Search</button><button className="feed-refresh-button" type="button" aria-label="Refresh feed" onClick={() => { setQuery(''); setSearchResults(null); setRetryToken((value) => value + 1); }}><FeedIcon name="refresh"/></button></form>
               <details className="feed-filter-details">
-                <summary aria-label="Feed filters"><FeedIcon name="filter"/><span className="feed-filter-label">Filters</span></summary>
+                <summary aria-label="Feed filters"><FeedIcon name="filter"/><span className="feed-filter-label">Filters</span>{(category !== 'all' || type !== 'all' || source !== 'all' || location) && <i className="feed-filter-dot"/>}</summary>
                 <div className="feed-filter-popover">
                   <label>Category<Picker label="Category" value={category} options={categoryOptions} onChange={setCategory}/></label>
                   <label>Content type<Picker label="Content type" value={type} options={typeOptions} onChange={setType}/></label>
                   <label>Posted by<Picker label="Posted by" value={source} options={sourceOptions} onChange={setSource}/></label>
+                  <label>Town or county<input value={location} onChange={(event) => setLocation(event.target.value)} placeholder="e.g. Nairobi" maxLength={120}/></label>
                 </div>
               </details>
             </div>
           </div>
 
-          {loading && <div className="feed-state feed-loading" role="status"><span className="feed-spinner" aria-hidden="true" />Finding your community…</div>}
-          {!loading && error && <div className="feed-state feed-error" role="alert"><strong>We couldn’t load the feed.</strong><span>{error}</span></div>}
-          {!loading && !error && posts.length === 0 && (
+          {searching && <div className="feed-state" role="status">Searching posts, businesses and people…</div>}
+          {searchError && <div className="feed-state feed-error" role="alert">{searchError}</div>}
+          {searchResults && !searching && <section className="feed-search-results" aria-label="Search results"><nav role="tablist" aria-label="Search result type">{(['posts', 'businesses', 'people'] as const).map((tab) => <button type="button" role="tab" aria-selected={searchTab === tab} key={tab} onClick={() => setSearchTab(tab)}>{tab[0]!.toUpperCase() + tab.slice(1)} <span>{searchResults[tab].length}</span></button>)}</nav><div>{searchResults[searchTab].length === 0 ? <p>No matching {searchTab} found. Try a different search.</p> : searchResults[searchTab].map((result, index) => <a key={String(result.id ?? index)} href={String(result.href ?? '#')}><strong>{String(result.name ?? result.title ?? 'BidhaaLink result')}</strong><span>{String(result.location ?? result.description ?? result.category ?? '')}</span></a>)}</div></section>}
+
+          {!searchResults && loading && <div className="feed-state feed-loading" role="status"><span className="feed-spinner" aria-hidden="true" />Finding your community…</div>}
+          {!searchResults && !loading && error && <div className="feed-state feed-error" role="alert"><strong>We couldn’t load the feed.</strong><span>{error}</span><button type="button" onClick={() => setRetryToken((value) => value + 1)}>Retry</button></div>}
+          {actionMessage && <p className="feed-interaction-status" role="status">{actionMessage}</p>}
+          {!searchResults && !loading && !error && posts.length === 0 && (
             <div className="feed-empty" role="status">
               <div className="feed-empty-art" aria-hidden="true"><FeedIcon name="sparkle"/></div>
-              <h2>Your community starts here</h2>
-              <p>There are no public posts yet. Explore BidhaaLink and check back soon.</p>
-              <a href="/businesses" className="feed-empty-action">Explore businesses <FeedIcon name="arrow"/></a>
+              <h2>{needsLogin ? 'Sign in to see posts from people you follow' : view === 'nearby' && !location ? 'Choose a town or county to find nearby posts' : 'No posts to show yet'}</h2>
+              <p>{needsLogin ? 'You can browse all public posts without an account.' : 'Explore businesses and check back soon.'}</p>
+              {needsLogin ? <a href="/login" className="feed-empty-action">Sign in to continue <FeedIcon name="arrow"/></a> : <a href="/businesses" className="feed-empty-action">Explore businesses <FeedIcon name="arrow"/></a>}
             </div>
           )}
-          {!loading && !error && posts.length > 0 && (
+          {!searchResults && !loading && !error && posts.length > 0 && (
             <div className="feed-stream" aria-label="Public social feed">
               {posts.map((post) => (
                 <article className="feed-card" key={post.id}>
-              <div className="feed-card-content">
-              <header className="feed-card-author">
-                <span className="feed-avatar" aria-hidden="true">{post.authorName.trim().slice(0, 1).toUpperCase() || 'B'}</span>
-                <div className="feed-author-meta">
-                  <button
-                    className="feed-author-link"
-                    type="button"
-                    onClick={() => saveAndNavigate(`/profile/${encodeURIComponent(post.authorId)}`)}
-                  >
-                    <strong>{post.authorName}</strong>
-                  </button>
-                  {post.authorVerified && <span className="feed-verified" aria-label="Verified organization">Verified</span>}
-                  <span className="feed-post-time">{formatPostTime(post.createdAt)}{(post.locationLabel || post.landmark) ? ` · ${post.landmark ?? post.locationLabel}` : ''}</span>
-                </div>
-              </header>
-              {post.title && <h2>{post.title}</h2>}
-              {post.format === 'photo' && post.mediaUrl && (
-                <img src={post.mediaUrl} alt={post.mediaAlt ?? ''} />
-              )}
-              {post.format === 'video' && post.mediaUrl && (
-                <video controls preload="metadata" aria-label={post.mediaAlt ?? 'Feed video'}>
-                  <source src={post.mediaUrl} />
-                </video>
-              )}
-              <p className="feed-post-body">{post.body}</p>
-              <footer>
-                <span className="feed-category-chip">{post.category}</span>
-                <span>{post.authorKind === 'business' ? 'Business' : post.authorKind === 'institution' ? 'Organization' : 'Community'}</span>
-              </footer>
-              </div>
-              <div className="feed-card-actions" aria-label="Card actions">
-                {cardActions(post).filter((action) => ['like', 'comment', 'save', 'share'].includes(action)).map((action) => (
+                  <div className="feed-post-seller">
+                    <header className="feed-card-author"><span className="feed-avatar" aria-hidden="true">{post.authorName.trim().slice(0, 1).toUpperCase() || 'B'}</span><div className="feed-author-meta"><button className="feed-author-link" type="button" onClick={() => saveAndNavigate(post.businessId ? post.category === 'health' ? `/health/facility/${encodeURIComponent(post.businessId)}` : `/businesses/${encodeURIComponent(post.category)}/${encodeURIComponent(post.businessId)}` : `/profile/${encodeURIComponent(post.authorId)}`)}><strong>{post.authorName}</strong></button>{post.authorVerified && <span className="feed-verified" aria-label="Verified business">Verified</span>}<span className="feed-post-time">{formatPostTime(post.createdAt)}{(post.locationLabel || post.landmark) ? ` · ${post.landmark ?? post.locationLabel}` : ''}</span></div></header>
+                    <div className="feed-commerce-actions">{post.cardType === 'product' && <><button type="button" onClick={() => void startChat(post)}><FeedIcon name="comment"/><span>Let’s talk</span></button><button type="button" onClick={() => void addToCart(post)}><FeedIcon name="cart"/><span>Add to cart</span></button></>}{post.cardType === 'service' && <><button type="button" onClick={() => void startChat(post)}><FeedIcon name="comment"/><span>Let’s talk</span></button>{post.category === 'health' && <a href={`/health/book/${encodeURIComponent(post.businessId ?? post.authorId)}`}>Book appointment</a>}</>}{post.cardType === 'job' && <a href="/jobs">Apply</a>}{post.cardType === 'event' && <a href="/events">RSVP</a>}{post.cardType === 'article' && <a href={`/feed/${encodeURIComponent(post.id)}`}>Read</a>}</div>
+                    <div className="feed-post-info">{post.title && <h2>{post.title}</h2>}{post.price !== undefined && post.currency === 'KES' && <strong className="feed-product-price">KSh {new Intl.NumberFormat('en-KE').format(post.price)}</strong>}{post.cardType === 'product' && post.category === 'health' && <span className="feed-health-note">Contact the facility before visiting.</span>}<p className={descriptionOpen === post.id ? 'feed-post-body is-expanded' : 'feed-post-body'}>{post.body}</p>{post.body.length > 110 && <button className="feed-more-copy" type="button" onClick={() => setDescriptionOpen((current) => current === post.id ? null : post.id)}>{descriptionOpen === post.id ? 'Less' : 'More'}</button>}<span className="feed-category-chip">{categories.find((item) => item.slug === post.category)?.name ?? post.category}</span></div>
+                  </div>
+                  <FeedMedia post={post} onDoubleLike={() => void likePost(post)}/>
+                  <div className="feed-card-actions" aria-label="Post actions">
+                {cardActions(post).filter((action) => ['like', 'comment', 'save', 'share', 'favourite'].includes(action)).map((action) => (
                   <button
                     type="button"
                     key={action}
-                    disabled={!['like','save','share','comment','open'].includes(action)}
-                    aria-label={action === 'like' ? 'Like post' : action === 'save' ? 'Save post' : action === 'share' ? 'Share post' : action === 'comment' ? 'Comment on post' : action}
-                    onClick={action === 'open'
-                      ? () => saveAndNavigate(`/feed/${encodeURIComponent(post.id)}`)
-                      : action === 'save'
-                      ? () => void savePost(post)
-                      : action === 'like'
-                        ? () => void likePost(post)
-                        : action === 'share'
-                          ? () => void sharePost(post)
-                          : action === 'comment'
-                            ? () => saveAndNavigate(`/feed/${encodeURIComponent(post.id)}#comments`)
-                            : undefined}
+                    aria-pressed={action === 'like' ? Boolean(post.viewer?.liked) : action === 'save' ? Boolean(post.viewer?.saved) : action === 'favourite' ? Boolean(post.viewer?.favourited) : undefined}
+                    aria-label={`${action === 'like' ? 'Like' : action === 'comment' ? 'Comment on' : action === 'share' ? 'Share' : action === 'favourite' ? 'Favourite' : 'Save'} post`}
+                    onClick={action === 'save' ? () => void savePost(post) : action === 'like' ? () => void likePost(post) : action === 'favourite' ? () => void favouritePost(post) : action === 'share' ? () => void sharePost(post) : () => void showComments(post)}
                   >
-                    <FeedIcon name={action === 'like' ? 'heart' : action === 'comment' ? 'comment' : action === 'share' ? 'share' : 'bookmark'}/>
-                    <span className="feed-action-label">{action === 'save' ? 'Save' : action.charAt(0).toUpperCase() + action.slice(1)}</span>
+                    <FeedIcon name={action === 'like' || action === 'favourite' ? 'heart' : action === 'comment' ? 'comment' : action === 'share' ? 'share' : 'bookmark'}/>
+                    <span className="feed-action-label">{action === 'favourite' ? 'Favourite' : action === 'save' ? 'Save' : action.charAt(0).toUpperCase() + action.slice(1)}</span>
+                    <span className="feed-action-count">{new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(action === 'like' ? post.counts?.likes ?? 0 : action === 'comment' ? post.counts?.comments ?? 0 : action === 'share' ? post.counts?.shares ?? 0 : action === 'save' ? post.counts?.saves ?? 0 : 0)}</span>
                   </button>
                 ))}
               </div>
                 </article>
               ))}
+              <div ref={loadMoreRef} className="feed-load-more" aria-live="polite">{loadingMore ? 'Loading more posts…' : nextCursor ? <button type="button" onClick={() => void loadMore()}>Load more</button> : 'You’re all caught up.'}</div>
             </div>
           )}
         </div>
-
+        {activePanel === 'comments' && selectedPost && <aside className="feed-context-panel" role="dialog" aria-modal="false" aria-labelledby="feed-comments-title"><header><div><p>Comments on</p><h2 id="feed-comments-title">{selectedPost.title ?? selectedPost.authorName}</h2></div><button type="button" aria-label="Close comments" onClick={() => setActivePanel(null)}>Close</button></header>{commentError && <p role="alert">{commentError}</p>}<div className="feed-comments-list" role="log" aria-live="polite">{comments.length === 0 ? <p>No comments yet. Start the conversation.</p> : comments.map((comment) => <article key={comment.id}><strong>{comment.userId === 'unknown' ? 'BidhaaLink member' : 'Member'}</strong><p>{comment.content}</p><time>{formatPostTime(comment.createdAt)}</time></article>)}</div><form onSubmit={(event) => void sendComment(event)}><label><span className="sr-only">Write a comment</span><textarea value={commentText} onChange={(event) => setCommentText(event.target.value)} maxLength={2000} placeholder="Write a comment" required /></label><button type="submit" className="auth-primary">Comment</button></form></aside>}
       </div>
       <footer className="community-footer">
         <a href="/terms">Terms</a><span aria-hidden="true">·</span>

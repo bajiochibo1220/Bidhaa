@@ -12,6 +12,11 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   }
   try {
     const database = createDatabaseClient();
+    const feedPost = await database.socialFeedPost.findFirst({ where: { id, status: 'published', visibility: 'public' }, select: { id: true } });
+    if (feedPost) {
+      await database.socialFeedShare.create({ data: { id: crypto.randomUUID(), postId: id, userId, channel } });
+      return Response.json({ shared: true, channel, event: 'feed.post.shared' }, { status: 201 });
+    }
     await database.postShare.create({ data: { id: crypto.randomUUID(), postId: id, userId, channel } });
     return Response.json({ shared: true, channel, event: 'feed.post.shared' }, { status: 201 });
   } catch {

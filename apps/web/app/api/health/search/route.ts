@@ -12,6 +12,7 @@ export async function GET(request: Request): Promise<Response> {
       where: {
         status: 'active',
         verified: true,
+        isDemo: false,
         ...(query ? { OR: [{ name: { contains: query, mode: 'insensitive' } }, { about: { contains: query, mode: 'insensitive' } }] } : {}),
       },
       take: 20,
@@ -19,7 +20,7 @@ export async function GET(request: Request): Promise<Response> {
     const services = await database.healthService.findMany({
       where: {
         status: 'active',
-        facility: { status: 'active', verified: true },
+        facility: { status: 'active', verified: true, isDemo: false },
         ...(query ? { OR: [{ name: { contains: query, mode: 'insensitive' } }, { description: { contains: query, mode: 'insensitive' } }] } : {}),
       },
       take: 20,
@@ -27,7 +28,7 @@ export async function GET(request: Request): Promise<Response> {
     const providers = await database.healthProvider.findMany({
       where: {
         status: 'active',
-        facility: { status: 'active', verified: true },
+        facility: { status: 'active', verified: true, isDemo: false },
         ...(query ? { OR: [{ name: { contains: query, mode: 'insensitive' } }, { specialty: { contains: query, mode: 'insensitive' } }] } : {}),
       },
       take: 20,

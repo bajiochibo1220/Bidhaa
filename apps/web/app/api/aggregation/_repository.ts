@@ -88,6 +88,7 @@ function createDatabaseCatalog(): DirectoryCatalog {
       const records = await database.directoryEntityRecord.findMany({
         where: {
           isPublished: true,
+          isDemo: false,
           ...(filters.category ? { category: { equals: filters.category, mode: 'insensitive' } } : {}),
           ...(filters.country ? { countryName: { contains: filters.country, mode: 'insensitive' } } : {}),
           ...(filters.location ? { location: { contains: filters.location, mode: 'insensitive' } } : {}),
@@ -125,6 +126,7 @@ function createDatabaseCatalog(): DirectoryCatalog {
             where: {
               entity: {
                 isPublished: true,
+                isDemo: false,
                 category: { equals: category, mode: 'insensitive' },
               },
             },
@@ -141,7 +143,7 @@ function createDatabaseCatalog(): DirectoryCatalog {
     },
     async compare(ids) {
       const records = await database.directoryEntityRecord.findMany({
-        where: { id: { in: [...ids] }, isPublished: true },
+        where: { id: { in: [...ids] }, isPublished: true, isDemo: false },
       });
       const directory = new OneDirectory();
       for (const entity of mapRecords(records)) directory.register(entity);

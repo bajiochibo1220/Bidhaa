@@ -5,6 +5,11 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const { id } = await context.params;
   try {
     const database = createDatabaseClient();
+    const feedPost = await database.socialFeedPost.findFirst({ where: { id, status: 'published', visibility: 'public' }, select: { id: true } });
+    if (feedPost) {
+      await database.socialFeedSave.upsert({ where: { postId_userId: { postId: id, userId } }, create: { id: crypto.randomUUID(), postId: id, userId }, update: {} });
+      return Response.json({ saved: true, event: 'feed.post.saved' }, { status: 201 });
+    }
     await database.postSave.upsert({
       where: { postId_userId_collection: { postId: id, userId, collection: 'default' } },
       create: { id: crypto.randomUUID(), postId: id, userId, collection: 'default' },
@@ -19,6 +24,11 @@ export async function DELETE(request: Request, context: { params: Promise<{ id: 
   const { id } = await context.params;
   try {
     const database = createDatabaseClient();
+    const feedPost = await database.socialFeedPost.findFirst({ where: { id }, select: { id: true } });
+    if (feedPost) {
+      await database.socialFeedSave.deleteMany({ where: { postId: id, userId } });
+      return Response.json({ saved: false, event: 'feed.post.unsaved' });
+    }
     await database.postSave.deleteMany({ where: { postId: id, userId } });
     return Response.json({ saved: false, event: 'feed.post.unsaved' });
   } catch { return Response.json({ error: 'Post could not be unsaved', code: 'FEED_UNAVAILABLE' }, { status: 500 }); }

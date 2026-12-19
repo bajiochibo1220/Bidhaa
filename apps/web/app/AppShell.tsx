@@ -8,13 +8,7 @@ interface AppShellProps {
   children: ReactNode;
 }
 
-const businessCategories = [...DEFAULT_CATEGORIES].sort((a, b) => {
-  if (a.slug === 'education-training') return -1;
-  if (b.slug === 'education-training') return 1;
-  if (a.slug === 'health') return 1;
-  if (b.slug === 'health') return -1;
-  return a.order - b.order;
-});
+const businessCategories = [...DEFAULT_CATEGORIES].sort((a, b) => a.order - b.order);
 
 const iconPaths: Readonly<Record<string, ReactNode>> = {
   social: <><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m10 9 5 3-5 3z"/></>,
@@ -28,6 +22,7 @@ const iconPaths: Readonly<Record<string, ReactNode>> = {
   user: <><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></>,
   wand: <><path d="m15 4 5 5M4 20 17 7M5 7l1 2 2 1-2 1-1 2-1-2-2-1 2-1zM17 14l1.2 2.8L21 18l-2.8 1.2L17 22l-1.2-2.8L13 18l2.8-1.2z"/></>,
   chevron: <path d="m7 10 5 5 5-5"/>,
+  plus: <path d="M12 5v14M5 12h14"/>,
   heart: <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/>,
   'heart-pulse': <><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.9-8.6"/><path d="M3 12h4l2-3 3 6 2-3h7"/></>,
   'graduation-cap': <><path d="m2 10 10-6 10 6-10 6z"/><path d="M6 12v5c3 3 9 3 12 0v-5M22 10v6"/></>,
@@ -62,9 +57,11 @@ function BrandMark() {
 export default function AppShell({ children }: AppShellProps) {
   const [chatOpen, setChatOpen] = useState(false);
   const [pathname, setPathname] = useState('/');
+  const [currentUser, setCurrentUser] = useState<{ id: string; fullName: string; role: string } | null>(null);
 
   useEffect(() => {
     setPathname(window.location.pathname);
+    void fetch('/api/auth/session', { cache: 'no-store' }).then((response) => response.ok ? response.json() : null).then((data: { user?: { id: string; fullName: string; role: string } | null } | null) => setCurrentUser(data?.user ?? null)).catch(() => setCurrentUser(null));
     const saveScroll = () => window.sessionStorage.setItem('bidhaalink-scroll-y', String(window.scrollY));
     window.addEventListener('scroll', saveScroll, { passive: true });
     const savedPosition = Number(window.sessionStorage.getItem('bidhaalink-scroll-y') ?? '0');
@@ -104,10 +101,7 @@ export default function AppShell({ children }: AppShellProps) {
           <a href="/inbox" aria-label="Messages"><Icon name="messages" /><span>Messages</span></a>
           <a href="/notifications" aria-label="Notifications"><Icon name="notifications" /><span>Notifications</span></a>
         </nav>
-        <div className="guest-actions" aria-label="Account">
-          <a href="/login"><Icon name="login" /><span>Login</span></a>
-          <a href="/register" className="register-link"><Icon name="register" /><span>Register</span></a>
-        </div>
+        {currentUser ? <details className="account-menu"><summary aria-label={`Account: ${currentUser.fullName}`}><Icon name="user" /><span>{currentUser.fullName.split(' ')[0]}</span></summary><div><a href="/profile">Profile</a><a href="/favourites">Saved</a><a href="/cart">Cart</a>{currentUser.role === 'provider' && <a href="/dashboard">My business</a>}<button type="button" onClick={async () => { await fetch('/api/auth/logout', { method: 'POST' }); window.location.assign('/'); }}>Sign out</button></div></details> : <div className="guest-actions" aria-label="Account"><a href="/login"><Icon name="login" /><span>Login</span></a><a href="/register" className="register-link"><Icon name="register" /><span>Register</span></a></div>}
       </header>
 
       {isCommunityPage && (
@@ -115,6 +109,7 @@ export default function AppShell({ children }: AppShellProps) {
           <Icon name="wand" /><span>Ask BidhaaLink</span><span className="assistant-online-dot" aria-label="Assistant ready" />
         </button>
       )}
+      {pathname === '/' && currentUser && <a className="feed-create-trigger" href="/create" aria-label="Create a post"><Icon name="plus"/><span>Create</span></a>}
 
       <div className={pathname === '/' ? 'content-column home-content-column' : 'content-column'}>
         <main id="main-content">{children}</main>

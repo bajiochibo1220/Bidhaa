@@ -6,6 +6,117 @@ datasource db {
   provider = "postgresql"
 }
 
+model PlatformAccount {
+  id                    String                   @id
+  fullName              String
+  email                 String?                  @unique
+  phoneE164             String?                  @unique
+  emailVerifiedAt       DateTime?
+  phoneVerifiedAt       DateTime?
+  preferredLanguage     String                   @default("en")
+  roles                 String[]                 @default(["public"])
+  status                String                   @default("pending_verification")
+  consentVersion        String?
+  consentedAt           DateTime?
+  totpSecretEnc         String?
+  createdAt             DateTime                 @default(now())
+  updatedAt             DateTime                 @updatedAt
+  passwordCredential    PlatformPassword?
+  sessions              AuthSession[]
+  verificationChallenges AccountVerificationChallenge[]
+  businessApplications  BusinessApplication[]
+  verificationDocuments BusinessVerificationDocument[]
+  healthMemberships     HealthStaffMembership[]
+
+  @@index([status, createdAt])
+}
+
+model PlatformPassword {
+  accountId  String          @id
+  passwordHash String
+  changedAt  DateTime        @default(now())
+  account    PlatformAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+}
+
+model AuthSession {
+  id         String          @id
+  accountId  String
+  role       String
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  createdAt  DateTime        @default(now())
+  lastSeenAt DateTime        @default(now())
+  account    PlatformAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId, expiresAt])
+  @@index([revokedAt, expiresAt])
+}
+
+model AccountVerificationChallenge {
+  id          String          @id
+  accountId   String
+  channel     String
+  purpose     String          @default("signup")
+  destination String
+  codeHash    String
+  expiresAt   DateTime
+  consumedAt  DateTime?
+  attempts    Int             @default(0)
+  createdAt   DateTime        @default(now())
+  account     PlatformAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId, expiresAt])
+  @@index([destination, createdAt])
+}
+
+model AuthAttemptWindow {
+  id          String   @id
+  subjectHash String
+  addressHash String
+  attempts    Int      @default(0)
+  windowStart DateTime @default(now())
+  blockedUntil DateTime?
+
+  @@unique([subjectHash, addressHash])
+  @@index([blockedUntil])
+}
+
+model BusinessApplication {
+  id             String          @id
+  ownerAccountId String
+  category       String
+  subType        String?
+  ownership      String?
+  answers        Json            @default("{}")
+  documentRefs   String[]        @default([])
+  status         String          @default("draft")
+  reviewedBy     String?
+  reviewedAt     DateTime?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  owner          PlatformAccount @relation(fields: [ownerAccountId], references: [id], onDelete: Cascade)
+  verificationDocuments BusinessVerificationDocument[]
+
+  @@index([ownerAccountId, updatedAt])
+  @@index([category, status, createdAt])
+}
+
+model BusinessVerificationDocument {
+  id               String             @id
+  ownerAccountId   String
+  applicationId    String?
+  publicId         String             @unique
+  resourceType     String
+  format           String
+  byteSize         Int
+  createdAt        DateTime           @default(now())
+  owner            PlatformAccount    @relation(fields: [ownerAccountId], references: [id], onDelete: Cascade)
+  application      BusinessApplication? @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+
+  @@index([ownerAccountId, createdAt])
+  @@index([applicationId])
+}
+
 model AdministrativeArea {
   id           String  @id
   name         String
@@ -81,6 +192,17 @@ model CategoryRegistration {
   subTypes           Json
   adminRole          String
   provisioningConfig Json
+}
+
+model BusinessCategoryConfigRecord {
+  categoryId String   @id
+  name       String
+  icon       String
+  sortOrder  Int      @unique
+  config     Json
+  updatedAt  DateTime @updatedAt
+
+  @@index([sortOrder])
 }
 
 enum RegistryRecordStatus {
@@ -502,6 +624,8 @@ enum DirectoryBestOfStatus {
 
 model DirectoryEntityRecord {
   id            String                 @id
+  ownerAccountId String?
+  isDemo        Boolean                @default(false)
   name          String
   description   String?
   category      String
@@ -1388,17 +1512,74 @@ model SocialFeedPost {
   title          String?
   body           String
   mediaUrl       String?
+  mediaUrls      String[]             @default([])
   mediaAlt       String?
+  businessId     String?
+  price          Decimal?             @db.Decimal(12, 2)
+  currency       String               @default("KES")
+  eventAt        DateTime?
+  isDemo         Boolean              @default(false)
   locationLabel  String?
   landmark       String?
   visibility     SocialPostVisibility @default(public)
   status         SocialPostStatus     @default(draft)
   createdAt      DateTime             @default(now())
   updatedAt      DateTime             @updatedAt
+  engagements    SocialFeedEngagement[]
+  comments       SocialFeedComment[]
+  saves          SocialFeedSave[]
+  shares         SocialFeedShare[]
 
   @@index([status, visibility, createdAt])
   @@index([category, status, visibility, createdAt])
   @@index([authorId, createdAt])
+}
+
+model SocialFeedEngagement {
+  id        String        @id
+  postId    String
+  userId    String
+  type      String        @default("like")
+  createdAt DateTime      @default(now())
+  post      SocialFeedPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, userId, type])
+  @@index([userId, createdAt])
+}
+
+model SocialFeedComment {
+  id        String        @id
+  postId    String
+  userId    String
+  content   String
+  createdAt DateTime      @default(now())
+  post      SocialFeedPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@index([postId, createdAt])
+  @@index([userId])
+}
+
+model SocialFeedSave {
+  id        String        @id
+  postId    String
+  userId    String
+  createdAt DateTime      @default(now())
+  post      SocialFeedPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, userId])
+  @@index([userId, createdAt])
+}
+
+model SocialFeedShare {
+  id        String        @id
+  postId    String
+  userId    String
+  channel   String
+  createdAt DateTime      @default(now())
+  post      SocialFeedPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@index([postId, createdAt])
+  @@index([userId])
 }
 
 model Post {
@@ -1721,6 +1902,8 @@ model LiveMessage {
 
 model HealthFacility {
   id               String                 @id @default(cuid())
+  ownerAccountId   String?
+  isDemo           Boolean                @default(false)
   name             String
   type             String
   publicPrivate    String
@@ -1737,6 +1920,15 @@ model HealthFacility {
   hours            Json?
   languages        String[]               @default([])
   insuranceAccepted String[]              @default([])
+  paymentMethods   String[]               @default([])
+  referralPolicy   String?
+  referralContact  String?
+  referralRequirements String[]            @default([])
+  emergencyPhone   String?
+  emergencyServices String[]               @default([])
+  open24Hours      Boolean                @default(false)
+  ambulanceAvailable Boolean              @default(false)
+  facilityFeatures String[]               @default([])
   logoUrl          String?
   coverUrl         String?
   gallery          String[]               @default([])
@@ -1753,10 +1945,55 @@ model HealthFacility {
   camps            HealthCamp[]
   reviews          HealthReview[]
   jobs             HealthJob[]
+  staffMemberships HealthStaffMembership[]
+  appointmentRequests HealthAppointmentRequest[]
 
   @@index([type])
   @@index([locationId])
   @@index([verified])
+}
+
+model HealthStaffMembership {
+  id          String         @id
+  facilityId  String
+  accountId   String
+  role        String
+  permissions Json           @default("[]")
+  status      String         @default("active")
+  invitedBy   String?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  facility    HealthFacility @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+  account     PlatformAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@unique([facilityId, accountId])
+  @@index([accountId, status])
+  @@index([facilityId, status])
+}
+
+model HealthAppointmentRequest {
+  id                    String         @id
+  facilityId            String
+  requesterAccountId    String?
+  requesterNameEnc      String
+  requesterPhoneEnc     String
+  department            String
+  preferredAt           DateTime
+  shortReasonEnc        String?
+  consentVersion        String
+  status                String         @default("new")
+  requestedAt           DateTime       @default(now())
+  confirmedAt           DateTime?
+  completedAt           DateTime?
+  personalDataExpiresAt DateTime
+  personalDataDeletedAt DateTime?
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
+  facility              HealthFacility @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+
+  @@index([facilityId, status, preferredAt])
+  @@index([facilityId, personalDataExpiresAt])
+  @@index([requesterAccountId, createdAt])
 }
 
 model HealthDepartment {

@@ -54,3 +54,12 @@ Prompt 042 cannot be declared PASS as a fully live Health module. The implementa
 source-bounded and production-safe, but mandatory provider-backed journeys remain blocked.
 Document 005/Education remains blocked until the Health provider gates are accepted or
 explicitly waived as external dependencies.
+
+## Current workspace implementation update (2026-12-19)
+
+- Added `HealthFacility.isDemo` and excludes demo facilities from public directory, profile, and appointment intake.
+- Added facility-scoped owner/manager/staff access, explicit appointment read/manage permissions, encrypted name/phone/optional short reason, consent version, retention schedule, and audit events for personal-data reads and changes.
+- Added public booking form and Health admin workflows for appointments, facility profile, departments, providers, services and owner-managed staff access.
+- Added `/api/health/retention`, protected by `CRON_SECRET`, and a daily Vercel schedule. Personal data is retained for at most 90 days, with the retention deadline reset after completion.
+- Local verification: Health domain suite 20/20; web/shared-kernel/security typechecks pass; Prisma validation and production build pass. The pending Health/shared-workflow migration was applied to the configured database. Public Health API returned HTTP 200 with zero verified non-demo facilities. A full booking/admin journey, browser screenshots and Playwright evidence were not produced in this workspace session.
+- Remaining: referrals, verified insurance/payment integrations, emergency dispatch, facility assets/notices/camps/jobs management, actual invitation delivery, complete account data deletion, and deployed browser evidence. Prompt 042 remains partial/not accepted.

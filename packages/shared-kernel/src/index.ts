@@ -1,6 +1,7 @@
 export * from './kernel.js';
 export * from './architecture.js';
 export * from './identity/index.js';
+export * from './authorization/index.js';
 export * from './consent/index.js';
 export * from './wallet/index.js';
 export * from './inbox/index.js';

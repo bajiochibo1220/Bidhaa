@@ -1,24 +1,19 @@
 # BidhaaLink Shared Kernel Traceability
 
-> **Prompt 093 gate: PASS WITH EXTERNAL BLOCKERS — do not proceed to Document 003 until the user explicitly accepts
-> this gate.** The Shared Kernel source implementation and local validation evidence are complete, but live external
-> providers, trusted production authentication and browser automation remain explicit blockers rather than fabricated
-> successes.
+> **Gate status: INCOMPLETE. Do not proceed to Document 003 until the user explicitly accepts the gate.** This
+> milestone adds shared identity, authorization, category configuration, Health workflows and Social feed behavior.
+> Local source checks do not establish production readiness; migration deployment, browser evidence, operational
+> adapters and requirement-level authorization checks remain outstanding.
 
-## Prompt 093 audit evidence
+## Current local validation evidence (2026-12-19)
 
-- Shared Kernel tests: 324 passed, 0 failed, 0 skipped
-- Shared Kernel TypeScript: passed
-- Web application TypeScript: passed
+- Web, shared-kernel and security TypeScript: passed
+- Database schema test: passed
+- Security test suite: 10 passed
 - Root workspace/configuration/mobile/package validation: passed
-- Production Next.js build: passed, with 50 static pages generated
-- Prisma schema validation: passed
-- Live `/api/registry/categories`: HTTP 200
-- Live database-backed `/api/directory?category=health`: HTTP 200
-- Live `/plain-language`: HTTP 200 and transparently reports no authorized AI provider
-- Live `/security-vault`: HTTP 200 and transparently reports missing trusted auth/provider configuration
-- Committed secret scan: no provider credentials committed; local and `.env.*` credential files are ignored
-- External blocker policy: missing live providers are represented by explicit unavailable states, never live-success claims
+- Shared-kernel suite: existing Prompt 036 and Prompt 088 shell-route assertions fail because they require `/calendar` and `/data-governance` links in the primary shell. Those modules are intentionally not exposed there under the project navigation rule; other cases passed in this run.
+- Prisma schema validation/generation passed; pending migration `20261220000100_shared_kernel_health_workflows` was successfully applied to the configured database. Category-config seed was not run.
+- Playwright screenshots, deployed preview, production DB journeys and performance metrics: not run
 
 ## Named external blockers
 
@@ -29,8 +24,8 @@
 - Browser E2E automation: Playwright package/browser installation was not completed in this environment
 - Live KPI measurement: target values exist, but authoritative provider and telemetry baselines are not measured
 
-Prompt 093 therefore does not claim live production readiness. It records all source-bounded implementations and
-external dependencies as complete, present, unavailable or blocked as supported by the evidence above.
+This gate does not claim live production readiness. It records implementation and external dependencies as complete,
+present, unavailable or blocked as supported by evidence above.
 
 | Prompt | Area | Earlier reported status (not independently verified) | Evidence references |
 |---|---|---|---|
@@ -58,7 +53,7 @@ external dependencies as complete, present, unavailable or blocked as supported 
 | 077 | Aggregation and comparison | **Incomplete** — database adapter/schema, event recording, full-attribute comparison, best-of query parsing, location filtering, and published/category-scoped best-of entry filtering are implemented; migration/data source are not active; map provider and admin curation remain blocked on external configuration | aggregation/search modules, Prisma migration, API routes, responsive directory page, and `prompt-077.test.mjs`; demo mode reports `complete: false` and does not persist events |
 | 078 | Directory hooks and save/share/compare | **Incomplete** — side-by-side comparison includes record-specific attributes; saving is browser-local and share-link delivery is not durably verified | `useAggregation.ts`, directory UI, compare API, and `prompt-078.test.mjs` |
 | 079 | Directory KPI continuation | **Not met** — five fixtures do not evidence 100% completeness, 20 curated categories, ≥15% compare usage, or ≥98% aggregation accuracy | directory UI and `prompt-079.test.mjs`; no production KPI measurement artifact |
-| 080 | Category registry | **Locally verified** — ordered 20-category catalog, typed models, seeded migration, database migration not applied | `packages/shared-kernel/src/category-registry/index.ts`, `packages/database/prisma/schema.prisma`, migration `20261216000200_prompt080_category_registry`, `prompt-080.test.mjs` |
+| 080 | Category registry | **Locally verified** — ordered 20-category catalog, typed models, seeded migration, and database migration applied; shared config table still needs its seed command | `packages/shared-kernel/src/category-registry/index.ts`, `packages/database/prisma/schema.prisma`, migrations and `prompt-080.test.mjs` |
 | 081 | Education/FinTech provisioning | **Locally verified** — 13 Education and 12 FinTech sub-types, category role templates including higher-learning Student Admin, replication contract, Finance role creation refused; live persistence/auth not configured | category-registry module, migration `20261216000300_prompt081_registry_seeds`, `prompt-081.test.mjs` |
 | 082 | Protected finance and student admin validation | **Locally verified** — universal protected areas, parent-scoped create/revoke, higher-learning Student Admin rule, read APIs and registry UI; privileged write APIs disabled pending trusted auth | category-registry module, `/api/registry/*`, `useCategoryRegistry.ts`, `/registry`, `prompt-082.test.mjs` |
 | 083 | Kernel completion gate | Implemented sequence record only; does not establish feature completeness | `packages/shared-kernel/src/kernel.ts`, `prompt-083.test.mjs` |

@@ -1,25 +1,35 @@
 import { createDatabaseClient } from '@bidhaalink/database';
+import { getBusinessCategoryConfig } from '../../../../../../packages/shared-kernel/src/business-category-config/index.ts';
 
 export async function GET(request: Request): Promise<Response> {
   if (!process.env.DATABASE_URL) {
     return Response.json({ error: 'DATABASE_URL is required', code: 'HEALTH_DATABASE_UNCONFIGURED' }, { status: 503 });
   }
   const url = new URL(request.url);
-  const query = url.searchParams.get('q')?.trim();
+  const query = url.searchParams.get('q')?.trim().slice(0, 120);
   const type = url.searchParams.get('type')?.trim();
+  const ownership = url.searchParams.get('ownership')?.trim();
+  const location = url.searchParams.get('location')?.trim().slice(0, 120);
+  const config = getBusinessCategoryConfig('health')!;
+  if (type && !config.subTypes.includes(type) || ownership && !config.ownershipOptions.includes(ownership)) return Response.json({ error: 'Choose a valid Health facility filter', code: 'VALIDATION' }, { status: 400 });
   try {
     const database = createDatabaseClient();
     const facilities = await database.healthFacility.findMany({
       where: {
         status: 'active',
         verified: true,
+        isDemo: false,
         ...(type ? { type } : {}),
+        ...(ownership ? { publicPrivate: ownership } : {}),
         ...(query ? {
           OR: [
             { name: { contains: query, mode: 'insensitive' } },
             { about: { contains: query, mode: 'insensitive' } },
+            { locationId: { contains: query, mode: 'insensitive' } },
+            { type: { contains: query, mode: 'insensitive' } },
           ],
         } : {}),
+        ...(location ? { locationId: { contains: location, mode: 'insensitive' } } : {}),
       },
       orderBy: { name: 'asc' },
       take: 50,
@@ -29,6 +39,8 @@ export async function GET(request: Request): Promise<Response> {
         id: facility.id,
         name: facility.name,
         type: facility.type,
+        ownership: facility.publicPrivate,
+        location: facility.locationId,
         verified: facility.verified,
         languages: facility.languages,
         insuranceAccepted: facility.insuranceAccepted,

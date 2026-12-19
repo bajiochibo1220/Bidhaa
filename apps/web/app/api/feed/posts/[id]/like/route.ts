@@ -10,6 +10,16 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const { id } = await context.params;
   try {
     const database = createDatabaseClient();
+    const feedPost = await database.socialFeedPost.findFirst({ where: { id, status: 'published', visibility: 'public' }, select: { id: true } });
+    if (feedPost) {
+      const existingFeedLike = await database.socialFeedEngagement.findUnique({ where: { postId_userId_type: { postId: id, userId, type: 'like' } } });
+      if (existingFeedLike) {
+        await database.socialFeedEngagement.delete({ where: { id: existingFeedLike.id } });
+        return Response.json({ liked: false, event: 'feed.post.unliked' });
+      }
+      await database.socialFeedEngagement.create({ data: { id: crypto.randomUUID(), postId: id, userId, type: 'like' } });
+      return Response.json({ liked: true, event: 'feed.post.liked' }, { status: 201 });
+    }
     const existing = await database.postEngagement.findUnique({ where: { postId_userId: { postId: id, userId } } });
     if (existing) {
       await database.postEngagement.delete({ where: { postId_userId: { postId: id, userId } } });

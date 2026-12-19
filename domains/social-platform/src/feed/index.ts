@@ -153,7 +153,7 @@ export function isSupportedSocialCardType(value: string): value is SocialCardTyp
 }
 
 export function getSocialCardActions(cardType: SocialCardType): readonly string[] {
-  const social = ['like', 'comment', 'save', 'share', 'more'];
+  const social = ['like', 'comment', 'share', 'favourite', 'save', 'more'];
   if (cardType === 'product' || cardType === 'equipment') return Object.freeze([...social, 'cart', 'talk']);
   if (cardType === 'service') return Object.freeze([...social, 'book', 'talk']);
   if (cardType === 'job' || cardType === 'scholarship' || cardType === 'course') return Object.freeze([...social, 'apply', 'talk']);

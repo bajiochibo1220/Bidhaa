@@ -4,13 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { DEFAULT_CATEGORIES } from '../../../../packages/shared-kernel/src/category-registry/index.ts';
 import type { DirectoryEntity } from '../useAggregation';
 
-const categories = [...DEFAULT_CATEGORIES].sort((a, b) => {
-  if (a.slug === 'education-training') return -1;
-  if (b.slug === 'education-training') return 1;
-  if (a.slug === 'health') return 1;
-  if (b.slug === 'health') return -1;
-  return a.order - b.order;
-});
+const categories = [...DEFAULT_CATEGORIES].sort((a, b) => a.order - b.order);
 
 function textAttribute(entity: DirectoryEntity, key: string): string | undefined {
   const value = entity.attributes?.[key];

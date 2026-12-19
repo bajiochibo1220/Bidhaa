@@ -268,7 +268,7 @@ for (const moduleName of securityModules) {
   if (!fs.existsSync(moduleEntry)) {
     throw new Error(`Missing security boundary module: packages/security/src/${moduleName}/index.ts`);
   }
-  if (!securityRoot.includes(`./${moduleName}/index.js`)) {
+  if (!securityRoot.includes(`./${moduleName}/index.js`) && !securityRoot.includes(`./${moduleName}/index.ts`)) {
     throw new Error(`Missing security barrel export: ${moduleName}`);
   }
 }

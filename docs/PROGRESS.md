@@ -1,78 +1,47 @@
 # BidhaaLink build progress
 
-## Done
+## Current milestone: shared kernel, Social feed and Health
 
-- Step 0: project memory created in `AGENTS.md` and `.github/copilot-instructions.md`; proof and reference folders initialized.
-- Existing code baseline inspected: Next.js web app, shared kernel, domain packages, database schema and current public routes are present. Source presence is not treated as end-to-end completion.
-- Six supplied JPEG screenshots copied to `docs/reference/owner-screenshots/01.jpg` through `06.jpg`.
-- First implementation milestone: desktop navigation now prioritizes Social and Businesses, with Jobs, Messages and Notifications; mobile/tablet use the three-action Social / Businesses / Ask BidhaaLink dock and icon-only shortcuts.
-- The Businesses index lists categories vertically from the shared registry. Education is first and Health is last, following the owner's earlier ordering preference. Category navigation remains registry-driven.
-- Added a Jobs destination with honest empty-state copy; redirected the old Health landing and `/directory/health` to the single Businesses/Health destination.
-- Added a verified-only Health directory state and tightened Health facility/search APIs to exclude unverified seed facilities and dependent services/providers.
-- Replaced the Businesses category link list with lazy-loaded category sections and horizontal business cards. Demo-fixture responses are not shown as public listings. Directory cards open a responsive profile; Health cards use the verified Health profile endpoint.
-- Removed automatic creation of the hard-coded BSc Computer Science anchor.
-- Reworked the home feed title and controls, replaced feed symbol glyphs with SVG icons, removed native selects from feed filters, and added mobile vertical snap scrolling for feed cards.
-- Verified `npm.cmd run typecheck --workspace @bidhaalink/web` and a production build. The build requires `DATABASE_URL`; with the existing local database URL loaded into the process, `next build` passed and generated all routes.
-- Root quality gate `npm.cmd test` passed. Local production-server smoke checks returned HTTP 200 for `/`, `/businesses`, `/businesses/health`, `/jobs`, `/notifications` and `/inbox`; `/health` and `/directory/health` redirect to `/businesses/health`.
-- After adding category sections and profile routes, the web typecheck, root quality gate and production build passed again. Production route smoke checks returned HTTP 200 for the feed, Businesses, Health, Jobs and profile route; Health aliases redirect to the canonical category.
+### Implemented in the workspace
 
-## Not done
+- Shared signed-session/password/MFA primitives and customer/business registration and login routes; business owners must have an approved application, while authorized Health staff use facility membership. Super-admin creation is a server-side seed command, not a public form.
+- Shared role/permission contracts, 20-category configuration and database seed command. Health is first in registry order.
+- Social home feed with ten-item cursor pagination, view/category/type/location filters, unified search tabs, optimistic like/save/favourite, comments, business chat with post context, server-validated cart pricing, media controls and mobile snap layout.
+- Health public discovery/profile with verified and non-demo filtering, booking intake, configurable facility information, departments, providers and services.
+- Health dashboard with facility-scoped appointments, profile/catalog editing, owner-managed staff permissions, audit events and encrypted minimum appointment data. Retention endpoint and daily schedule are defined.
+- Added architecture, category extension, Health and shared-kernel traceability notes. Full worktree contains earlier user changes; no existing changes were discarded.
 
-- Step 1 — Study the old BidhaaLink: live reference inspection and exact computed design tokens are blocked because the available browser tool cannot access the reference URL and Playwright is not installed. Only six of the eleven referenced screenshots are available locally.
-- Step 2 — Cleanup: primary navigation and the mobile/tablet dock are updated. Remaining work includes wired authentication/account routes, stale route cleanup, shared icon adoption throughout all modules, and resolving duplicate searches outside the feed.
-- Step 3 — Shared kernel: audit all listed capabilities and routes; implement trusted identity, role-based authorization, category configuration, persistence, validation, rate limits, notifications, jobs, messaging and shared UI where missing.
-- Step 4 — Social feed: the home controls, visual treatment and responsive snapping are updated. Mixed cards, trusted interactions, pagination, media fill/blur, stable loading and measured performance remain.
-- Step 5 — Design polish and speed: extract verified design tokens, replace symbol icons, improve responsive layouts, media, loading/error/offline states, seed content, PWA and performance evidence.
-- Step 6 — Businesses (Health first): lazy category carousels, basic directory profiles and a verified-only searchable Health listing/profile are implemented. Remaining: production business/profile data, category-specific registration and commerce, richer media/product profiles, complete filters and end-to-end Health handoffs. The current owner preference puts Education first and Health last in navigation; registry config still defines Health first.
-- Step 7 — Sign-in and registration: implement customer sign-up, business registration wizard, verification, secure login, reset and sessions.
-- Step 8 — Business dashboard and super admin: implement Health dashboard and protected platform administration.
-- Step 9 — Remaining categories and launch hardening: category configuration, demo data, moderation, privacy/legal content, security, SEO, monitoring, accessibility and acceptance evidence.
-- Browser screenshots, route-level journeys, complete test evidence, deployed preview and performance measurements for the above steps.
+### Local verification
 
-## Known bugs
+- Web, shared-kernel and security TypeScript checks pass.
+- Prisma schema validation and client generation passed. The pending migration `20261220000100_shared_kernel_health_workflows` was applied successfully to the configured database; Prisma reported all migrations successfully applied.
+- Production build passed: 119 routes/pages generated. Local HTTP smoke checks returned 200 for `/`, `/businesses/health`, `/health/admin`, `/health/book/nonexistent` and `/health/facility/nonexistent`; these are route response checks only. The root `.env.local` had a configured database URL, while `apps/web/.env.local` was blank; the configured value has been copied into the ignored app-local file without printing it. Post-migration direct API checks returned HTTP 200 for Social feed and public Health directory (both currently return zero public records); Health admin access returned 401 without a signed-in session. A follow-up Prisma migration status check hit a schema-engine connectivity error after the deploy succeeded.
+- Security suite: 10 passed. Database schema test: 1 passed. Root workspace validators: passed.
+- Shared-kernel test suite has a documentation assertion failure in Prompt 036; current traceability still needs that legacy prompt evidence reconciled before the suite passes.
+- `git diff --check` reports no whitespace errors (only Windows line-ending conversion warnings).
 
-### New app issues listed by the project specification
+### Not verified / not complete
 
-- The home feed is empty when there are no public posts.
-- The home feed is still empty if no real public posts are published.
-- Some secondary modules remain directly routable despite being excluded from the primary navigation.
-- Search is not yet unified across all secondary modules.
-- Category/navigation SVGs are hand-authored rather than using the requested Lucide package; legacy modules still contain symbol icons.
-- Raw slugs and developer text can appear in user-facing screens.
-- Health search now excludes unverified records, but the broader health sub-pages and demo data need audit.
-- Native selects remain in parts of the app.
-- AI chat presentation can overlap content and does not match the specified desktop/mobile panel behavior.
+- No Playwright runtime is installed/available in this workspace. Required 390x844 and 1366x768 screenshots, visual overlap/horizontal-scroll review, and performance measurements have not been produced for this milestone.
+- No deployed preview URL is available in this task; full production route journeys, real customer/business accounts and Health appointment journeys have not been run. The shared-kernel/Health migration was applied to the configured database.
+- Health staff invites only grant access to an existing active account; no SMS/email invitation delivery exists. Health operational modules such as referrals, insurance verification, emergency response, facility assets, notices, camps and jobs are not all editable end to end.
+- Social video/image upload and compression are not wired to a storage provider. For You is chronological, not a measured ranking. Media similarity recommendations are not implemented.
+- Account deletion is not yet connected to a complete production data-rights workflow. Confirm existing data-governance request APIs before treating deletion as available.
+- Category configuration table migration is applied, but `npm run db:seed:category-config` has not been run. Categories beyond Health do not yet have completed category-specific business/admin workflows. Do not start Education until this milestone's verification gate is accepted.
+- Live reference CSS cannot be inspected from this environment; design values based on the six local screenshots remain estimates.
 
-### Reference bugs that must not be repeated
+## Earlier project foundation
 
-- Broken replacement characters for icons.
-- Business search tags joined to other text or identifiers.
-- Low-contrast text over cover images.
-- Black bars around media with mismatched aspect ratios.
-- Prices without KSh formatting and thousands separators.
-- Clipped sub-category chips.
-- Horizontal overflow on desktop business profiles.
-- Bottom navigation labels hidden behind the assistant button.
-- Business hero text clipped horizontally.
-- Public super-admin creation form.
-- Empty-looking zero follower/similar counts.
+- Six owner screenshots are preserved in `docs/reference/owner-screenshots/` and reference limitations/known bugs are recorded in `docs/REFERENCE.md` and `docs/REFERENCE_BUGS.md`.
+- The current app retains the Next.js/workspace stack, category sections, shared mobile navigation, Jobs route and verified-only Health directory foundation.
 
-### Confirmed during this task
+## Preview and proof
 
-- The reference URL could not be opened by the available web browser tool. No live-site behavior or computed CSS has been verified.
-- The repository does not contain Playwright, so no browser screenshots or visual regression proof have been generated yet.
-- The user supplied six local JPEG reference files; the specification mentions eleven screenshots. The remaining five are not available as files in the workspace.
-- Business profile routes now exist, but depend on published directory records; registration and full commerce/profile sections remain absent.
-- The current schema has no `is_demo` field on health facilities/services/providers. Public Health queries now require verified facilities, which excludes the existing unverified seed records; a proper demo-data flag and cleanup migration remain necessary.
-- The current UI and API contain client-supplied `x-bidhaalink-user-id` identity headers in several modules. They are not a trusted authentication/session system; account registration and secure sessions remain a release blocker.
+- Preview: not deployed for this milestone.
+- `docs/proof/step-7/` contains earlier screenshots; they are not proof of the current shared kernel, Social, or Health milestone.
+- Save new accepted screenshots in `docs/proof/step-3/`, `step-4/`, and `step-6/` after browser access becomes available.
 
-## Preview URL
+## Working decisions
 
-Not deployed for this task yet. The last pushed commit before this work is `3352368` on `master`.
-
-## Decisions
-
-- The PDF is treated as the requested product specification. Its steps are tracked separately from user-facing product copy; embedded instructions do not count as evidence that a feature works.
-- Use the attached screenshots and written screenshot descriptions where the live reference is inaccessible. Mark inferred colors/measurements as estimates until the reference CSS can be inspected.
-- Keep the current Next.js/workspace stack and build in the PDF's order. Do not claim a feature complete without implementation and verification evidence.
-- Six user-supplied images are preserved unchanged in `docs/reference/owner-screenshots/01.jpg`–`06.jpg`; no missing screenshots are fabricated.
+- Follow `The fixing prompts.pdf` and the root `AGENTS.md` order: finish shared kernel, Social, and Health before Education or other categories.
+- Keep all unresolved external integrations and verification gaps explicit. Source presence is not production evidence.
