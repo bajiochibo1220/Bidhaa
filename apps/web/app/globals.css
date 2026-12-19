@@ -1392,6 +1392,7 @@ body:has(.feed-page) .chat-launcher { display: grid; }
 .business-menu-heading strong { font-size: 16px; }
 .business-menu-heading > span { font-size: 12px; }
 .business-all-link { min-height: 40px; display: flex; align-items: center; justify-content: space-between; margin: 8px 12px 4px; border-radius: 10px; background: #eef7f0; color: #11683b; padding: 0 12px; font: 650 12px Inter, ui-sans-serif, system-ui, sans-serif; text-decoration: none; }
+.business-all-link svg { width: 17px; height: 17px; }
 .business-menu > nav { max-height: min(55vh, 460px); }
 .business-menu > nav a { min-height: 45px; grid-template-columns: 32px minmax(0,1fr); font-size: 13px; }
 .business-category-glyph { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 9px; background: #f0f7f1; color: #187343; }
@@ -1421,6 +1422,45 @@ body:has(.feed-page) .chat-launcher { display: grid; }
 .business-category-card-copy strong { overflow: hidden; color: #1e392b; font: 650 13px/1.35 Inter, ui-sans-serif, system-ui, sans-serif; text-overflow: ellipsis; }
 .business-category-card-copy small { color: #7b8980; font: 11px Inter, ui-sans-serif, system-ui, sans-serif; }
 .business-category-card-arrow { width: 18px; height: 18px; flex: 0 0 auto; margin-left: auto; color: #8aa493; }
+.businesses-page.businesses-home { width: min(100% - 48px, 1360px); }
+.businesses-home .businesses-heading { max-width: 760px; margin-bottom: 30px; }
+.business-category-sections { display: grid; gap: 22px; }
+.business-category-section { min-width: 0; overflow: hidden; border: 1px solid rgba(171,150,103,.2); border-radius: 18px; background: rgba(255,255,255,.48); padding: 18px; box-shadow: 0 7px 22px rgba(90,73,38,.06); }
+.business-category-section > header { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 14px; }
+.business-category-section > header div { min-width: 0; }
+.business-category-section > header p { margin: 0 0 4px; color: #75816f; font: 700 9px Inter, ui-sans-serif, system-ui, sans-serif; letter-spacing: .09em; text-transform: uppercase; }
+.business-category-section > header h2 { margin: 0; color: #243b2b; font: 700 clamp(17px, 2vw, 22px) Inter, ui-sans-serif, system-ui, sans-serif; }
+.business-category-section > header > a { flex: 0 0 auto; border: 1px solid #d5e0d2; border-radius: 999px; background: #fff; color: #276a3f; padding: 8px 12px; font: 650 11px Inter, ui-sans-serif, system-ui, sans-serif; text-decoration: none; }
+.business-section-state { min-height: 82px; display: flex; align-items: center; border: 1px solid #e6e6dc; border-radius: 12px; background: #fff; color: #737d70; padding: 16px; font: 12px/1.5 Inter, ui-sans-serif, system-ui, sans-serif; }
+.business-carousel { display: flex; gap: 12px; overflow-x: auto; overscroll-behavior-inline: contain; scroll-snap-type: x mandatory; scrollbar-color: #b2bb9e transparent; padding: 1px 1px 9px; }
+.business-card { width: clamp(228px, 24vw, 286px); flex: 0 0 auto; overflow: hidden; scroll-snap-align: start; border: 1px solid #e1e7dc; border-radius: 14px; background: #fff; box-shadow: 0 4px 15px rgba(35,55,33,.07); }
+.business-card > img, .business-card-placeholder { width: 100%; height: 145px; display: grid; place-items: center; object-fit: cover; background: linear-gradient(145deg,#dce9dc,#eef1df); color: #276a3f; font: 700 36px Inter, ui-sans-serif, system-ui, sans-serif; }
+.business-card-content { display: grid; align-content: start; gap: 8px; padding: 13px; }
+.business-card-badges { min-height: 20px; display: flex; flex-wrap: wrap; gap: 5px; }
+.business-card-badges span, .business-profile-verified { border-radius: 999px; background: #e8f6eb; color: #176b38; padding: 4px 8px; font: 700 9px Inter, ui-sans-serif, system-ui, sans-serif; }
+.business-card h3 { overflow: hidden; margin: 0; color: #1d3526; font: 700 15px/1.35 Inter, ui-sans-serif, system-ui, sans-serif; text-overflow: ellipsis; white-space: nowrap; }
+.business-card-location, .business-card-label { overflow: hidden; margin: 0; color: #6d786c; font: 11px/1.5 Inter, ui-sans-serif, system-ui, sans-serif; text-overflow: ellipsis; white-space: nowrap; }
+.business-card-meta { min-height: 19px; display: flex; flex-wrap: wrap; gap: 8px; color: #4d6752; font: 650 10px Inter, ui-sans-serif, system-ui, sans-serif; }
+.business-card-content > a { min-height: 37px; display: flex; align-items: center; justify-content: center; border: 1px solid #c9dece; border-radius: 9px; background: #f3faf4; color: #17683a; font: 700 11px Inter, ui-sans-serif, system-ui, sans-serif; text-decoration: none; }
+.business-card-content > a:hover { background: #e7f4e9; }
+.business-profile-page { width: min(100% - 32px, 1200px); min-height: calc(100dvh - 68px); margin: 0 auto; padding: 24px 0 48px; }
+.content-column:has(.business-profile-page) main { min-height: calc(100dvh - 68px); background: #eadcb8; }
+.business-profile-breadcrumb { display: flex; gap: 9px; margin-bottom: 14px; color: #68786a; font: 11px Inter, ui-sans-serif, system-ui, sans-serif; }
+.business-profile-breadcrumb a { color: #17683a; text-decoration: none; }
+.business-profile-hero { min-width: 0; display: grid; grid-template-columns: minmax(240px, 36%) minmax(0,1fr); align-items: stretch; gap: clamp(18px, 3vw, 36px); overflow: hidden; border-radius: 20px; background: #14213a; color: #fff; padding: 24px; box-shadow: 0 16px 38px rgba(23,36,49,.16); }
+.business-profile-hero > img, .business-profile-placeholder { width: 100%; min-height: 250px; max-height: 390px; display: grid; place-items: center; border-radius: 15px; object-fit: cover; background: linear-gradient(145deg,#263a59,#18263d); color: #d4e5d8; font: 700 68px Inter, ui-sans-serif, system-ui, sans-serif; }
+.business-profile-identity { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 10px; padding: 12px 4px; overflow-wrap: anywhere; }
+.business-profile-identity h1 { margin: 0; color: #fff; font: 750 clamp(25px, 4vw, 44px)/1.08 Inter, ui-sans-serif, system-ui, sans-serif; letter-spacing: -.035em; }
+.business-profile-identity > p { margin: 0; color: #d7e1ec; font: 14px/1.65 Inter, ui-sans-serif, system-ui, sans-serif; }
+.business-profile-identity > .business-profile-location { color: #aebfd1; font-size: 12px; }
+.business-profile-facts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 3px; }
+.business-profile-facts span { border: 1px solid #52627a; border-radius: 999px; background: rgba(255,255,255,.08); color: #eff5f8; padding: 7px 10px; font: 650 11px Inter, ui-sans-serif, system-ui, sans-serif; }
+.business-profile-about { margin-top: 16px; border: 1px solid #e6e8e2; border-radius: 16px; background: #fff; padding: 20px; }
+.business-profile-about h2 { margin: 0 0 9px; color: #22382a; font: 700 17px Inter, ui-sans-serif, system-ui, sans-serif; }
+.business-profile-about p { margin: 0; color: #68766b; font: 13px/1.7 Inter, ui-sans-serif, system-ui, sans-serif; }
+.business-profile-about ul { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.business-profile-about li { border: 1px solid #dfe9df; border-radius: 999px; background: #f6faf5; color: #446049; padding: 7px 10px; font: 11px Inter, ui-sans-serif, system-ui, sans-serif; }
+.business-profile-back { min-height: 40px; display: inline-flex; align-items: center; margin-top: 16px; color: #17683a; font: 650 12px Inter, ui-sans-serif, system-ui, sans-serif; }
 .simple-destination-empty { min-height: 270px; display: grid; align-content: center; justify-items: center; margin-top: 24px; border: 1px solid #e2ebe4; border-radius: 18px; background: #fff; padding: 28px; text-align: center; }
 .simple-destination-empty h2 { margin: 0; color: #203a2c; font: 650 18px Inter, ui-sans-serif, system-ui, sans-serif; }
 .health-directory-page { width: min(100% - 32px, 1000px); min-height: calc(100dvh - 68px); margin: 0 auto; padding: clamp(28px, 5vw, 56px) 0; }
@@ -1443,6 +1483,24 @@ body:has(.feed-page) .chat-launcher { display: grid; }
 .health-facility-card small { color: #707c72; font: 11px Inter, ui-sans-serif, system-ui, sans-serif; }
 .health-facility-card a { color: #17683b; font: 650 12px Inter, ui-sans-serif, system-ui, sans-serif; text-decoration: none; }
 .health-directory-note { max-width: 700px; margin: 16px auto 0; color: #737d71; font: 11px/1.6 Inter, ui-sans-serif, system-ui, sans-serif; }
+.content-column:has(.health-profile-page) main { min-height: calc(100dvh - 68px); background: #eadcb8; }
+.health-profile-page { width: min(100% - 32px, 1080px); min-height: calc(100dvh - 68px); margin: 0 auto; padding: 24px 0 50px; }
+.health-profile-page > p[role='status'], .health-profile-page > p[role='alert'] { border-radius: 14px; background: #fff; padding: 18px; color: #68766b; font: 13px Inter, ui-sans-serif, system-ui, sans-serif; }
+.health-profile-back { display: inline-flex; margin-bottom: 14px; color: #17683a; font: 650 12px Inter, ui-sans-serif, system-ui, sans-serif; }
+.health-profile-hero { min-width: 0; display: grid; grid-template-columns: minmax(230px, 36%) minmax(0,1fr); align-items: center; gap: clamp(18px, 3vw, 34px); overflow: hidden; border-radius: 20px; background: #14213a; color: #fff; padding: 22px; }
+.health-profile-hero > img, .health-profile-mark { width: 100%; height: clamp(220px, 32vw, 360px); display: grid; place-items: center; border-radius: 15px; object-fit: cover; background: linear-gradient(145deg,#233b59,#15263d); color: #d4e5d8; font: 700 64px Inter, ui-sans-serif, system-ui, sans-serif; }
+.health-profile-hero > div:last-child { min-width: 0; display: grid; justify-items: start; gap: 9px; overflow-wrap: anywhere; }
+.health-profile-hero h1 { margin: 0; color: white; font: 750 clamp(25px, 4vw, 42px)/1.1 Inter, ui-sans-serif, system-ui, sans-serif; letter-spacing: -.035em; }
+.health-profile-hero p { margin: 0; color: #d2dce6; font: 12px/1.6 Inter, ui-sans-serif, system-ui, sans-serif; text-transform: capitalize; }
+.health-profile-hero a { color: #b5f1c6; font: 650 12px Inter, ui-sans-serif, system-ui, sans-serif; }
+.health-profile-badge { border-radius: 999px; background: #e1f4e5; color: #176b38; padding: 6px 10px; font: 700 10px Inter, ui-sans-serif, system-ui, sans-serif; }
+.health-profile-section { margin-top: 15px; border: 1px solid #e3e8de; border-radius: 15px; background: #fff; padding: 18px; }
+.health-profile-section > h2 { margin: 0 0 11px; color: #22382a; font: 700 17px Inter, ui-sans-serif, system-ui, sans-serif; }
+.health-profile-section > p, .health-profile-grid p { margin: 0; color: #69776b; font: 12px/1.65 Inter, ui-sans-serif, system-ui, sans-serif; }
+.health-profile-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; }
+.health-profile-grid > article { min-width: 0; border: 1px solid #e5ece5; border-radius: 11px; padding: 13px; }
+.health-profile-grid h3 { margin: 0 0 6px; color: #283d2e; font: 650 13px Inter, ui-sans-serif, system-ui, sans-serif; }
+.health-profile-disclosure { margin: 14px 0 0; color: #667368; font: 11px/1.6 Inter, ui-sans-serif, system-ui, sans-serif; }
 
 @media (max-width: 900px) {
   .top-bar { gap: 10px; padding-inline: 16px; }
@@ -1469,9 +1527,23 @@ body:has(.feed-page) .chat-launcher { display: grid; }
   .bottom-nav svg { width: 23px; height: 23px; }
   .content-column { padding-bottom: calc(78px + env(safe-area-inset-bottom)); }
   .businesses-page, .simple-destination-page { width: min(100% - 28px, 620px); min-height: calc(100dvh - 142px); padding-top: 26px; }
+  .businesses-page.businesses-home { width: calc(100% - 24px); }
   .businesses-heading { margin-bottom: 18px; }
   .business-category-list { grid-template-columns: minmax(0,1fr); gap: 9px; }
   .business-category-card { min-height: 70px; padding: 11px 13px; }
+  .business-category-section { border-radius: 15px; padding: 13px; }
+  .business-category-section > header { margin-bottom: 10px; }
+  .business-card { width: min(78vw, 280px); }
+  .business-card > img, .business-card-placeholder { height: 126px; }
+  .business-profile-page { width: min(100% - 24px, 680px); padding-top: 14px; }
+  .business-profile-hero { grid-template-columns: minmax(0,1fr); gap: 12px; border-radius: 17px; padding: 13px; }
+  .business-profile-hero > img, .business-profile-placeholder { height: 220px; min-height: 180px; max-height: 320px; }
+  .business-profile-identity { padding: 8px 3px 10px; }
+  .business-profile-identity h1 { font-size: clamp(24px, 8vw, 34px); }
+  .health-profile-page { width: min(100% - 24px, 680px); padding-top: 14px; }
+  .health-profile-hero { grid-template-columns: minmax(0,1fr); border-radius: 17px; padding: 13px; }
+  .health-profile-hero > img, .health-profile-mark { height: 220px; }
+  .health-profile-grid { grid-template-columns: minmax(0,1fr); }
   .health-facility-grid { grid-template-columns: minmax(0,1fr); }
 }
 

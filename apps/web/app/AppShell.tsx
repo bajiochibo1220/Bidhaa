@@ -86,7 +86,7 @@ export default function AppShell({ children }: AppShellProps) {
             <summary aria-label="Browse Businesses"><Icon name="business" /><span>Businesses</span><Icon className="business-switcher-chevron" name="chevron" /></summary>
             <div className="business-menu">
               <div className="business-menu-heading"><strong>Businesses</strong><span>Explore by category</span></div>
-              <a className="business-all-link" href="/businesses">All businesses <span aria-hidden="true">→</span></a>
+              <a className="business-all-link" href="/businesses">All businesses <Icon name="business" /></a>
               <nav aria-label="Business categories">
                 {businessCategories.map((category) => (
                   <a href={`/businesses/${encodeURIComponent(category.slug)}`} key={category.id}>

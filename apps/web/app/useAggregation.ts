@@ -7,10 +7,14 @@ export interface DirectoryEntity {
   readonly name: string;
   readonly category: string;
   readonly location: string;
+  readonly region?: string;
   readonly rating: number;
+  readonly price?: number;
+  readonly currency?: string;
   readonly specialties: readonly string[];
   readonly availability: string;
   readonly verification: string;
+  readonly attributes?: Readonly<Record<string, unknown>>;
 }
 
 export interface DirectoryComparison {
