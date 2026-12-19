@@ -11,6 +11,7 @@
 - Health dashboard with facility-scoped appointments, profile/catalog editing, owner-managed staff permissions, audit events and encrypted minimum appointment data. Retention endpoint and daily schedule are defined.
 - Added architecture, category extension, Health and shared-kernel traceability notes. Full worktree contains earlier user changes; no existing changes were discarded.
 - Connected the super-admin Social report queue to stored `SocialReport` records. Admins can review report context, dismiss reports, remove the reported post from published feed results, or record an account action; each decision is saved with an audit log entry.
+- Added facility-scoped Health admin workflows for upcoming camps, Health job listings and facility notices. Authorized facility managers can create, list and archive records; validation and audit entries are applied, and the existing verified public profile surfaces active records.
 
 ### Local verification
 
@@ -21,6 +22,7 @@
 - PostgreSQL SSL warning from Vercel logs: legacy `prefer`, `require` and `verify-ca` modes are normalized to `verify-full` for runtime adapter and Prisma CLI connections. Database package tests pass (4/4); read-only `SELECT 1` against the configured database succeeded with the normalized connection and emitted no SSL deprecation warning; production build passed (119 routes).
 - Vercel build log fix: added `@bidhaalink/security` as a web workspace dependency and assigned the workspace version `0.0.0`, updating the npm lockfile. Verified the local workspace link, web typecheck, package/root checks and production build (119 routes).
 - Moderation queue increment: web TypeScript check passes and production build passes with 120 routes, including `/api/admin/reports`. Decisions persist to report status and audit log; post removal sets the post status to `removed`.
+- Health operations increment: web TypeScript check and production build pass with 121 routes, including `/api/health/admin/operations`. Camp/job/notice data uses the existing Health schema and appears on the existing public facility profile after publishing.
 - Shared-kernel test suite has a documentation assertion failure in Prompt 036; current traceability still needs that legacy prompt evidence reconciled before the suite passes.
 - `git diff --check` reports no whitespace errors (only Windows line-ending conversion warnings).
 
@@ -28,7 +30,7 @@
 
 - No Playwright runtime is installed/available in this workspace. Required 390x844 and 1366x768 screenshots, visual overlap/horizontal-scroll review, and performance measurements have not been produced for this milestone.
 - No deployed preview URL is available in this task; full production route journeys, real customer/business accounts and Health appointment journeys have not been run. The shared-kernel/Health migration was applied to the configured database.
-- Health staff invites only grant access to an existing active account; no SMS/email invitation delivery exists. Health operational modules such as referrals, insurance verification, emergency response, facility assets, notices, camps and jobs are not all editable end to end.
+- Health staff invites only grant access to an existing active account; no SMS/email invitation delivery exists. Referral intake/partner management, insurance verification workflows, emergency response dispatch and facility asset inventory are not implemented as operational records. Insurance/referral/emergency public information is editable in the facility profile; notices, camps and jobs now have CRUD/soft-archive workflows.
 - The moderation account action currently records a review outcome; it does not suspend/ban an account. The category admin section is still a registry/seed workflow, not a full editable configuration UI.
 - Social video/image upload and compression are not wired to a storage provider. For You is chronological, not a measured ranking. Media similarity recommendations are not implemented.
 - Account deletion is not yet connected to a complete production data-rights workflow. Confirm existing data-governance request APIs before treating deletion as available.
