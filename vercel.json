@@ -3,6 +3,10 @@
     {
       "path": "/api/health/retention",
       "schedule": "0 2 * * *"
+    },
+    {
+      "path": "/api/feed/publish-scheduled",
+      "schedule": "*/5 * * * *"
     }
   ]
 }

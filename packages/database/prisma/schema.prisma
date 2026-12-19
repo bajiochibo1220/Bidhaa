@@ -1479,6 +1479,7 @@ enum SocialPostVisibility {
 
 enum SocialPostStatus {
   draft
+  scheduled
   published
   archived
 }
@@ -1518,6 +1519,7 @@ model SocialFeedPost {
   price          Decimal?             @db.Decimal(12, 2)
   currency       String               @default("KES")
   eventAt        DateTime?
+  scheduledAt    DateTime?
   isDemo         Boolean              @default(false)
   locationLabel  String?
   landmark       String?
@@ -1533,6 +1535,7 @@ model SocialFeedPost {
   @@index([status, visibility, createdAt])
   @@index([category, status, visibility, createdAt])
   @@index([authorId, createdAt])
+  @@index([status, scheduledAt])
 }
 
 model SocialFeedEngagement {

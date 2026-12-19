@@ -24,6 +24,8 @@ export default function BusinessComposerPage() {
   const [eventAt, setEventAt] = useState('');
   const [mediaFormat, setMediaFormat] = useState('photo');
   const [mediaUrls, setMediaUrls] = useState<readonly string[]>([]);
+  const [publishMode, setPublishMode] = useState('publish');
+  const [scheduledFor, setScheduledFor] = useState('');
   const [uploading, setUploading] = useState(false);
   const [status, setStatus] = useState('');
   const [loading, setLoading] = useState(true);
@@ -48,11 +50,11 @@ export default function BusinessComposerPage() {
     const business = businesses.find((item) => item.id === businessId);
     if (!business) { setStatus('Choose an approved business workspace to publish.'); setBusy(false); return; }
     try {
-      const response = await fetch('/api/feed/posts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ businessId, cardType: contentType, category: business.category, body, title, format: mediaFormat === 'none' ? 'text' : mediaFormat, mediaUrls, publish: 'publish', ...(contentType === 'product' && price ? { price: Number(price) } : {}), ...(contentType === 'event' && eventAt ? { eventAt: new Date(eventAt).toISOString() } : {}) }) });
+      const response = await fetch('/api/feed/posts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ businessId, cardType: contentType, category: business.category, body, title, format: mediaFormat === 'none' ? 'text' : mediaFormat, mediaUrls, publish: publishMode, ...(publishMode === 'schedule' ? { scheduledAt: new Date(scheduledFor).toISOString() } : {}), ...(contentType === 'product' && price ? { price: Number(price) } : {}), ...(contentType === 'event' && eventAt ? { eventAt: new Date(eventAt).toISOString() } : {}) }) });
       const payload = await response.json() as { error?: string };
       if (response.status === 401) { window.location.assign('/login?next=%2Fcreate%2Fbusiness'); return; }
       if (!response.ok) throw new Error(payload.error ?? 'Business post could not be published.');
-      setStatus('Published to your business category feed.'); setBody(''); setTitle(''); setPrice(''); setEventAt(''); setMediaUrls([]);
+      setStatus(publishMode === 'schedule' ? 'Business post scheduled for the selected time.' : 'Published to your business category feed.'); setBody(''); setTitle(''); setPrice(''); setEventAt(''); setMediaUrls([]); setScheduledFor('');
     } catch (error) { setStatus(error instanceof Error ? error.message : 'Business post could not be published.'); }
     finally { setBusy(false); }
   }
@@ -70,8 +72,10 @@ export default function BusinessComposerPage() {
       <label>Description<textarea required maxLength={5000} value={body} onChange={(event) => setBody(event.target.value)}/></label>
       {contentType === 'product' && <label>Price in KSh<input type="number" min="0" max="10000000000" step="0.01" inputMode="decimal" required value={price} onChange={(event) => setPrice(event.target.value)}/></label>}
       {contentType === 'event' && <label>Event date and time<input type="datetime-local" required value={eventAt} onChange={(event) => setEventAt(event.target.value)}/></label>}
-      {status && <p role={status.includes('Published') ? 'status' : 'alert'}>{status}</p>}
-      <div className="composer-actions"><button type="submit" disabled={busy || uploading}>{busy ? 'Publishing…' : 'Publish to the feed'}</button><a href="/">Cancel</a></div>
+      <label>Publish timing<Picker label="Publish timing" value={publishMode} options={[{ value: 'publish', label: 'Publish now' }, { value: 'schedule', label: 'Schedule for later' }]} onChange={(value) => setPublishMode(value ?? 'publish')}/></label>
+      {publishMode === 'schedule' && <label>Publish date and time<input type="datetime-local" required value={scheduledFor} onChange={(event) => setScheduledFor(event.target.value)} /></label>}
+      {status && <p role={status.includes('Published') || status.includes('scheduled') ? 'status' : 'alert'}>{status}</p>}
+      <div className="composer-actions"><button type="submit" disabled={busy || uploading}>{busy ? (publishMode === 'schedule' ? 'Scheduling…' : 'Publishing…') : (publishMode === 'schedule' ? 'Schedule post' : 'Publish to the feed')}</button><a href="/">Cancel</a></div>
     </form>}
     {status && businesses.length === 0 && <p role="alert">{status}</p>}
   </section>;

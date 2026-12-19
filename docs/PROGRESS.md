@@ -20,6 +20,7 @@
 - Rebuilt the business Social composer around signed-in approved workspaces. Removed its fake identity headers and native select; businesses now publish category-scoped posts/listings with product prices, event times, optional signed media, and server-authorized ownership.
 - Added minimum and maximum KSh price filters to the feed controls and server query, alongside the existing category, content type, source, and location filters.
 - Seeded all 20 source-defined category configurations into the configured PostgreSQL database. The admin category editor now validates and audits config changes and persists display names and sort order. Business registration, category-specific approval, Health type/ownership filters, and business dashboard module labels consume the database config, with safe static defaults. Registry responses use a short 30-second cache.
+- Added scheduled Social posts for customer and approved-business composers. The API validates a publish time 10 minutes to 90 days ahead; posts stay out of public feed queries while scheduled, then a protected idempotent Vercel cron promotes due posts. Migration `20261220000400_scheduled_social_posts` was applied successfully.
 
 ### Local verification
 
@@ -39,6 +40,7 @@
 - Business composer and filter increment: signed-in approved business applications are loaded and selected via the shared picker; web TypeScript check passes. Price ranges are validated and applied in the database query.
 - Social milestone verification: Social domain suite passes 30/30; Social domain TypeScript build passes; web typecheck passes; Next.js production build passes with 123 routes. `git diff --check` reports no whitespace errors.
 - Shared category config increment: web and shared-kernel typechecks pass; Next.js production build passes with 124 routes. All 20 configs were synchronized into the configured database. Visual/admin edit journey and deployed behavior are not yet browser-verified.
+- Scheduled Social publishing increment: database migration applied; Prisma client generation, web typecheck, production build (125 routes) and Social domain tests (30/30) pass. The cron endpoint fails closed unless `CRON_SECRET` is configured. That variable is absent from the local root `.env.local`; deployed Vercel configuration and cron execution remain unverified.
 - Shared-kernel test suite currently passes 317/326. Nine prompt checks fail: 036 (legacy navigation link), 043 (emergency UI contract), 071 (favourites UI contract), two 077 aggregation/search contracts, 082 (registry read API contract), 086 (explanation UI contract), 087 (security-vault UI contract), and 088 (data-governance UI contract). These need individual triage; no full shared-kernel acceptance claim is made.
 - `git diff --check` reports no whitespace errors (only Windows line-ending conversion warnings).
 
@@ -49,6 +51,7 @@
 - Health staff invites only grant access to an existing active account; no SMS/email invitation delivery exists. Referral intake and partner-link management are implemented; insurance verification workflows and emergency response dispatch are not. Insurance/referral/emergency public information is editable in the facility profile; notices, camps, jobs and assets now have management workflows.
 - The moderation account action currently records a review outcome; it does not suspend/ban an account. The category editor is an audited JSON configuration editor with editable display name and order; it does not yet provide structured per-field editing, category creation, or deletion.
 - Social customer photo/video upload and compression are wired to signed Cloudinary endpoints locally; actual external upload, deployed storage configuration, story/reel uploads and live ranking remain unverified or unimplemented. Similar product recommendations are implemented from public database records but have no seeded data to demonstrate results.
+- Scheduled posts are implemented in the local app, but timed publication in production is not verified until `CRON_SECRET` is configured there and the deployed Cron run is observed.
 - Account deletion is not yet connected to a complete production data-rights workflow. Confirm existing data-governance request APIs before treating deletion as available.
 - All 20 categories have source-defined configs and their DB rows have been seeded. Config-driven registration and dashboard foundations exist, but category-specific module workflows for the remaining 19 categories have not been built. Do not start Education until this milestone's verification gate is accepted.
 - Live reference CSS cannot be inspected from this environment; design values based on the six local screenshots remain estimates.

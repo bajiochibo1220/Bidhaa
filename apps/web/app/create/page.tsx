@@ -43,6 +43,8 @@ export default function CreatePostPage() {
   const [format, setFormat] = useState('text');
   const [title, setTitle] = useState('');
   const [mediaUrls, setMediaUrls] = useState<readonly string[]>([]);
+  const [publishMode, setPublishMode] = useState('publish');
+  const [scheduledFor, setScheduledFor] = useState('');
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -110,10 +112,11 @@ export default function CreatePostPage() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setStatus('');
     try {
-      const response = await fetch('/api/feed/posts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ body, title, category, format, mediaUrls, publish: 'publish' }) });
-      const payload = await response.json() as { error?: string };
+      const response = await fetch('/api/feed/posts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ body, title, category, format, mediaUrls, publish: publishMode, ...(publishMode === 'schedule' ? { scheduledAt: new Date(scheduledFor).toISOString() } : {}) }) });
+      const payload = await response.json() as { error?: string; event?: string };
       if (response.status === 401) { window.location.assign('/login?next=%2Fcreate'); return; }
       if (!response.ok) throw new Error(payload.error ?? 'Post could not be published.');
+      if (publishMode === 'schedule') { setStatus('Post scheduled. It will appear in the feed at the selected time.'); return; }
       window.localStorage.removeItem('bidhaalink-post-draft'); window.location.assign('/');
     } catch (error) { setStatus(error instanceof Error ? error.message : 'Post could not be published.'); }
     finally { setBusy(false); }
@@ -127,8 +130,10 @@ export default function CreatePostPage() {
       <label>Title <span className="auth-optional">optional</span><input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={180} /></label>
       <div className="composer-picker-row"><label>Category<Picker label="Category" value={category} options={categoryOptions} onChange={setCategory}/></label><label>Post type<Picker label="Post type" value={format} options={formatOptions} onChange={(value) => { setFormat(value); if (value === 'text') setMediaUrls([]); }}/></label></div>
       {format !== 'text' && <div className="composer-upload"><label htmlFor="post-media">Add {format === 'video' ? 'a video' : 'photos'}<input id="post-media" ref={fileRef} type="file" accept={accept} multiple={format !== 'video'} onChange={(event) => void uploadFiles(event)} disabled={uploading || busy}/></label><small>{format === 'video' ? 'One MP4 or WebM video · up to 50 MB · 90 seconds maximum.' : 'Up to 10 JPEG, PNG or WebP images · up to 10 MB each after compression.'}</small>{uploadProgress && <p role="status">{uploadProgress}</p>}{mediaUrls.length > 0 && <ul aria-label="Attached media">{mediaUrls.map((url, index) => <li key={url}><span>Media {index + 1} attached</span><button type="button" onClick={() => setMediaUrls((current) => current.filter((item) => item !== url))} aria-label={`Remove media ${index + 1}`}>Remove</button></li>)}</ul>}</div>}
-      {status && <p role={status.includes('attached') ? 'status' : 'alert'} className="auth-message">{status}</p>}
-      <div className="composer-actions"><button type="submit" disabled={busy || uploading}>{busy ? 'Publishing…' : 'Publish to the feed'}</button><a href="/">Cancel</a></div>
+      <label>Publish timing<Picker label="Publish timing" value={publishMode} options={[{ value: 'publish', label: 'Publish now' }, { value: 'schedule', label: 'Schedule for later' }]} onChange={(value) => setPublishMode(value ?? 'publish')}/></label>
+      {publishMode === 'schedule' && <label>Publish date and time<input type="datetime-local" required value={scheduledFor} onChange={(event) => setScheduledFor(event.target.value)} /></label>}
+      {status && <p role={status.includes('attached') || status.includes('scheduled') ? 'status' : 'alert'} className="auth-message">{status}</p>}
+      <div className="composer-actions"><button type="submit" disabled={busy || uploading}>{busy ? (publishMode === 'schedule' ? 'Scheduling…' : 'Publishing…') : (publishMode === 'schedule' ? 'Schedule post' : 'Publish to the feed')}</button><a href="/">Cancel</a></div>
     </form>
   </section>;
 }

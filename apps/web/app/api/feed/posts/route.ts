@@ -67,10 +67,13 @@ export async function POST(request: Request): Promise<Response> {
   if ((cardType === 'product' && (price === undefined || !Number.isFinite(price) || price < 0 || price > 10_000_000_000)) || (price !== undefined && (!Number.isFinite(price) || price < 0))) return Response.json({ error: 'Enter a valid product price.', code: 'VALIDATION' }, { status: 400 });
   const eventAt = typeof body.eventAt === 'string' ? new Date(body.eventAt) : undefined;
   if (cardType === 'event' && (!eventAt || Number.isNaN(eventAt.getTime()))) return Response.json({ error: 'Add the event date and time.', code: 'VALIDATION' }, { status: 400 });
-  let status: 'draft' | 'published';
+  let status: 'draft' | 'scheduled' | 'published';
   try { status = normalizeComposerPublishState(publish); }
   catch (cause) { return Response.json({ error: cause instanceof Error ? cause.message : 'Choose a valid publishing option.', code: 'VALIDATION' }, { status: 400 }); }
-  if (publish === 'schedule') return Response.json({ error: 'Scheduled publishing is not available yet.', code: 'NOT_CONFIGURED' }, { status: 501 });
+  const scheduledAt = typeof body.scheduledAt === 'string' ? new Date(body.scheduledAt) : null;
+  if (publish === 'schedule' && (!scheduledAt || Number.isNaN(scheduledAt.getTime()) || scheduledAt.getTime() < Date.now() + 10 * 60_000 || scheduledAt.getTime() > Date.now() + 90 * 86_400_000)) return Response.json({ error: 'Choose a publish time at least 10 minutes from now and within the next 90 days.', code: 'VALIDATION' }, { status: 400 });
+  if (publish !== 'schedule' && body.scheduledAt !== undefined) return Response.json({ error: 'Remove the scheduled time or choose scheduled publishing.', code: 'VALIDATION' }, { status: 400 });
+  if (publish === 'schedule') status = 'scheduled';
   const requestedBusinessId = typeof body.businessId === 'string' ? body.businessId.trim() : '';
   if (actor.role === 'provider' && !requestedBusinessId) return Response.json({ error: 'Choose an approved business workspace to publish for.', code: 'VALIDATION' }, { status: 400 });
   try {
@@ -98,9 +101,10 @@ export async function POST(request: Request): Promise<Response> {
       ...(firstMedia ? { mediaUrl: firstMedia } : {}), mediaUrls,
       ...(typeof body.mediaAlt === 'string' && body.mediaAlt.trim() ? { mediaAlt: body.mediaAlt.trim().slice(0, 240) } : {}),
       ...(price !== undefined ? { price, currency: 'KES' } : {}), ...(eventAt ? { eventAt } : {}),
+      ...(scheduledAt ? { scheduledAt } : {}),
       visibility: privacy === 'public' ? 'public' : privacy === 'private' ? 'private' : 'authorized', status,
       ...(body.locationLabel && typeof body.locationLabel === 'string' ? { locationLabel: body.locationLabel.trim().slice(0, 120) } : {}),
     } });
-    return Response.json({ post, event: status === 'draft' ? 'feed.post.drafted' : 'feed.post.created' }, { status: 201 });
+    return Response.json({ post, event: status === 'draft' ? 'feed.post.drafted' : status === 'scheduled' ? 'feed.post.scheduled' : 'feed.post.created' }, { status: 201 });
   } catch { return Response.json({ error: 'Post could not be created. Please try again.', code: 'FEED_UNAVAILABLE' }, { status: 500 }); }
 }
