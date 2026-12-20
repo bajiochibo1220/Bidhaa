@@ -179,13 +179,23 @@ const CATEGORY_CONTENT_TYPES: Readonly<Record<string, readonly string[]>> = Obje
   health: Object.freeze(['HealthTip', 'FacilityAnnouncement', 'FreeServiceAnnouncement', 'HealthWarning', 'HealthCamp', 'MedicalVideo', 'ServicePromotion', 'ProductPromotion']),
   'education-training': Object.freeze(['CourseAnnouncement', 'InstitutionNews', 'StudentAchievement', 'GraduationAnnouncement', 'ScholarshipAnnouncement', 'EventAnnouncement', 'CoursePromotion', 'AttachmentAnnouncement', 'JobAnnouncement']),
   agriculture: Object.freeze(['HarvestUpdate', 'FarmStory', 'InputPromotion', 'MarketPrice', 'WeatherAlert', 'DiseaseAlert', 'EquipmentForSale', 'ProduceForSale', 'TrainingEvent']),
-  beauty: Object.freeze(['ProductPost', 'ServicePost', 'Transformation', 'Tutorial']),
+  beauty: Object.freeze(['ProductPost', 'ServicePost', 'Transformation', 'Tutorial', 'Review']),
   hospitality: Object.freeze(['PropertyShowcase', 'RoomPromotion', 'SpecialOffer', 'EventAnnouncement']),
   travel: Object.freeze(['DestinationShowcase', 'PackagePromotion', 'TravelTip', 'CustomerStory', 'EventAnnouncement']),
   'real-estate': Object.freeze(['NewListing', 'PriceDrop', 'OpenHouse', 'MarketUpdate', 'PropertyTour', 'SuccessStory']),
   'events-entertainment': Object.freeze(['EventAnnouncement', 'LineupReveal', 'BehindTheScenes', 'TicketSaleAlert', 'EventRecap']),
   'fintech-financial-services': Object.freeze(['ProductAnnouncement', 'FinancialTip', 'MarketUpdate', 'RateUpdate', 'RegulatoryNotice']),
   'automotive-transport': Object.freeze(['VehicleForSale', 'RentalOffer', 'MaintenanceTip', 'RouteAnnouncement', 'ServicePromotion']),
+  'clothing-footwear': Object.freeze(['ProductPost', 'Promotion', 'BehindTheScenes', 'Tutorial', 'Review']),
+  'food-dining': Object.freeze(['ProductPost', 'Promotion', 'BehindTheScenes', 'Tutorial', 'Review']),
+  'furniture-home-decor': Object.freeze(['ProductPost', 'Promotion', 'BehindTheScenes', 'Tutorial', 'Review']),
+  'home-appliances-kitchenware': Object.freeze(['ProductPost', 'Promotion', 'BehindTheScenes', 'Tutorial', 'Review']),
+  'hardware-construction': Object.freeze(['ProductPost', 'Promotion', 'BehindTheScenes', 'Tutorial', 'Review']),
+  'technology-electronics': Object.freeze(['ProductPost', 'Promotion', 'BehindTheScenes', 'Tutorial', 'Review']),
+  'sports-fitness': Object.freeze(['ProductPost', 'Promotion', 'BehindTheScenes', 'Tutorial', 'Review']),
+  'professional-services': Object.freeze(['ServicePost', 'Availability', 'Transformation', 'Testimonial', 'Promotion']),
+  'media-marketing-creative': Object.freeze(['ServicePost', 'Availability', 'Transformation', 'Testimonial', 'Promotion']),
+  'home-improvement-services': Object.freeze(['ServicePost', 'Availability', 'Transformation', 'Testimonial', 'Promotion']),
 });
 
 export function getCategoryContentTypes(category: string): readonly string[] {
@@ -195,12 +205,38 @@ export function getCategoryContentTypes(category: string): readonly string[] {
 export function getSocialFeedKpiTargets(): Readonly<{
   timeInFeedMinutesPerDay: { target: string };
   likeRatePercent: { target: string };
+  commerce: Readonly<Record<string, { target: string }>>;
+  content: Readonly<Record<string, { target: string }>>;
+  quality: Readonly<Record<string, { target: string }>>;
+  favourites: Readonly<Record<string, { target: string }>>;
   liveMeasured: false;
   notes: 'Production telemetry is not configured';
 }> {
   return Object.freeze({
     timeInFeedMinutesPerDay: Object.freeze({ target: '>= 8' }),
     likeRatePercent: Object.freeze({ target: '>= 5' }),
+    commerce: Object.freeze({
+      addToCartRate: Object.freeze({ target: '>= 5%' }),
+      bookRate: Object.freeze({ target: '>= 3%' }),
+      applyRate: Object.freeze({ target: '>= 2%' }),
+      talkRate: Object.freeze({ target: '>= 4%' }),
+      conversionRate: Object.freeze({ target: '>= 1%' }),
+      crossCategoryClickRate: Object.freeze({ target: '>= 25%' }),
+    }),
+    content: Object.freeze({
+      categoriesPerDay: Object.freeze({ target: '>= 10' }),
+      listedBusinessesPostingRate: Object.freeze({ target: '>= 40%' }),
+      registeredUsersPostingRate: Object.freeze({ target: '>= 10%' }),
+    }),
+    quality: Object.freeze({
+      reportRate: Object.freeze({ target: '<= 0.5%' }),
+      moderationResponseHours: Object.freeze({ target: '<= 24' }),
+      falsePositiveModerationRate: Object.freeze({ target: '<= 5%' }),
+    }),
+    favourites: Object.freeze({
+      favouritesFromFeedRate: Object.freeze({ target: '>= 20%' }),
+      favouriteToHandoffRate: Object.freeze({ target: '>= 30%' }),
+    }),
     liveMeasured: false,
     notes: 'Production telemetry is not configured',
   });
