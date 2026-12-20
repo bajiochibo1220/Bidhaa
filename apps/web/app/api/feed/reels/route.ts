@@ -1,4 +1,5 @@
 import { createDatabaseClient } from '@bidhaalink/database';
+import { resolveFeedActor } from '../_auth';
 export async function GET(): Promise<Response> {
   try {
     const database = createDatabaseClient();
@@ -6,8 +7,9 @@ export async function GET(): Promise<Response> {
   } catch { return Response.json({ error: 'Reels could not be loaded', code: 'FEED_UNAVAILABLE' }, { status: 500 }); }
 }
 export async function POST(request: Request): Promise<Response> {
-  const userId = request.headers.get('x-bidhaalink-user-id')?.trim();
-  if (!userId) return Response.json({ error: 'Authentication is required', code: 'UNAUTHORIZED' }, { status: 401 });
+  const actor = await resolveFeedActor(request);
+  if (!actor) return Response.json({ error: 'Authentication is required', code: 'UNAUTHORIZED' }, { status: 401 });
+  const userId = actor.userId;
   let body: { videoUrl?: unknown; caption?: unknown; duration?: unknown };
   try { body = await request.json(); } catch { return Response.json({ error: 'Request body must be valid JSON', code: 'VALIDATION' }, { status: 400 }); }
   if (typeof body.videoUrl !== 'string' || typeof body.caption !== 'string' || typeof body.duration !== 'number' || body.duration > 60) {

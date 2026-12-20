@@ -1,4 +1,5 @@
 import { createDatabaseClient } from '@bidhaalink/database';
+import { resolveFeedActor } from '../_auth';
 
 export async function GET(): Promise<Response> {
   if (!process.env.DATABASE_URL) return Response.json({ error: 'DATABASE_URL is required', code: 'FEED_DATABASE_UNCONFIGURED' }, { status: 503 });
@@ -10,8 +11,9 @@ export async function GET(): Promise<Response> {
 }
 
 export async function POST(request: Request): Promise<Response> {
-  const userId = request.headers.get('x-bidhaalink-user-id')?.trim();
-  if (!userId) return Response.json({ error: 'Authentication is required', code: 'UNAUTHORIZED' }, { status: 401 });
+  const actor = await resolveFeedActor(request);
+  if (!actor) return Response.json({ error: 'Authentication is required', code: 'UNAUTHORIZED' }, { status: 401 });
+  const userId = actor.userId;
   let body: { mediaUrl?: unknown; text?: unknown; duration?: unknown };
   try { body = await request.json(); } catch { return Response.json({ error: 'Request body must be valid JSON', code: 'VALIDATION' }, { status: 400 }); }
   if (typeof body.mediaUrl !== 'string' && typeof body.text !== 'string') return Response.json({ error: 'Story media or text is required', code: 'VALIDATION' }, { status: 400 });
