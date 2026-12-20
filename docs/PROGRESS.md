@@ -76,6 +76,15 @@
 - External-provider state remains explicitly unconfigured where no authorized provider integration exists.
 - Evidence is recorded in `docs/bidhaalink/002-shared-kernel-verification.md`.
 
+## 002A Trust, Safety, and Privacy verification
+
+- Prompts 1–9 are individually covered and verified.
+- 002A focused suite passes 28/28.
+- Complete Shared Kernel suite passes 335/335.
+- Session-authenticated admin moderation decisions are wired with audit evidence.
+- Critical unresolved safety and provider states remain launch blockers.
+- Evidence is recorded in `docs/bidhaalink/002A-trust-safety-privacy-verification.md`.
+
 ## Repository architecture verification
 
 - Prompts 001–047 have repository evidence and boundary checks.

@@ -31,3 +31,6 @@ export * from './trust-safety/cases.js';
 export * from './trust-safety/controls.js';
 export * from './trust-safety/settings.js';
 export * from './trust-safety/age-safety.js';
+export * from './trust-safety/ranking.js';
+export * from './trust-safety/privacy.js';
+export * from './trust-safety/launch.js';

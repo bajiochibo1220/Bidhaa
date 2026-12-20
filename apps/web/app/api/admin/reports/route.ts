@@ -1,13 +1,8 @@
 import { createDatabaseClient } from '@bidhaalink/database';
-
-function admin(request: Request): string | null {
-  return request.headers.get('x-bidhaalink-role')?.trim() === 'admin'
-    ? request.headers.get('x-bidhaalink-user-id')?.trim() || null
-    : null;
-}
+import { resolveAdminActor } from '../_auth';
 
 export async function GET(request: Request): Promise<Response> {
-  if (!admin(request)) return Response.json({ error: 'Administrator access is required.' }, { status: 403 });
+  if (!await resolveAdminActor(request)) return Response.json({ error: 'Administrator access is required.' }, { status: 403 });
   try {
     const database = createDatabaseClient();
     const reports = await database.socialReport.findMany({
@@ -22,7 +17,8 @@ export async function GET(request: Request): Promise<Response> {
 }
 
 export async function PATCH(request: Request): Promise<Response> {
-  const actorId = admin(request);
+  const actor = await resolveAdminActor(request);
+  const actorId = actor?.userId;
   if (!actorId) return Response.json({ error: 'Administrator access is required.' }, { status: 403 });
   let body: { id?: unknown; decision?: unknown };
   try { body = await request.json(); } catch { return Response.json({ error: 'Request body must be valid JSON.' }, { status: 400 }); }
