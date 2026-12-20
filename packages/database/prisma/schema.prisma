@@ -1523,6 +1523,8 @@ model SocialFeedPost {
   isDemo         Boolean              @default(false)
   locationLabel  String?
   landmark       String?
+  latitude       Float?
+  longitude      Float?
   visibility     SocialPostVisibility @default(public)
   status         SocialPostStatus     @default(draft)
   allowComments  Boolean             @default(true)

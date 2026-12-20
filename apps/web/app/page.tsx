@@ -25,6 +25,8 @@ type FeedPost = {
   mediaAlt?: string;
   locationLabel?: string;
   landmark?: string;
+  latitude?: number;
+  longitude?: number;
   createdAt: string;
   mediaUrls?: readonly string[];
   price?: number;
@@ -112,6 +114,8 @@ export default function HomePage() {
   const [error, setError] = useState('');
   const [actionMessage, setActionMessage] = useState('');
   const [location, setLocation] = useState('');
+  const [latitude, setLatitude] = useState<number>();
+  const [longitude, setLongitude] = useState<number>();
   const [minPrice, setMinPrice] = useState('');
   const [maxPrice, setMaxPrice] = useState('');
   const [nextCursor, setNextCursor] = useState<string | null>(null);
@@ -352,6 +356,8 @@ export default function HomePage() {
       if (type !== 'all') params.set('type', type);
       if (source !== 'all') params.set('source', source);
       if (location.trim()) params.set('location', location.trim());
+      if (latitude !== undefined) params.set('lat', String(latitude));
+      if (longitude !== undefined) params.set('lng', String(longitude));
       if (minPrice) params.set('minPrice', minPrice);
       if (maxPrice) params.set('maxPrice', maxPrice);
       const response = await fetch(`/api/feed?${params.toString()}`);
@@ -361,7 +367,7 @@ export default function HomePage() {
       setNextCursor(payload.nextCursor ?? null);
     } catch (cause) { setActionMessage(cause instanceof Error ? cause.message : 'More posts could not be loaded.'); }
     finally { loadingMoreRef.current = false; setLoadingMore(false); }
-  }, [category, loading, location, maxPrice, minPrice, nextCursor, query, source, type, view]);
+  }, [category, loading, latitude, location, longitude, maxPrice, minPrice, nextCursor, query, source, type, view]);
 
   useEffect(() => {
     const target = loadMoreRef.current;
@@ -425,7 +431,7 @@ export default function HomePage() {
     return () => {
       active = false;
     };
-  }, [category, view, query, type, source, location, minPrice, maxPrice, retryToken]);
+  }, [category, view, query, type, source, location, latitude, longitude, minPrice, maxPrice, retryToken]);
 
   useEffect(() => {
     if (loading || posts.length === 0) return;
@@ -458,8 +464,21 @@ export default function HomePage() {
           <div className="feed-controls-card">
             <nav className="feed-tabs" aria-label="Feed view">
               {(['for_you', 'following', 'nearby', 'trending'] as const).map((item) => (
-                <button type="button" key={item} aria-pressed={view === item} onClick={() => setView(item)}>
-                  {item === 'for_you' ? 'For you' : item === 'nearby' ? 'Nearby' : item.charAt(0).toUpperCase() + item.slice(1)}
+                <button type="button" key={item} aria-pressed={view === item} onClick={() => {
+                  if (item === 'nearby' && typeof navigator.geolocation === 'undefined') {
+                    setLocation('Nairobi');
+                    setView(item);
+                  } else if (item === 'nearby') {
+                    navigator.geolocation.getCurrentPosition(
+                      (position) => { setLatitude(position.coords.latitude); setLongitude(position.coords.longitude); setView(item); },
+                      () => { setLocation('Nairobi'); setView(item); },
+                      { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 },
+                    );
+                  } else {
+                    setView(item);
+                  }
+                }}>
+                  {item === 'for_you' ? 'For you' : item === 'nearby' ? 'Nearby' : item === 'following' ? 'Following' : 'Trending'}
                 </button>
               ))}
             </nav>

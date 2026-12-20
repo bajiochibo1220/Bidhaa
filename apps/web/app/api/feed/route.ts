@@ -25,6 +25,12 @@ function optionalDate(value: string | null): Date | undefined {
   return Number.isNaN(date.getTime()) ? undefined : date;
 }
 
+function optionalNumber(value: string | null): number | undefined {
+  if (value === null || value.trim() === '') return undefined;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : undefined;
+}
+
 export async function GET(request: Request): Promise<Response> {
   let database: DatabaseClient;
   try { database = getDatabaseClient(); }
@@ -39,6 +45,11 @@ export async function GET(request: Request): Promise<Response> {
   const view = normalizeFeedView(url.searchParams.get('view') ?? undefined);
   const query = url.searchParams.get('query')?.trim().slice(0, 120) || '';
   const location = url.searchParams.get('location')?.trim().slice(0, 120) || '';
+  const latitude = optionalNumber(url.searchParams.get('lat'));
+  const longitude = optionalNumber(url.searchParams.get('lng'));
+  if ((latitude !== undefined && (latitude < -90 || latitude > 90)) || (longitude !== undefined && (longitude < -180 || longitude > 180)) || ((latitude === undefined) !== (longitude === undefined))) {
+    return Response.json({ error: 'Location coordinates are invalid.', code: 'VALIDATION' }, { status: 400 });
+  }
   const minPriceInput = url.searchParams.get('minPrice');
   const maxPriceInput = url.searchParams.get('maxPrice');
   const minPrice = minPriceInput ? Number(minPriceInput) : undefined;
@@ -52,7 +63,7 @@ export async function GET(request: Request): Promise<Response> {
   catch { return Response.json({ error: 'Feed cursor is invalid. Refresh to continue.', code: 'VALIDATION' }, { status: 400 }); }
 
   if (view === 'following' && !actorId) return Response.json({ posts: [], nextCursor: null, requiresLogin: true });
-  if (view === 'nearby' && !location) return Response.json({ error: 'Choose a town or county to see nearby posts.', code: 'LOCATION_REQUIRED' }, { status: 400 });
+  if (view === 'nearby' && !location && (latitude === undefined || longitude === undefined)) return Response.json({ error: 'Choose a town or county or allow location to see nearby posts.', code: 'LOCATION_REQUIRED' }, { status: 400 });
   if (category !== 'all' && !DEFAULT_CATEGORIES.some((item) => item.slug === category)) return Response.json({ error: 'Choose a valid business category.', code: 'VALIDATION' }, { status: 400 });
   const validTypes = ['user-post', 'product', 'service', 'job', 'event', 'property', 'article', 'scholarship', 'course', 'produce', 'equipment', 'reel', 'live', 'story'];
   if (type !== 'all' && !validTypes.includes(type)) return Response.json({ error: 'Choose a valid content type.', code: 'VALIDATION' }, { status: 400 });
@@ -100,7 +111,7 @@ export async function GET(request: Request): Promise<Response> {
     let rows = await database.socialFeedPost.findMany({
       where: { ...where, isDemo: false },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      take: limit + 1,
+      take: view === 'trending' ? 200 : limit + 1,
       include: {
         _count: { select: { engagements: true, comments: true, saves: true, shares: true } },
         engagements: actorId ? { where: { userId: actorId }, select: { type: true } } : false,
@@ -111,12 +122,40 @@ export async function GET(request: Request): Promise<Response> {
       rows = await database.socialFeedPost.findMany({
         where: { ...where, isDemo: true },
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-        take: limit + 1,
+        take: view === 'trending' ? 200 : limit + 1,
         include: {
           _count: { select: { engagements: true, comments: true, saves: true, shares: true } },
           engagements: actorId ? { where: { userId: actorId }, select: { type: true } } : false,
           saves: actorId ? { where: { userId: actorId }, select: { id: true } } : false,
         },
+      });
+    }
+    if (view === 'nearby' && latitude !== undefined && longitude !== undefined) {
+      const toRadians = (value: number) => value * Math.PI / 180;
+      const distance = (row: (typeof rows)[number]) => {
+        if (row.latitude === null || row.longitude === null) return Number.MAX_SAFE_INTEGER;
+        const latitudeDelta = toRadians(row.latitude - latitude);
+        const longitudeDelta = toRadians(row.longitude - longitude);
+        const latitudeA = toRadians(latitude);
+        const latitudeB = toRadians(row.latitude);
+        const haversine = Math.sin(latitudeDelta / 2) ** 2
+          + Math.cos(latitudeA) * Math.cos(latitudeB) * Math.sin(longitudeDelta / 2) ** 2;
+        return 6371 * 2 * Math.atan2(Math.sqrt(haversine), Math.sqrt(1 - haversine));
+      };
+      rows = [...rows].sort((left, right) => distance(left) - distance(right));
+    }
+    if (view === 'trending' && rows.length > 0) {
+      const trendingIds = rows.map((row) => row.id);
+      const trendLikes = await database.socialFeedEngagement.groupBy({
+        by: ['postId'],
+        where: { postId: { in: trendingIds }, type: 'like' },
+        _count: { _all: true },
+      });
+      const trendLikeMap = new Map(trendLikes.map((row) => [row.postId, row._count._all]));
+      rows = [...rows].sort((left, right) => {
+        const leftScore = (trendLikeMap.get(left.id) ?? 0) + left._count.comments + left._count.saves + left._count.shares;
+        const rightScore = (trendLikeMap.get(right.id) ?? 0) + right._count.comments + right._count.saves + right._count.shares;
+        return rightScore - leftScore || right.createdAt.getTime() - left.createdAt.getTime();
       });
     }
     const hasMore = rows.length > limit;
@@ -143,6 +182,8 @@ export async function GET(request: Request): Promise<Response> {
       ...(record.businessId ? { businessId: record.businessId } : {}),
       ...(record.locationLabel ? { locationLabel: record.locationLabel } : {}),
       ...(record.landmark ? { landmark: record.landmark } : {}),
+      ...(record.latitude !== null ? { latitude: record.latitude } : {}),
+      ...(record.longitude !== null ? { longitude: record.longitude } : {}),
       visibility: record.visibility,
       status: record.status,
       createdAt: record.createdAt.toISOString(),
