@@ -17,6 +17,8 @@
     "validate:workspace": "node scripts/validate-workspace.mjs",
     "admin:create": "node --experimental-strip-types scripts/create-super-admin.mjs",
     "db:seed:category-config": "node --experimental-strip-types scripts/seed-category-config.mjs",
+    "db:seed:social-feed": "node --experimental-strip-types scripts/seed-social-feed.mjs seed",
+    "db:remove:social-feed-demo": "node --experimental-strip-types scripts/seed-social-feed.mjs remove",
     "db:health:retention": "node --experimental-strip-types scripts/cleanup-health-appointment-data.mjs"
   },
   "engines": {

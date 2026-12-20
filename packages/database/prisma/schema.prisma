@@ -1534,6 +1534,7 @@ model SocialFeedPost {
   comments       SocialFeedComment[]
   saves          SocialFeedSave[]
   shares         SocialFeedShare[]
+  views          SocialFeedPostView[]
 
   @@index([status, visibility, createdAt])
   @@index([category, status, visibility, createdAt])
@@ -1590,6 +1591,20 @@ model SocialFeedShare {
 
   @@index([postId, createdAt])
   @@index([userId])
+}
+
+model SocialFeedPostView {
+  id       String   @id
+  postId   String
+  userId   String
+  viewedAt DateTime @default(now())
+  durationMs Int?
+  post     SocialFeedPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, userId])
+  @@index([postId])
+  @@index([userId])
+  @@index([viewedAt])
 }
 
 model Post {

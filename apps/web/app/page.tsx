@@ -35,6 +35,7 @@ type FeedPost = {
   allowComments?: boolean;
   allowShares?: boolean;
   allowSaves?: boolean;
+  isDemo?: boolean;
 };
 
 type FeedCategory = {
@@ -52,12 +53,14 @@ type FeedComment = {
   readonly replies?: readonly FeedComment[];
 };
 
-function FeedMedia({ post, onDoubleLike }: { readonly post: FeedPost; readonly onDoubleLike: () => void }) {
+function FeedMedia({ post, onDoubleLike, onView }: { readonly post: FeedPost; readonly onDoubleLike: () => void; readonly onView: () => void }) {
   const [index, setIndex] = useState(0);
   const [muted, setMuted] = useState(true);
   const [playing, setPlaying] = useState(false);
   const frameRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const onViewRef = useRef(onView);
+  useEffect(() => { onViewRef.current = onView; }, [onView]);
   const media = (post.mediaUrls?.length ? post.mediaUrls : post.mediaUrl ? [post.mediaUrl] : []).filter((item) => {
     try { return new URL(item).protocol === 'https:'; } catch { return false; }
   });
@@ -65,7 +68,18 @@ function FeedMedia({ post, onDoubleLike }: { readonly post: FeedPost; readonly o
 
   useEffect(() => {
     const frame = frameRef.current;
-    if (!frame || post.format !== 'video' || !videoRef.current) return;
+    if (!frame) return;
+    let viewed = false;
+    const viewObserver = new IntersectionObserver((entries) => {
+      if (!viewed && entries.some((entry) => entry.isIntersecting && entry.intersectionRatio >= 0.6)) {
+        viewed = true;
+        onViewRef.current();
+      }
+    }, { threshold: [0, 0.6, 1] });
+    viewObserver.observe(frame);
+    if (post.format !== 'video' || !videoRef.current) {
+      return () => viewObserver.disconnect();
+    }
     const connection = navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } };
     const dataSaver = connection.connection?.saveData || connection.connection?.effectiveType === '2g' || connection.connection?.effectiveType === 'slow-2g';
     const video = videoRef.current;
@@ -76,7 +90,7 @@ function FeedMedia({ post, onDoubleLike }: { readonly post: FeedPost; readonly o
       else { video.pause(); setPlaying(false); }
     }, { threshold: [0, 0.6, 1] });
     observer.observe(frame);
-    return () => { observer.disconnect(); video.pause(); };
+    return () => { viewObserver.disconnect(); observer.disconnect(); video.pause(); };
   }, [post.format, current]);
 
   return <div className="feed-media-frame" ref={frameRef} onDoubleClick={onDoubleLike}>
@@ -496,9 +510,20 @@ export default function HomePage() {
                       {post.cardType === 'produce' && <><button type="button" onClick={() => void startChat(post)}>Let’s talk</button><button type="button" disabled>Call unavailable</button></>}
                       {post.cardType === 'equipment' && <><button type="button" onClick={() => void addToCart(post)}><FeedIcon name="cart"/><span>Add to cart</span></button><button type="button" onClick={() => void startChat(post)}>Let’s talk</button></>}
                     </div>
-                    <div className="feed-post-info">{post.title && <h2>{post.title}</h2>}{post.price !== undefined && post.currency === 'KES' && <strong className="feed-product-price">KSh {new Intl.NumberFormat('en-KE').format(post.price)}</strong>}{post.cardType === 'product' && post.category === 'health' && <span className="feed-health-note">Contact the facility before visiting.</span>}<p className={descriptionOpen === post.id ? 'feed-post-body is-expanded' : 'feed-post-body'}>{post.body}</p>{post.body.length > 110 && <button className="feed-more-copy" type="button" onClick={() => setDescriptionOpen((current) => current === post.id ? null : post.id)}>{descriptionOpen === post.id ? 'Less' : 'More'}</button>}<span className="feed-category-chip">{categories.find((item) => item.slug === post.category)?.name ?? post.category}</span></div>
+                    <div className="feed-post-info">{post.title && <h2>{post.title}</h2>}{post.price !== undefined && post.currency === 'KES' && <strong className="feed-product-price">KSh {new Intl.NumberFormat('en-KE').format(post.price)}</strong>}{post.cardType === 'product' && post.category === 'health' && <span className="feed-health-note">Contact the facility before visiting.</span>}<p className={descriptionOpen === post.id ? 'feed-post-body is-expanded' : 'feed-post-body'}>{post.body}</p>{post.body.length > 110 && <button className="feed-more-copy" type="button" onClick={() => setDescriptionOpen((current) => current === post.id ? null : post.id)}>{descriptionOpen === post.id ? 'Less' : 'More'}</button>}<div className="feed-post-tags"><span className="feed-category-chip">{categories.find((item) => item.slug === post.category)?.name ?? post.category}</span>{post.isDemo && <span className="feed-demo-chip">Demo</span>}</div></div>
                   </div>
-                  <FeedMedia post={post} onDoubleLike={() => void likePost(post)}/>
+                  <FeedMedia
+                    post={post}
+                    onDoubleLike={() => void likePost(post)}
+                    onView={() => {
+                      const startedAt = Date.now();
+                      void fetch(`/api/feed/posts/${encodeURIComponent(post.id)}/view`, {
+                        method: 'POST',
+                        headers: { 'content-type': 'application/json' },
+                        body: JSON.stringify({ durationMs: Date.now() - startedAt }),
+                      }).catch(() => undefined);
+                    }}
+                  />
                   <div className="feed-card-actions" aria-label="Post actions">
                 {cardActions(post).filter((action) => (
                   ['like', 'comment', 'save', 'share', 'favourite'].includes(action)

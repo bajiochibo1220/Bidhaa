@@ -89,7 +89,6 @@ export async function GET(request: Request): Promise<Response> {
     const where = {
       status: 'published' as const,
       visibility: 'public' as const,
-      isDemo: false,
       ...(category !== 'all' ? { category } : {}),
       ...(type !== 'all' ? { cardType: (typeMap[type] ?? type) as never } : {}),
       ...(source === 'businesses' ? { authorKind: 'business' as const } : {}),
@@ -98,8 +97,8 @@ export async function GET(request: Request): Promise<Response> {
       ...(view === 'following' ? { authorId: { in: followedIds ?? [] } } : {}),
       ...(and.length ? { AND: and } : {}),
     };
-    const rows = await database.socialFeedPost.findMany({
-      where,
+    let rows = await database.socialFeedPost.findMany({
+      where: { ...where, isDemo: false },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: limit + 1,
       include: {
@@ -108,6 +107,18 @@ export async function GET(request: Request): Promise<Response> {
         saves: actorId ? { where: { userId: actorId }, select: { id: true } } : false,
       },
     });
+    if (rows.length === 0) {
+      rows = await database.socialFeedPost.findMany({
+        where: { ...where, isDemo: true },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        take: limit + 1,
+        include: {
+          _count: { select: { engagements: true, comments: true, saves: true, shares: true } },
+          engagements: actorId ? { where: { userId: actorId }, select: { type: true } } : false,
+          saves: actorId ? { where: { userId: actorId }, select: { id: true } } : false,
+        },
+      });
+    }
     const hasMore = rows.length > limit;
     const page = hasMore ? rows.slice(0, limit) : rows;
     const pageIds = page.map(({ id }) => id);
@@ -136,11 +147,16 @@ export async function GET(request: Request): Promise<Response> {
       status: record.status,
       createdAt: record.createdAt.toISOString(),
       updatedAt: record.updatedAt.toISOString(),
+      isDemo: record.isDemo,
       allowComments: record.allowComments,
       allowShares: record.allowShares,
       allowSaves: record.allowSaves,
       counts: { likes: likeCountByPost.get(record.id) ?? 0, comments: record._count.comments, saves: record._count.saves, shares: record._count.shares },
-      viewer: { liked: record.engagements.some(({ type }) => type === 'like'), favourited: record.engagements.some(({ type }) => type === 'favourite'), saved: record.saves.length > 0 },
+      viewer: {
+        liked: actorId ? record.engagements.some(({ type }) => type === 'like') : false,
+        favourited: actorId ? record.engagements.some(({ type }) => type === 'favourite') : false,
+        saved: actorId ? record.saves.length > 0 : false,
+      },
     })), category);
     const last = page.at(-1);
     const nextCursor = hasMore && last ? encodeFeedCursor(last.createdAt.toISOString(), last.id) : null;
