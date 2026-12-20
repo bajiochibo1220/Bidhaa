@@ -119,12 +119,14 @@ export default function HomePage() {
   const [searchError, setSearchError] = useState('');
   const [productQuantities, setProductQuantities] = useState<Record<string, number>>({});
   const loadMoreRef = useRef<HTMLDivElement>(null);
+  const feedStreamRef = useRef<HTMLDivElement>(null);
   const loadingMoreRef = useRef(false);
 
   const saveAndNavigate = (href: string) => {
     window.sessionStorage.setItem('bidhaalink-feed-return', JSON.stringify({
       href: '/',
       scrollY: window.scrollY,
+      feedScrollTop: feedStreamRef.current?.scrollTop ?? 0,
     }));
     window.location.href = href;
   };
@@ -408,6 +410,23 @@ export default function HomePage() {
     };
   }, [category, view, query, type, source, location, minPrice, maxPrice, retryToken]);
 
+  useEffect(() => {
+    if (loading || posts.length === 0) return;
+    const rawContext = window.sessionStorage.getItem('bidhaalink-feed-return');
+    if (!rawContext) return;
+    try {
+      const context = JSON.parse(rawContext) as { feedScrollTop?: unknown };
+      if (typeof context.feedScrollTop !== 'number' || context.feedScrollTop < 0) return;
+      const frame = window.requestAnimationFrame(() => {
+        if (feedStreamRef.current) feedStreamRef.current.scrollTop = context.feedScrollTop as number;
+        window.sessionStorage.removeItem('bidhaalink-feed-return');
+      });
+      return () => window.cancelAnimationFrame(frame);
+    } catch {
+      window.sessionStorage.removeItem('bidhaalink-feed-return');
+    }
+  }, [loading, posts.length]);
+
   return (
     <section className="feed-page" aria-labelledby="feed-title">
       <header className="feed-heading">
@@ -458,7 +477,7 @@ export default function HomePage() {
             </div>
           )}
           {!searchResults && !loading && !error && posts.length > 0 && (
-            <div className="feed-stream" aria-label="Public social feed">
+            <div ref={feedStreamRef} className="feed-stream" aria-label="Public social feed">
               {posts.map((post) => (
                 <article className="feed-card" key={post.id}>
                   <div className="feed-post-seller">
