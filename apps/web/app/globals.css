@@ -2127,3 +2127,25 @@ body:has(.feed-page) .chat-launcher { display: grid; }
     max-width: 100vw;
   }
 }
+
+.feed-card[data-card-type="property"] {
+  border-top: 3px solid #4f7a65;
+}
+.feed-card[data-card-type="article"] {
+  border-top: 3px solid #697f72;
+}
+.feed-card[data-card-type="scholarship"],
+.feed-card[data-card-type="course"] {
+  border-top: 3px solid #78a188;
+}
+.feed-card[data-card-type="produce"] {
+  border-top: 3px solid #86b28f;
+}
+.feed-card[data-card-type="equipment"] {
+  border-top: 3px solid #a4ad8f;
+}
+.feed-card[data-card-type="reel"],
+.feed-card[data-card-type="live"],
+.feed-card[data-card-type="story"] {
+  border-top: 3px solid #15803d;
+}
