@@ -51,5 +51,4 @@ This list is transcribed from the owner's fixing-prompts PDF, supplemented only 
 - Feed API currently returns published public DB records and an empty list when there are no posts; trusted post author authentication is unconfigured.
 - Social feed design is not the full-screen reference layout, and the PDF's snapping, cursor pagination, action counts, media gating and performance targets are not evidenced.
 - Shared-kernel source modules do not establish provider wiring or durable production behavior.
-- The live reference URL is confirmed accessible in Playwright at 390x844 and 1366x768. Capture paths are `docs/proof/step-1/reference-marketplace-mobile-390x844.png` and `docs/proof/step-1/reference-marketplace-desktop-1366x768.png`.
-- Live public markup confirmed real listing content, guest Login/Register controls, icon-only phone navigation, one feed search, dark media-first posts and commerce actions. One live video request aborted and should not be treated as a successful media implementation check.
+- The reference URL could not be loaded by the available browser tool, and no Playwright/browser screenshot evidence exists in this workspace.
