@@ -515,7 +515,7 @@ export default function HomePage() {
           {!searchResults && !loading && !error && posts.length > 0 && (
             <div ref={feedStreamRef} className="feed-stream" aria-label="Public social feed">
               {posts.map((post) => (
-                <article className="feed-card" key={post.id}>
+                <article className="feed-card" data-card-type={post.cardType ?? 'user-post'} key={post.id}>
                   <div className="feed-post-seller">
                     <header className="feed-card-author"><span className="feed-avatar" aria-hidden="true">{post.authorName.trim().slice(0, 1).toUpperCase() || 'B'}</span><div className="feed-author-meta"><button className="feed-author-link" type="button" onClick={() => saveAndNavigate(post.businessId ? post.category === 'health' ? `/health/facility/${encodeURIComponent(post.businessId)}` : `/businesses/${encodeURIComponent(post.category)}/${encodeURIComponent(post.businessId)}` : `/profile/${encodeURIComponent(post.authorId)}`)}><strong>{post.authorName}</strong></button>{post.authorVerified && <span className="feed-verified" aria-label="Verified business">Verified</span>}<span className="feed-post-time">{formatPostTime(post.createdAt)}{(post.locationLabel || post.landmark) ? ` · ${post.landmark ?? post.locationLabel}` : ''}</span></div><button className="feed-follow-button" type="button" onClick={() => void followAuthor(post)}>Follow</button></header>
                     <div className="feed-commerce-actions">
