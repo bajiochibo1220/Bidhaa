@@ -16,6 +16,10 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     const database = createDatabaseClient();
     const feedPost = await database.socialFeedPost.findFirst({ where: { id, status: 'published', visibility: 'public' }, select: { id: true } });
     if (feedPost) {
+      const controls = await database.socialFeedPost.findUnique({ where: { id }, select: { allowShares: true } });
+      if (controls && !controls.allowShares) {
+        return Response.json({ error: 'Sharing is turned off for this post.', code: 'SHARING_DISABLED' }, { status: 403 });
+      }
       await database.socialFeedShare.create({ data: { id: crypto.randomUUID(), postId: id, userId, channel } });
       return Response.json({ shared: true, channel, event: 'feed.post.shared' }, { status: 201 });
     }

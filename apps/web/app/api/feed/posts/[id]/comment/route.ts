@@ -37,6 +37,10 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     const database = createDatabaseClient();
     const feedPost = await database.socialFeedPost.findFirst({ where: { id, status: 'published', visibility: 'public' }, select: { id: true } });
     if (feedPost) {
+      const controls = await database.socialFeedPost.findUnique({ where: { id }, select: { allowComments: true } });
+      if (controls && !controls.allowComments) {
+        return Response.json({ error: 'Comments are turned off for this post.', code: 'COMMENTS_DISABLED' }, { status: 403 });
+      }
       if (typeof body.parentCommentId === 'string') {
         const parent = await database.socialFeedComment.findFirst({ where: { id: body.parentCommentId, postId: id, parentCommentId: null }, select: { id: true } });
         if (!parent) return Response.json({ error: 'The comment to reply to is no longer available.', code: 'NOT_FOUND' }, { status: 404 });

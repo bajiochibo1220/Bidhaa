@@ -48,6 +48,9 @@ export async function POST(request: Request): Promise<Response> {
   const category = typeof body.category === 'string' ? body.category : '';
   const format = typeof body.format === 'string' ? body.format : 'text';
   const privacy = typeof body.privacy === 'string' ? body.privacy : 'public';
+  const allowComments = typeof body.allowComments === 'boolean' ? body.allowComments : true;
+  const allowShares = typeof body.allowShares === 'boolean' ? body.allowShares : true;
+  const allowSaves = typeof body.allowSaves === 'boolean' ? body.allowSaves : true;
   const publish = typeof body.publish === 'string' ? body.publish : 'publish';
   const cardTypeInput = typeof body.cardType === 'string' ? body.cardType.replaceAll('-', '_') : 'user_post';
   const cardTypes = ['user_post', 'product', 'service', 'job', 'event', 'article', 'reel', 'live', 'story', 'scholarship', 'course', 'property', 'produce', 'equipment'];
@@ -99,6 +102,9 @@ export async function POST(request: Request): Promise<Response> {
       ...(price !== undefined ? { price, currency: 'KES' } : {}), ...(eventAt ? { eventAt } : {}),
       ...(scheduledAt ? { scheduledAt } : {}),
       visibility: privacy === 'public' ? 'public' : privacy === 'private' ? 'private' : 'authorized', status,
+      allowComments,
+      allowShares,
+      allowSaves,
       ...(body.locationLabel && typeof body.locationLabel === 'string' ? { locationLabel: body.locationLabel.trim().slice(0, 120) } : {}),
     } });
     return Response.json({ post, event: status === 'draft' ? 'feed.post.drafted' : status === 'scheduled' ? 'feed.post.scheduled' : 'feed.post.created' }, { status: 201 });

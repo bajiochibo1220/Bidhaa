@@ -136,6 +136,9 @@ export async function GET(request: Request): Promise<Response> {
       status: record.status,
       createdAt: record.createdAt.toISOString(),
       updatedAt: record.updatedAt.toISOString(),
+      allowComments: record.allowComments,
+      allowShares: record.allowShares,
+      allowSaves: record.allowSaves,
       counts: { likes: likeCountByPost.get(record.id) ?? 0, comments: record._count.comments, saves: record._count.saves, shares: record._count.shares },
       viewer: { liked: record.engagements.some(({ type }) => type === 'like'), favourited: record.engagements.some(({ type }) => type === 'favourite'), saved: record.saves.length > 0 },
     })), category);

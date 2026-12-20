@@ -9,6 +9,10 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     const database = createDatabaseClient();
     const feedPost = await database.socialFeedPost.findFirst({ where: { id, status: 'published', visibility: 'public' }, select: { id: true } });
     if (feedPost) {
+      const controls = await database.socialFeedPost.findUnique({ where: { id }, select: { allowSaves: true } });
+      if (controls && !controls.allowSaves) {
+        return Response.json({ error: 'Saving is turned off for this post.', code: 'SAVES_DISABLED' }, { status: 403 });
+      }
       await database.socialFeedSave.upsert({ where: { postId_userId: { postId: id, userId } }, create: { id: crypto.randomUUID(), postId: id, userId }, update: {} });
       return Response.json({ saved: true, event: 'feed.post.saved' }, { status: 201 });
     }

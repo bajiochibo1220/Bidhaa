@@ -46,6 +46,10 @@ export default function CreatePostPage() {
   const [price, setPrice] = useState('');
   const [eventAt, setEventAt] = useState('');
   const [locationLabel, setLocationLabel] = useState('');
+  const [privacy, setPrivacy] = useState('public');
+  const [allowComments, setAllowComments] = useState(true);
+  const [allowShares, setAllowShares] = useState(true);
+  const [allowSaves, setAllowSaves] = useState(true);
   const [mediaUrls, setMediaUrls] = useState<readonly string[]>([]);
   const [publishMode, setPublishMode] = useState('publish');
   const [scheduledFor, setScheduledFor] = useState('');
@@ -116,7 +120,7 @@ export default function CreatePostPage() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setStatus('');
     try {
-      const response = await fetch('/api/feed/posts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ body, title, category, cardType, format, mediaUrls, ...(price ? { price } : {}), ...(eventAt ? { eventAt } : {}), ...(locationLabel.trim() ? { locationLabel: locationLabel.trim() } : {}), publish: publishMode, ...(publishMode === 'schedule' ? { scheduledAt: new Date(scheduledFor).toISOString() } : {}) }) });
+      const response = await fetch('/api/feed/posts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ body, title, category, cardType, format, mediaUrls, privacy, allowComments, allowShares, allowSaves, ...(price ? { price } : {}), ...(eventAt ? { eventAt } : {}), ...(locationLabel.trim() ? { locationLabel: locationLabel.trim() } : {}), publish: publishMode, ...(publishMode === 'schedule' ? { scheduledAt: new Date(scheduledFor).toISOString() } : {}) }) });
       const payload = await response.json() as { error?: string; event?: string };
       if (response.status === 401) { window.location.assign('/login?next=%2Fcreate'); return; }
       if (!response.ok) throw new Error(payload.error ?? 'Post could not be published.');
@@ -137,6 +141,8 @@ export default function CreatePostPage() {
       {(cardType === 'product' || cardType === 'service') && <label>Price in KSh <span className="auth-optional">{cardType === 'service' ? 'optional' : 'required'}</span><input type="number" min="0" max="10000000000" inputMode="decimal" value={price} onChange={(event) => setPrice(event.target.value)} required={cardType === 'product'} /></label>}
       {cardType === 'event' && <label>Event date and time<input type="datetime-local" required value={eventAt} onChange={(event) => setEventAt(event.target.value)} /></label>}
       <label>Location <span className="auth-optional">optional</span><input value={locationLabel} onChange={(event) => setLocationLabel(event.target.value)} maxLength={120} placeholder="Town or county" /></label>
+      <label>Privacy<Picker label="Privacy" value={privacy} options={[{ value: 'public', label: 'Public' }, { value: 'followers', label: 'Followers' }, { value: 'friends', label: 'Friends' }, { value: 'private', label: 'Only me' }]} onChange={(value) => setPrivacy(value ?? 'public')}/></label>
+      <fieldset className="composer-interactions"><legend>Interactions</legend><label><input type="checkbox" checked={allowComments} onChange={(event) => setAllowComments(event.target.checked)} />Allow comments</label><label><input type="checkbox" checked={allowShares} onChange={(event) => setAllowShares(event.target.checked)} />Allow shares</label><label><input type="checkbox" checked={allowSaves} onChange={(event) => setAllowSaves(event.target.checked)} />Allow saves</label></fieldset>
       {format !== 'text' && <div className="composer-upload"><label htmlFor="post-media">Add {format === 'video' ? 'a video' : 'photos'}<input id="post-media" ref={fileRef} type="file" accept={accept} multiple={format !== 'video'} onChange={(event) => void uploadFiles(event)} disabled={uploading || busy}/></label><small>{format === 'video' ? 'One MP4 or WebM video · up to 50 MB · 90 seconds maximum.' : 'Up to 10 JPEG, PNG or WebP images · up to 10 MB each after compression.'}</small>{uploadProgress && <p role="status">{uploadProgress}</p>}{mediaUrls.length > 0 && <ul aria-label="Attached media">{mediaUrls.map((url, index) => <li key={url}><span>Media {index + 1} attached</span><button type="button" onClick={() => setMediaUrls((current) => current.filter((item) => item !== url))} aria-label={`Remove media ${index + 1}`}>Remove</button></li>)}</ul>}</div>}
       <label>Publish timing<Picker label="Publish timing" value={publishMode} options={[{ value: 'publish', label: 'Publish now' }, { value: 'schedule', label: 'Schedule for later' }]} onChange={(value) => setPublishMode(value ?? 'publish')}/></label>
       {publishMode === 'schedule' && <label>Publish date and time<input type="datetime-local" required value={scheduledFor} onChange={(event) => setScheduledFor(event.target.value)} /></label>}

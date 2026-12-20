@@ -32,6 +32,9 @@ type FeedPost = {
   eventAt?: string;
   counts?: { likes: number; comments: number; saves: number; shares: number };
   viewer?: { liked: boolean; favourited: boolean; saved: boolean };
+  allowComments?: boolean;
+  allowShares?: boolean;
+  allowSaves?: boolean;
 };
 
 type FeedCategory = {
@@ -497,7 +500,12 @@ export default function HomePage() {
                   </div>
                   <FeedMedia post={post} onDoubleLike={() => void likePost(post)}/>
                   <div className="feed-card-actions" aria-label="Post actions">
-                {cardActions(post).filter((action) => ['like', 'comment', 'save', 'share', 'favourite'].includes(action)).map((action) => (
+                {cardActions(post).filter((action) => (
+                  ['like', 'comment', 'save', 'share', 'favourite'].includes(action)
+                  && (action !== 'comment' || post.allowComments !== false)
+                  && (action !== 'share' || post.allowShares !== false)
+                  && (action !== 'save' || post.allowSaves !== false)
+                )).map((action) => (
                   <button
                     type="button"
                     key={action}
