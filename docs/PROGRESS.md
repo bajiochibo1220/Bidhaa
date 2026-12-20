@@ -67,6 +67,15 @@
 - `docs/proof/step-7/` contains earlier screenshots; they are not proof of the current shared kernel, Social, or Health milestone.
 - Save new accepted screenshots in `docs/proof/step-3/`, `step-4/`, and `step-6/` after browser access becomes available.
 
+## Repository architecture verification
+
+- Prompts 001–047 have repository evidence and boundary checks.
+- Root test, lint, typecheck, mobile-boundary, package-boundary and configuration validators pass.
+- Web typecheck and production build pass; the development server returned HTTP 200 for `/` and `/api/feed`.
+- Security tests pass 10/10, database tests pass 4/4, and Social domain tests pass 30/30.
+- Full verification evidence is recorded in `docs/bidhaalink/001-repository-architecture-verification.md`.
+- The Shared Kernel suite remains 317/326; its nine failures are tracked for the Shared Kernel module sequence, not reported as repository-architecture passes.
+
 ## Working decisions
 
 - Follow `The fixing prompts.pdf` and the root `AGENTS.md` order: finish shared kernel, Social, and Health before Education or other categories.
