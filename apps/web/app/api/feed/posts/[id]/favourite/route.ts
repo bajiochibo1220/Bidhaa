@@ -17,3 +17,18 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     return Response.json({ favourited: true }, { status: 201 });
   } catch { return Response.json({ error: 'Post could not be favourited.', code: 'FEED_UNAVAILABLE' }, { status: 503 }); }
 }
+
+export async function DELETE(request: Request, context: { params: Promise<{ id: string }> }): Promise<Response> {
+  const actor = await resolveFeedActor(request);
+  if (!actor) return Response.json({ error: 'Sign in to update your favourites.', code: 'UNAUTHORIZED' }, { status: 401 });
+  const { id } = await context.params;
+  try {
+    const database = createDatabaseClient();
+    await database.socialFeedEngagement.deleteMany({
+      where: { postId: id, userId: actor.userId, type: 'favourite' },
+    });
+    return Response.json({ favourited: false });
+  } catch {
+    return Response.json({ error: 'Post could not be removed from your favourites.', code: 'FEED_UNAVAILABLE' }, { status: 503 });
+  }
+}

@@ -105,15 +105,26 @@ export function isSafeSocialFeedRoute(href: string): boolean {
     !href.includes('\\') && !href.includes('\n');
 }
 
-export function createSocialFeedCardLinks(postId: string, authorId: string): {
+export function createSocialFeedCardLinks(
+  postId: string,
+  authorId: string,
+  business?: { readonly id: string; readonly category: string },
+): {
   readonly profileHref: string;
   readonly detailHref: string;
 } {
   if (!postId.trim() || !authorId.trim()) {
     throw new TypeError('Post and author identifiers are required');
   }
+  if (business && (!business.id.trim() || !business.category.trim())) {
+    throw new TypeError('Business identifier and category are required');
+  }
   return Object.freeze({
-    profileHref: `/profile/${encodeURIComponent(authorId)}`,
+    profileHref: business
+      ? business.category === 'health'
+        ? `/health/facility/${encodeURIComponent(business.id)}`
+        : `/businesses/${encodeURIComponent(business.category)}/${encodeURIComponent(business.id)}`
+      : `/profile/${encodeURIComponent(authorId)}`,
     detailHref: `/feed/${encodeURIComponent(postId)}`,
   });
 }
@@ -129,6 +140,16 @@ export function buildSocialFeedReturnContext(href: string, scrollY: number): {
     throw new TypeError('Valid scroll position is required');
   }
   return Object.freeze({ href, scrollY });
+}
+
+export function getNearestSocialFeedSnapPoint(scrollTop: number, snapPoints: readonly number[]): number {
+  if (!Number.isFinite(scrollTop) || scrollTop < 0
+    || snapPoints.some((point) => !Number.isFinite(point) || point < 0)) {
+    throw new TypeError('Feed scroll positions must be finite non-negative numbers');
+  }
+  return snapPoints.reduce((nearest, point) => (
+    Math.abs(point - scrollTop) < Math.abs(nearest - scrollTop) ? point : nearest
+  ), snapPoints[0] ?? scrollTop);
 }
 
 const SOCIAL_CARD_TYPES = new Set<SocialCardType>([

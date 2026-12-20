@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import FeedIcon from './FeedIcon';
 import Picker, { type PickerOption } from './Picker';
 import {
+  createSocialFeedCardLinks,
+  getNearestSocialFeedSnapPoint,
   getSocialCardActions,
   isSupportedSocialCardType,
   type SocialCardType,
@@ -39,6 +41,13 @@ type FeedPost = {
   allowSaves?: boolean;
   isDemo?: boolean;
 };
+
+function getFeedAuthorHref(post: FeedPost): string {
+  const business = post.businessId
+    ? { id: post.businessId, category: post.category }
+    : undefined;
+  return createSocialFeedCardLinks(post.id, post.authorId, business).profileHref;
+}
 
 type FeedCategory = {
   id: string;
@@ -143,12 +152,25 @@ export default function HomePage() {
   const feedStreamRef = useRef<HTMLDivElement>(null);
   const loadingMoreRef = useRef(false);
 
-  const saveAndNavigate = (href: string) => {
+  const saveFeedReturnContext = () => {
+    const stream = feedStreamRef.current;
+    const streamTop = stream?.scrollTop ?? 0;
+    const streamRect = stream?.getBoundingClientRect();
+    const snapPoints = stream && streamRect
+      ? [...stream.querySelectorAll<HTMLElement>('.feed-card')].map(
+          (card) => stream.scrollTop + card.getBoundingClientRect().top - streamRect.top,
+        )
+      : [];
+    const feedScrollTop = getNearestSocialFeedSnapPoint(streamTop, snapPoints);
     window.sessionStorage.setItem('bidhaalink-feed-return', JSON.stringify({
       href: '/',
       scrollY: window.scrollY,
-      feedScrollTop: feedStreamRef.current?.scrollTop ?? 0,
+      feedScrollTop,
     }));
+  };
+
+  const saveAndNavigate = (href: string) => {
+    saveFeedReturnContext();
     window.location.href = href;
   };
 
@@ -185,12 +207,18 @@ export default function HomePage() {
 
   const favouritePost = async (post: FeedPost) => {
     const wasFavourited = Boolean(post.viewer?.favourited);
+    const restoreFavourite = () => updatePost(post.id, (item) => ({ ...item, viewer: { liked: Boolean(item.viewer?.liked), favourited: wasFavourited, saved: Boolean(item.viewer?.saved) } }));
     updatePost(post.id, (item) => ({ ...item, viewer: { liked: Boolean(item.viewer?.liked), favourited: !wasFavourited, saved: Boolean(item.viewer?.saved) } }));
-    const response = await fetch(`/api/feed/posts/${encodeURIComponent(post.id)}/favourite`, { method: 'POST' });
-    if (response.status === 401) { updatePost(post.id, (item) => ({ ...item, viewer: { liked: Boolean(item.viewer?.liked), favourited: wasFavourited, saved: Boolean(item.viewer?.saved) } })); window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`); return; }
-    const result = await response.json().catch(() => ({})) as { favourited?: boolean; error?: string };
-    if (!response.ok || typeof result.favourited !== 'boolean') { updatePost(post.id, (item) => ({ ...item, viewer: { liked: Boolean(item.viewer?.liked), favourited: wasFavourited, saved: Boolean(item.viewer?.saved) } })); setActionMessage(result.error ?? 'This post could not be added to your favourites.'); }
-    else if (result.favourited !== !wasFavourited) updatePost(post.id, (item) => ({ ...item, viewer: { liked: Boolean(item.viewer?.liked), favourited: result.favourited!, saved: Boolean(item.viewer?.saved) } }));
+    try {
+      const response = await fetch(`/api/feed/posts/${encodeURIComponent(post.id)}/favourite`, { method: 'POST' });
+      if (response.status === 401) { restoreFavourite(); window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`); return; }
+      const result = await response.json().catch(() => ({})) as { favourited?: boolean; error?: string };
+      if (!response.ok || typeof result.favourited !== 'boolean') { restoreFavourite(); setActionMessage(result.error ?? 'This post could not be added to your favourites.'); }
+      else if (result.favourited !== !wasFavourited) updatePost(post.id, (item) => ({ ...item, viewer: { liked: Boolean(item.viewer?.liked), favourited: result.favourited === true, saved: Boolean(item.viewer?.saved) } }));
+    } catch {
+      restoreFavourite();
+      setActionMessage('Your favourites could not be updated. Please try again.');
+    }
   };
 
   const savePost = async (post: FeedPost) => {
@@ -283,9 +311,10 @@ export default function HomePage() {
 
   const startChat = async (post: FeedPost) => {
     const response = await fetch('/api/feed/dm/start', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ postId: post.id }) });
-    if (response.status === 401) { window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`); return; }
+    if (response.status === 401) { saveFeedReturnContext(); window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`); return; }
     const result = await response.json() as { conversation?: { threadId: string }; error?: string };
     if (!response.ok || !result.conversation) { setActionMessage(result.error ?? 'This business could not be reached right now.'); return; }
+    saveFeedReturnContext();
     window.location.assign(`/inbox?threadId=${encodeURIComponent(result.conversation.threadId)}`);
   };
 
@@ -438,10 +467,16 @@ export default function HomePage() {
     const rawContext = window.sessionStorage.getItem('bidhaalink-feed-return');
     if (!rawContext) return;
     try {
-      const context = JSON.parse(rawContext) as { feedScrollTop?: unknown };
-      if (typeof context.feedScrollTop !== 'number' || context.feedScrollTop < 0) return;
+      const context = JSON.parse(rawContext) as { scrollY?: unknown; feedScrollTop?: unknown };
+      const { scrollY, feedScrollTop } = context;
+      if (typeof scrollY !== 'number' || !Number.isFinite(scrollY) || scrollY < 0
+        || typeof feedScrollTop !== 'number' || !Number.isFinite(feedScrollTop) || feedScrollTop < 0) {
+        window.sessionStorage.removeItem('bidhaalink-feed-return');
+        return;
+      }
       const frame = window.requestAnimationFrame(() => {
-        if (feedStreamRef.current) feedStreamRef.current.scrollTop = context.feedScrollTop as number;
+        window.scrollTo(0, scrollY);
+        if (feedStreamRef.current) feedStreamRef.current.scrollTop = feedScrollTop;
         window.sessionStorage.removeItem('bidhaalink-feed-return');
       });
       return () => window.cancelAnimationFrame(frame);
@@ -528,7 +563,7 @@ export default function HomePage() {
               {posts.map((post) => (
                 <article className="feed-card" data-card-type={post.cardType ?? 'user-post'} key={post.id}>
                   <div className="feed-post-seller">
-                    <header className="feed-card-author"><span className="feed-avatar" aria-hidden="true">{post.authorName.trim().slice(0, 1).toUpperCase() || 'B'}</span><div className="feed-author-meta"><button className="feed-author-link" type="button" onClick={() => saveAndNavigate(post.businessId ? post.category === 'health' ? `/health/facility/${encodeURIComponent(post.businessId)}` : `/businesses/${encodeURIComponent(post.category)}/${encodeURIComponent(post.businessId)}` : `/profile/${encodeURIComponent(post.authorId)}`)}><strong>{post.authorName}</strong></button>{post.authorVerified && <span className="feed-verified" aria-label="Verified business">Verified</span>}<span className="feed-post-time">{formatPostTime(post.createdAt)}{(post.locationLabel || post.landmark) ? ` · ${post.landmark ?? post.locationLabel}` : ''}</span></div><button className="feed-follow-button" type="button" onClick={() => void followAuthor(post)}>Follow</button></header>
+                    <header className="feed-card-author"><button type="button" className="feed-avatar-link" aria-label={`View ${post.authorName} profile`} onClick={() => saveAndNavigate(getFeedAuthorHref(post))}><span className="feed-avatar" aria-hidden="true">{post.authorName.trim().slice(0, 1).toUpperCase() || 'B'}</span></button><div className="feed-author-meta"><button className="feed-author-link" type="button" onClick={() => saveAndNavigate(getFeedAuthorHref(post))}><strong>{post.authorName}</strong></button>{post.authorVerified && <span className="feed-verified" aria-label="Verified business">Verified</span>}<span className="feed-post-time">{formatPostTime(post.createdAt)}{(post.locationLabel || post.landmark) ? ` · ${post.landmark ?? post.locationLabel}` : ''}</span></div><button className="feed-follow-button" type="button" onClick={() => void followAuthor(post)}>Follow</button></header>
                     <div className="feed-commerce-actions">
                       {post.cardType === 'product' && <><button type="button" onClick={() => void startChat(post)}><FeedIcon name="comment"/><span>Let’s talk</span></button><div className="feed-quantity"><button type="button" aria-label="Decrease quantity" onClick={() => setProductQuantities((current) => ({ ...current, [post.id]: Math.max(1, (current[post.id] ?? 1) - 1) }))}>−</button><span aria-live="polite">{productQuantities[post.id] ?? 1}</span><button type="button" aria-label="Increase quantity" onClick={() => setProductQuantities((current) => ({ ...current, [post.id]: Math.min(99, (current[post.id] ?? 1) + 1) }))}>+</button></div><button type="button" onClick={() => void addToCart(post)}><FeedIcon name="cart"/><span>Add to cart</span></button><button type="button" onClick={() => void showSimilarProducts(post)}>Similar</button></>}
                       {post.cardType === 'service' && <><button type="button" onClick={() => void startChat(post)}><FeedIcon name="comment"/><span>Let’s talk</span></button>{post.category === 'health' && <a href={`/health/book/${encodeURIComponent(post.businessId ?? post.authorId)}`}>Book appointment</a>}</>}
@@ -540,7 +575,7 @@ export default function HomePage() {
                       {post.cardType === 'produce' && <><button type="button" onClick={() => void startChat(post)}>Let’s talk</button><button type="button" disabled>Call unavailable</button></>}
                       {post.cardType === 'equipment' && <><button type="button" onClick={() => void addToCart(post)}><FeedIcon name="cart"/><span>Add to cart</span></button><button type="button" onClick={() => void startChat(post)}>Let’s talk</button></>}
                     </div>
-                    <div className="feed-post-info">{post.title && <h2>{post.title}</h2>}{post.price !== undefined && post.currency === 'KES' && <strong className="feed-product-price">KSh {new Intl.NumberFormat('en-KE').format(post.price)}</strong>}{post.cardType === 'product' && post.category === 'health' && <span className="feed-health-note">Contact the facility before visiting.</span>}<p className={descriptionOpen === post.id ? 'feed-post-body is-expanded' : 'feed-post-body'}>{post.body}</p>{post.body.length > 110 && <button className="feed-more-copy" type="button" onClick={() => setDescriptionOpen((current) => current === post.id ? null : post.id)}>{descriptionOpen === post.id ? 'Less' : 'More'}</button>}<div className="feed-post-tags"><span className="feed-category-chip">{categories.find((item) => item.slug === post.category)?.name ?? post.category}</span>{post.isDemo && <span className="feed-demo-chip">Demo</span>}</div></div>
+                    <div className="feed-post-info">{post.title && <h2>{post.cardType === 'product' ? <a className="feed-product-title-link" href={createSocialFeedCardLinks(post.id, post.authorId).detailHref} onClick={(event) => { event.preventDefault(); saveAndNavigate(createSocialFeedCardLinks(post.id, post.authorId).detailHref); }}>{post.title}</a> : post.title}</h2>}{post.price !== undefined && post.currency === 'KES' && <strong className="feed-product-price">KSh {new Intl.NumberFormat('en-KE').format(post.price)}</strong>}{post.cardType === 'product' && post.category === 'health' && <span className="feed-health-note">Contact the facility before visiting.</span>}<p className={descriptionOpen === post.id ? 'feed-post-body is-expanded' : 'feed-post-body'}>{post.body}</p>{post.body.length > 110 && <button className="feed-more-copy" type="button" onClick={() => setDescriptionOpen((current) => current === post.id ? null : post.id)}>{descriptionOpen === post.id ? 'Less' : 'More'}</button>}<div className="feed-post-tags"><span className="feed-category-chip">{categories.find((item) => item.slug === post.category)?.name ?? post.category}</span>{post.isDemo && <span className="feed-demo-chip">Demo</span>}</div></div>
                   </div>
                   <FeedMedia
                     post={post}

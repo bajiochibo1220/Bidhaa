@@ -162,6 +162,16 @@ h1 { margin: 0 0 16px; font-size: clamp(40px, 8vw, 72px); line-height: 0.98; let
 .favourite-actions button { min-width: 40px; padding: 6px; }
 .favourite-actions .favourite-quick-action { white-space: normal; }
 .favourites-empty { border: 1px dashed var(--line); padding: 24px; color: var(--muted); }
+.favourite-feed-list { display: grid; gap: 12px; list-style: none; margin: 0; padding: 0; }
+.favourite-feed-card { min-width: 0; display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.favourite-feed-details { min-width: 0; display: grid; gap: 6px; }
+.favourite-feed-details p { margin: 0; color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
+.favourite-feed-details p:nth-of-type(2) { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.favourite-feed-details > a { color: var(--ink); font-size: 18px; font-weight: 700; overflow-wrap: anywhere; text-decoration: none; }
+.favourite-feed-details > a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.favourite-feed-details time { color: var(--muted); font-size: 12px; }
+.favourite-remove-button { min-height: 40px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); color: var(--ink); cursor: pointer; }
+.favourite-remove-button:disabled { cursor: wait; opacity: .7; }
 .favourites-page :focus-visible { outline: 3px solid #147d64; outline-offset: 2px; }
 .sidebar-search { display:grid; gap:6px; font-size:13px; }.sidebar-search input{min-height:40px;border:1px solid var(--ink);background:var(--surface);padding:8px}.profile-card{display:grid;gap:6px;padding:10px;border:1px solid var(--line);border-radius:8px}.profile-card small{color:var(--muted)}.profile-card label{display:grid;gap:4px;font-size:12px}.profile-card select{min-height:36px;border:1px solid var(--line);background:var(--surface)}
 .palette-backdrop {
@@ -567,6 +577,8 @@ h1 { margin: 0 0 16px; font-size: clamp(40px, 8vw, 72px); line-height: 0.98; let
   .notifications-heading h1 { font-size: 36px; }
   .favourites-page { gap: 16px; }
   .favourites-heading h1 { font-size: 32px; }
+  .favourite-feed-card { grid-template-columns: 36px minmax(0, 1fr); align-items: start; gap: 8px; padding: 12px; }
+  .favourite-remove-button { grid-column: 2; justify-self: start; }
   .favourites-toolbar { grid-template-columns: 1fr; }
   .favourites-create-folder { grid-template-columns: minmax(0, 1fr) auto; }
   .favourites-create-folder input { min-width: 0; }
@@ -1254,6 +1266,7 @@ body:has(.feed-page) .anchor-launcher { display: none; }
 .feed-stream { gap: 11px; }
 .feed-card { padding: 16px; }
 .feed-card-author { justify-content: flex-start; gap: 10px; color: var(--feed-muted); }
+.feed-avatar-link { flex: 0 0 42px; width: 42px; min-height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; padding: 0; }
 .feed-avatar { width: 42px; height: 42px; flex: 0 0 42px; display: grid; place-items: center; border: 2px solid #dceee4; border-radius: 50%; background: linear-gradient(145deg, #e5f4e9, #c9e5d5); color: #075b4a; font-size: 16px; font-weight: 750; }
 .feed-author-meta { min-width: 0; flex: 1; display: flex; align-items: center; flex-wrap: wrap; column-gap: 7px; }
 .feed-author-link { min-height: 24px; padding: 0; }
@@ -1285,7 +1298,7 @@ body:has(.feed-page) .chat-launcher { display: grid; }
   .feed-create-button { width: 36px; min-height: 36px; }
   .feed-layout, .feed-main-column { width: 100%; min-width: 0; }
   .feed-main-column { gap: 8px; }
-  .feed-controls-card { position: sticky; top: 58px; padding: 0 12px; border-right: 0; border-left: 0; border-radius: 0; box-shadow: 0 4px 12px rgba(22,51,38,.045); }
+  .feed-controls-card { position: sticky; top: 0; padding: 0 12px; border-right: 0; border-left: 0; border-radius: 0; box-shadow: 0 4px 12px rgba(22,51,38,.045); }
   .feed-tabs { gap: 0; justify-content: space-between; overflow: auto hidden; scrollbar-width: none; }
   .feed-tabs::-webkit-scrollbar { display: none; }
   .feed-tabs button { min-height: 42px; flex: 0 0 auto; font-size: 11px; }
@@ -1853,6 +1866,8 @@ body:has(.feed-page) .chat-launcher { display: grid; }
 .feed-commerce-actions svg { width: 17px; height: 17px; }
 .feed-post-info { margin-top: auto; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .feed-post-info h2 { margin: 0; color: #fff; font-size: 20px; }
+.feed-product-title-link { color: inherit; text-decoration: none; }
+.feed-product-title-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 .feed-product-price { color: #fff; font-size: 17px; }
 .feed-health-note { color: #d3ded5; font-size: 12px; }
 .feed-post-body { display: -webkit-box; overflow: hidden; margin: 0; color: #e0e7e1; font-size: 14px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }

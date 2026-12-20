@@ -35,22 +35,25 @@ Ranges below include every generated prompt ID from 001 through 063. Each source
 - Fixed the mobile feed flex chain. The feed layout now stretches its main column so a post card fills the available stream height and its action buttons are not covered by the feed column.
 - Added accessible names to icon-only guest Login and Register links.
 - Added focused regression tests in [`domains/social-platform/test/prompt-063.test.mjs`](../../domains/social-platform/test/prompt-063.test.mjs).
+- Prompt 003 navigation now preserves the nearest feed snap point across detail/profile navigation. The Favourites screen reads the signed-in user's public, non-demo feed favourites instead of showing browser-local example records.
 
 ## Actual validation
 
-- `npm.cmd test --workspace @bidhaalink/domain-social-platform` — **47 passed, 0 failed**.
+- `node --experimental-strip-types --test domains/social-platform/test/prompt-003.test.mjs` — **4 passed, 0 failed**.
+- `npm.cmd test --workspace @bidhaalink/domain-social-platform` — **48 passed, 0 failed**.
 - `npm.cmd run build --workspace @bidhaalink/domain-social-platform` — **passed**.
-- `npm.cmd run typecheck --workspace @bidhaalink/web` — **passed**.
-- `npm.cmd run build --workspace @bidhaalink/web` — **passed**, 127 routes generated. The first attempt failed because the standalone shell lacked `DATABASE_URL`; rerun succeeded after loading the existing ignored root `.env.local` value privately. No value was printed.
+- `npm.cmd run lint --workspace @bidhaalink/web` and `npm.cmd run validate:workspace` — **passed**.
+- `npm.cmd run build --workspace @bidhaalink/web` — **passed**, 128 routes generated. The configured database URL remained private.
 - `Invoke-WebRequest http://localhost:3000/api/feed?limit=1` — **200**, `{"posts":[],"nextCursor":null,"view":"for_you"}`. This confirmed the configured database had no public feed rows and the route did not serve demo fallbacks.
 - Local browser, temporary route-mocked fixture only (no DB writes): at 390×844, feed card and stream measured about 551 CSS pixels; clicking Comment opened the comments panel; Like and Add to cart as a guest each redirected to `/login?next=%2F`; the displayed fixture price was `KSh 2,500`. The fixture was never persisted.
-- Playwright reported `innerWidth=390`, `innerHeight=844`, and document scroll width 375 (the viewport's scrollbar accounts for the difference; no horizontal overflow was reported). At the requested 1366×768 setting, it reported one feed search input, no bottom navigation, and document scroll width 1351 (again narrower than the viewport due to the scrollbar).
+- Production-mode Playwright screenshots are saved in `docs/proof/step-4/` at exact 390×844 and 1366×768 dimensions for both the empty feed and guest Favourites page. Document width matched viewport width at both sizes; each screen showed one visible feed search input.
+- Browser route fixtures (no DB writes) verified author profile and product detail links, exact snap-point restoration (500 CSS px saved and restored), favourite API error rollback and retry/removal UI. Actual unauthenticated `GET /api/feed/favourites`, favourite mutation, and DM start each returned **401**.
 - `git diff --check` — **passed**.
 
 ## Not verified / blocking acceptance
 
-- The integrated local preview produced cropped screenshots (the page content occupies only part of the image). Existing files under `docs/proof/step-4/` are not accepted as current 390×844 and 1366×768 proof. Do not claim the screenshot requirement is satisfied.
-- The database has no real public posts, and no authorized customer/business test identities were used. All authenticated create, publish, moderation, cart/checkout, booking, ticket, and notification journeys remain unverified.
+- Earlier integrated-preview exports were cropped; current exact-size local production screenshots now exist. They show the real empty feed and guest Favourites state, not populated or authenticated content.
+- The database is remote and has no real public posts; no DB writes or test accounts were created. Authenticated customer/business journeys, including persisted favourite add/remove and DM delivery, remain unverified. Institution handoff destinations are not configured, so no provider handoff or click log is enabled.
 - Cross-category integration tests, full keyboard/screen-reader testing, and migration checks were not run as part of this audit.
 - Source-defined numerical performance and reliability targets—including feed-load and engagement/moderation rates—have not been measured against production-like data. KPI contracts are targets, not results.
 - Cloudinary uploads, payment/checkout, live streaming, live AI, SMS/email, and production scheduled publishing are not demonstrated. Keep these capabilities disabled or explicitly unconfigured where applicable.
