@@ -1223,7 +1223,7 @@ body:has(.feed-page) .anchor-launcher { display: none; }
 /* Feed-first landing: keep navigation quiet and let community content lead. */
 .content-column:has(.feed-page) main { min-height: calc(100vh - 68px); padding: 22px 28px 56px; }
 .content-column:has(.feed-page) main > .feed-page { width: min(100%, 1000px); }
-.feed-page { --feed-accent: #08745d; --feed-accent-deep: #075b4a; --feed-ink: #182820; --feed-muted: #728078; }
+.feed-page { --feed-accent: #08745d; --feed-accent-deep: #075b4a; --feed-ink: #182820; --feed-muted: #728078; --feed-category-surface: #111512; --feed-category-line: #414942; --feed-category-text: #d6ddd8; --feed-category-selected-ink: #fff; }
 .feed-heading { min-height: 48px; margin: 0 auto 14px; }
 .feed-heading .eyebrow { margin: 0 0 3px; font-size: 9px; letter-spacing: 1.2px; }
 .feed-heading h1 { color: var(--feed-ink); font-size: 25px; font-weight: 740; letter-spacing: -.8px; line-height: 1.1; }
@@ -1831,6 +1831,10 @@ body:has(.feed-page) .chat-launcher { display: grid; }
 .feed-layout { flex: 1 1 auto; min-height: 0; display: flex; }
 .feed-main-column { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 .feed-controls-card { flex: 0 0 auto; }
+.feed-category-tabs { min-width: 0; display: flex; gap: 8px; overflow-x: auto; padding: 8px 0; overscroll-behavior-x: contain; scrollbar-width: none; }
+.feed-category-tabs::-webkit-scrollbar { display: none; }
+.feed-category-tabs button { flex: 0 0 auto; min-height: 34px; border: 1px solid var(--feed-category-line); border-radius: 999px; background: var(--feed-category-surface); color: var(--feed-category-text); padding: 6px 12px; font-size: 12px; font-weight: 650; white-space: nowrap; }
+.feed-category-tabs button[aria-pressed='true'] { border-color: var(--feed-accent); background: var(--feed-accent); color: var(--feed-category-selected-ink); }
 .feed-search-form { min-width: 0; flex: 1 1 auto; display: flex; align-items: center; gap: 8px; }
 .feed-search-form .feed-search-label { flex: 1 1 auto; }
 .feed-search-submit, .feed-refresh-button { min-height: 40px; border: 1px solid #47504a; border-radius: 999px; background: #181d19; color: #f4f7f4; padding: 8px 15px; }

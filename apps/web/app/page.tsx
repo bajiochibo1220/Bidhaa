@@ -482,12 +482,23 @@ export default function HomePage() {
                 </button>
               ))}
             </nav>
+            <nav className="feed-category-tabs" aria-label="Feed categories">
+              {categoryOptions.map((option) => (
+                <button
+                  type="button"
+                  key={option.value}
+                  aria-pressed={category === option.value}
+                  onClick={() => setCategory(option.value)}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </nav>
             <div className="feed-toolbar">
               <form className="feed-search-form" onSubmit={(event) => void submitSearch(event)}><label className="feed-search-label"><span className="sr-only">Search products or services</span><FeedIcon name="search" className="feed-search-icon"/><input value={query} onChange={(event) => { setQuery(event.target.value); setSearchResults(null); }} placeholder="Search products or services" /></label><button className="feed-search-submit" type="submit" disabled={searching}>Search</button><button className="feed-refresh-button" type="button" aria-label="Refresh feed" onClick={() => { setQuery(''); setSearchResults(null); setRetryToken((value) => value + 1); }}><FeedIcon name="refresh"/></button></form>
               <details className="feed-filter-details">
-                <summary aria-label="Feed filters"><FeedIcon name="filter"/><span className="feed-filter-label">Filters</span>{(category !== 'all' || type !== 'all' || source !== 'all' || location || minPrice || maxPrice) && <i className="feed-filter-dot"/>}</summary>
+                <summary aria-label="Feed filters"><FeedIcon name="filter"/><span className="feed-filter-label">Filters</span>{(type !== 'all' || source !== 'all' || location || minPrice || maxPrice) && <i className="feed-filter-dot"/>}</summary>
                 <div className="feed-filter-popover">
-                  <label>Category<Picker label="Category" value={category} options={categoryOptions} onChange={setCategory}/></label>
                   <label>Content type<Picker label="Content type" value={type} options={typeOptions} onChange={setType}/></label>
                   <label>Posted by<Picker label="Posted by" value={source} options={sourceOptions} onChange={setSource}/></label>
                   <label>Town or county<input value={location} onChange={(event) => setLocation(event.target.value)} placeholder="e.g. Nairobi" maxLength={120}/></label>
