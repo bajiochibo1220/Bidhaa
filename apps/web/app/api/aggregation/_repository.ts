@@ -126,7 +126,6 @@ function createDatabaseCatalog(): DirectoryCatalog {
             where: {
               entity: {
                 isPublished: true,
-                isDemo: false,
                 category: { equals: category, mode: 'insensitive' },
               },
             },
@@ -138,7 +137,7 @@ function createDatabaseCatalog(): DirectoryCatalog {
       });
       if (!list) return [];
       return list.entries
-        .filter(({ entity }) => entity.isPublished && entity.category.toLowerCase() === category.toLowerCase())
+        .filter(({ entity }) => entity.isPublished && entity.category.toLowerCase() === category.toLowerCase() && entity.isDemo !== true)
         .map(({ entity }) => toDirectoryEntity(entity));
     },
     async compare(ids) {

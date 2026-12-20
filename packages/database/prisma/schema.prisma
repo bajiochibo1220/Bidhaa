@@ -1554,12 +1554,16 @@ model SocialFeedComment {
   id        String        @id
   postId    String
   userId    String
+  parentCommentId String?
   content   String
   createdAt DateTime      @default(now())
   post      SocialFeedPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  parent    SocialFeedComment? @relation("SocialFeedCommentReplies", fields: [parentCommentId], references: [id], onDelete: Cascade)
+  replies   SocialFeedComment[] @relation("SocialFeedCommentReplies")
 
   @@index([postId, createdAt])
   @@index([userId])
+  @@index([parentCommentId])
 }
 
 model SocialFeedSave {

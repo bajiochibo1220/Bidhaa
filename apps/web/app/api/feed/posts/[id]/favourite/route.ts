@@ -1,9 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { createDatabaseClient } from '@bidhaalink/database';
+import { resolveFeedActor } from '../../../_auth';
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }): Promise<Response> {
-  const userId = request.headers.get('x-bidhaalink-user-id')?.trim();
-  if (!userId) return Response.json({ error: 'Sign in to favourite a post.', code: 'UNAUTHORIZED' }, { status: 401 });
+  const actor = await resolveFeedActor(request);
+  if (!actor) return Response.json({ error: 'Sign in to favourite a post.', code: 'UNAUTHORIZED' }, { status: 401 });
+  const userId = actor.userId;
   const { id } = await context.params;
   try {
     const database = createDatabaseClient();

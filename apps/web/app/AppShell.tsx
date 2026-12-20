@@ -9,6 +9,14 @@ interface AppShellProps {
 }
 
 const businessCategories = [...DEFAULT_CATEGORIES].sort((a, b) => a.order - b.order);
+const kernelRouteLinks = [
+  { href: '/calendar', label: 'Calendar' },
+  { href: '/emergency', label: 'Emergency' },
+  { href: '/favourites', label: 'Saved' },
+  { href: '/plain-language', label: 'Plain language' },
+  { href: '/security-vault', label: 'Security vault' },
+  { href: '/data-governance', label: 'Data governance' },
+] as const;
 
 const iconPaths: Readonly<Record<string, ReactNode>> = {
   social: <><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m10 9 5 3-5 3z"/></>,
@@ -101,7 +109,7 @@ export default function AppShell({ children }: AppShellProps) {
           <a href="/inbox" aria-label="Messages"><Icon name="messages" /><span>Messages</span></a>
           <a href="/notifications" aria-label="Notifications"><Icon name="notifications" /><span>Notifications</span></a>
         </nav>
-        {currentUser ? <details className="account-menu"><summary aria-label={`Account: ${currentUser.fullName}`}><Icon name="user" /><span>{currentUser.fullName.split(' ')[0]}</span></summary><div><a href="/profile">Profile</a><a href="/favourites">Saved</a><a href="/cart">Cart</a>{currentUser.role === 'provider' && <a href="/dashboard">My business</a>}<button type="button" onClick={async () => { await fetch('/api/auth/logout', { method: 'POST' }); window.location.assign('/'); }}>Sign out</button></div></details> : <div className="guest-actions" aria-label="Account"><a href="/login"><Icon name="login" /><span>Login</span></a><a href="/register" className="register-link"><Icon name="register" /><span>Register</span></a></div>}
+        {currentUser ? <details className="account-menu"><summary aria-label={`Account: ${currentUser.fullName}`}><Icon name="user" /><span>{currentUser.fullName.split(' ')[0]}</span></summary><div><a href="/profile">Profile</a><a href="/cart">Cart</a>{kernelRouteLinks.map((link) => <a key={link.href} href={link.href}>{link.label}</a>)}{currentUser.role === 'provider' && <a href="/dashboard">My business</a>}<button type="button" onClick={async () => { await fetch('/api/auth/logout', { method: 'POST' }); window.location.assign('/'); }}>Sign out</button></div></details> : <div className="guest-actions" aria-label="Account"><a href="/login"><Icon name="login" /><span>Login</span></a><a href="/register" className="register-link"><Icon name="register" /><span>Register</span></a></div>}
       </header>
 
       {isCommunityPage && (

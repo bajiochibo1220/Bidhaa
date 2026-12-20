@@ -42,6 +42,10 @@ export default function CreatePostPage() {
   const [category, setCategory] = useState('health');
   const [format, setFormat] = useState('text');
   const [title, setTitle] = useState('');
+  const [cardType, setCardType] = useState('user-post');
+  const [price, setPrice] = useState('');
+  const [eventAt, setEventAt] = useState('');
+  const [locationLabel, setLocationLabel] = useState('');
   const [mediaUrls, setMediaUrls] = useState<readonly string[]>([]);
   const [publishMode, setPublishMode] = useState('publish');
   const [scheduledFor, setScheduledFor] = useState('');
@@ -55,14 +59,14 @@ export default function CreatePostPage() {
     const saved = window.localStorage.getItem('bidhaalink-post-draft');
     if (!saved) return;
     try {
-      const draft = JSON.parse(saved) as { body?: string; category?: string; format?: string; title?: string; mediaUrls?: string[] };
-      setBody(draft.body ?? ''); setCategory(draft.category ?? 'health'); setFormat(draft.format ?? 'text'); setTitle(draft.title ?? ''); setMediaUrls(Array.isArray(draft.mediaUrls) ? draft.mediaUrls.slice(0, MAX_IMAGES) : []);
+      const draft = JSON.parse(saved) as { body?: string; category?: string; format?: string; title?: string; cardType?: string; price?: string; eventAt?: string; locationLabel?: string; mediaUrls?: string[] };
+      setBody(draft.body ?? ''); setCategory(draft.category ?? 'health'); setFormat(draft.format ?? 'text'); setTitle(draft.title ?? ''); setCardType(draft.cardType ?? 'user-post'); setPrice(draft.price ?? ''); setEventAt(draft.eventAt ?? ''); setLocationLabel(draft.locationLabel ?? ''); setMediaUrls(Array.isArray(draft.mediaUrls) ? draft.mediaUrls.slice(0, MAX_IMAGES) : []);
     } catch { window.localStorage.removeItem('bidhaalink-post-draft'); }
   }, []);
 
   useEffect(() => {
-    if (body || title || mediaUrls.length) window.localStorage.setItem('bidhaalink-post-draft', JSON.stringify({ body, category, format, title, mediaUrls }));
-  }, [body, category, format, title, mediaUrls]);
+    if (body || title || mediaUrls.length || price || eventAt || locationLabel) window.localStorage.setItem('bidhaalink-post-draft', JSON.stringify({ body, category, format, title, cardType, price, eventAt, locationLabel, mediaUrls }));
+  }, [body, category, format, title, cardType, price, eventAt, locationLabel, mediaUrls]);
 
   async function uploadFiles(event: ChangeEvent<HTMLInputElement>) {
     const files = Array.from(event.target.files ?? []);
@@ -112,7 +116,7 @@ export default function CreatePostPage() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setStatus('');
     try {
-      const response = await fetch('/api/feed/posts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ body, title, category, format, mediaUrls, publish: publishMode, ...(publishMode === 'schedule' ? { scheduledAt: new Date(scheduledFor).toISOString() } : {}) }) });
+      const response = await fetch('/api/feed/posts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ body, title, category, cardType, format, mediaUrls, ...(price ? { price } : {}), ...(eventAt ? { eventAt } : {}), ...(locationLabel.trim() ? { locationLabel: locationLabel.trim() } : {}), publish: publishMode, ...(publishMode === 'schedule' ? { scheduledAt: new Date(scheduledFor).toISOString() } : {}) }) });
       const payload = await response.json() as { error?: string; event?: string };
       if (response.status === 401) { window.location.assign('/login?next=%2Fcreate'); return; }
       if (!response.ok) throw new Error(payload.error ?? 'Post could not be published.');
@@ -128,7 +132,11 @@ export default function CreatePostPage() {
     <form className="composer-form" onSubmit={(event) => void submit(event)}>
       <label>What would you like to share?<textarea value={body} onChange={(event) => setBody(event.target.value)} maxLength={5000} required placeholder="Share something useful with your community" /></label>
       <label>Title <span className="auth-optional">optional</span><input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={180} /></label>
-      <div className="composer-picker-row"><label>Category<Picker label="Category" value={category} options={categoryOptions} onChange={setCategory}/></label><label>Post type<Picker label="Post type" value={format} options={formatOptions} onChange={(value) => { setFormat(value); if (value === 'text') setMediaUrls([]); }}/></label></div>
+      <div className="composer-picker-row"><label>Category<Picker label="Category" value={category} options={categoryOptions} onChange={setCategory}/></label><label>Post format<Picker label="Post format" value={format} options={formatOptions} onChange={(value) => { setFormat(value); if (value === 'text') setMediaUrls([]); }}/></label></div>
+      <label>Post type<Picker label="Post type" value={cardType} options={[{ value: 'user-post', label: 'Community post' }, { value: 'product', label: 'Product listing' }, { value: 'service', label: 'Service' }, { value: 'job', label: 'Job' }, { value: 'event', label: 'Event' }, { value: 'article', label: 'Article' }]} onChange={setCardType}/></label>
+      {(cardType === 'product' || cardType === 'service') && <label>Price in KSh <span className="auth-optional">{cardType === 'service' ? 'optional' : 'required'}</span><input type="number" min="0" max="10000000000" inputMode="decimal" value={price} onChange={(event) => setPrice(event.target.value)} required={cardType === 'product'} /></label>}
+      {cardType === 'event' && <label>Event date and time<input type="datetime-local" required value={eventAt} onChange={(event) => setEventAt(event.target.value)} /></label>}
+      <label>Location <span className="auth-optional">optional</span><input value={locationLabel} onChange={(event) => setLocationLabel(event.target.value)} maxLength={120} placeholder="Town or county" /></label>
       {format !== 'text' && <div className="composer-upload"><label htmlFor="post-media">Add {format === 'video' ? 'a video' : 'photos'}<input id="post-media" ref={fileRef} type="file" accept={accept} multiple={format !== 'video'} onChange={(event) => void uploadFiles(event)} disabled={uploading || busy}/></label><small>{format === 'video' ? 'One MP4 or WebM video · up to 50 MB · 90 seconds maximum.' : 'Up to 10 JPEG, PNG or WebP images · up to 10 MB each after compression.'}</small>{uploadProgress && <p role="status">{uploadProgress}</p>}{mediaUrls.length > 0 && <ul aria-label="Attached media">{mediaUrls.map((url, index) => <li key={url}><span>Media {index + 1} attached</span><button type="button" onClick={() => setMediaUrls((current) => current.filter((item) => item !== url))} aria-label={`Remove media ${index + 1}`}>Remove</button></li>)}</ul>}</div>}
       <label>Publish timing<Picker label="Publish timing" value={publishMode} options={[{ value: 'publish', label: 'Publish now' }, { value: 'schedule', label: 'Schedule for later' }]} onChange={(value) => setPublishMode(value ?? 'publish')}/></label>
       {publishMode === 'schedule' && <label>Publish date and time<input type="datetime-local" required value={scheduledFor} onChange={(event) => setScheduledFor(event.target.value)} /></label>}

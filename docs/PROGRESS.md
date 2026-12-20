@@ -67,6 +67,15 @@
 - `docs/proof/step-7/` contains earlier screenshots; they are not proof of the current shared kernel, Social, or Health milestone.
 - Save new accepted screenshots in `docs/proof/step-3/`, `step-4/`, and `step-6/` after browser access becomes available.
 
+## Shared Kernel verification
+
+- Prompts 001–093 are covered by the Shared Kernel acceptance suite.
+- Shared Kernel tests pass 326/326.
+- Shared Kernel and web typechecks pass.
+- Prisma validation and the Next.js production build pass with 125 routes.
+- External-provider state remains explicitly unconfigured where no authorized provider integration exists.
+- Evidence is recorded in `docs/bidhaalink/002-shared-kernel-verification.md`.
+
 ## Repository architecture verification
 
 - Prompts 001–047 have repository evidence and boundary checks.

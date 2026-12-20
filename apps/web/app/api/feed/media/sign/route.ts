@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { consumeAuthAttempt } from '../../../auth/_runtime';
 import { cloudinarySettings, signUploadParameters } from '../../../business-applications/documents/_cloudinary';
+import { resolveFeedActor } from '../../_auth';
 
 export async function POST(request: Request): Promise<Response> {
-  const userId = request.headers.get('x-bidhaalink-user-id')?.trim();
-  const role = request.headers.get('x-bidhaalink-role')?.trim();
-  if (!userId || !['public', 'provider'].includes(role ?? '')) return Response.json({ error: 'Sign in to upload post media.' }, { status: 401 });
+  const actor = await resolveFeedActor(request);
+  if (!actor) return Response.json({ error: 'Sign in to upload post media.' }, { status: 401 });
+  const userId = actor.userId;
   let body: { contentType?: unknown; size?: unknown };
   try { body = await request.json(); } catch { return Response.json({ error: 'File details are invalid.' }, { status: 400 }); }
   const contentType = typeof body.contentType === 'string' ? body.contentType : '';

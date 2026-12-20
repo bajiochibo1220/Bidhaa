@@ -7,6 +7,7 @@ import {
   normalizeFeedView,
 } from '../../../../../domains/social-platform/src/feed/index.ts';
 import { DEFAULT_CATEGORIES } from '../../../../../packages/shared-kernel/src/category-registry/index.ts';
+import { resolveFeedActor } from './_auth';
 
 type DatabaseClient = ReturnType<typeof createDatabaseClient>;
 type FeedGlobal = typeof globalThis & { bidhaalinkFeedDatabase?: DatabaseClient };
@@ -43,7 +44,8 @@ export async function GET(request: Request): Promise<Response> {
   const minPrice = minPriceInput ? Number(minPriceInput) : undefined;
   const maxPrice = maxPriceInput ? Number(maxPriceInput) : undefined;
   const dateFrom = optionalDate(url.searchParams.get('dateFrom'));
-  const actorId = request.headers.get('x-bidhaalink-user-id')?.trim() || null;
+  const actor = await resolveFeedActor(request);
+  const actorId = actor?.userId ?? null;
   const rawCursor = url.searchParams.get('cursor');
   let cursor: { publishedAt: string; id: string } | undefined;
   try { cursor = rawCursor ? decodeFeedCursor(rawCursor) : undefined; }
@@ -62,6 +64,17 @@ export async function GET(request: Request): Promise<Response> {
       ? (await database.socialFollow.findMany({ where: { followerId: actorId }, select: { followingId: true }, take: 500 })).map(({ followingId }) => followingId)
       : undefined;
     const and: Record<string, unknown>[] = [];
+    if (actorId) {
+      const [blocks, mutes, preferences] = await Promise.all([
+        database.socialBlock.findMany({ where: { OR: [{ blockerId: actorId }, { blockedId: actorId }] }, select: { blockerId: true, blockedId: true }, take: 1000 }),
+        database.socialMute.findMany({ where: { muterId: actorId }, select: { mutedId: true }, take: 1000 }),
+        database.socialNotInterested.findMany({ where: { userId: actorId, undoUntil: { gt: new Date() } }, select: { postId: true }, take: 1000 }),
+      ]);
+      const hiddenAuthors = [...new Set([...blocks.map((item) => item.blockerId === actorId ? item.blockedId : item.blockerId), ...mutes.map((item) => item.mutedId)])];
+      const hiddenPosts = preferences.map((item) => item.postId);
+      if (hiddenAuthors.length) and.push({ authorId: { notIn: hiddenAuthors } });
+      if (hiddenPosts.length) and.push({ id: { notIn: hiddenPosts } });
+    }
     if (location) and.push({ OR: [{ landmark: { contains: location, mode: 'insensitive' } }, { locationLabel: { contains: location, mode: 'insensitive' } }] });
     if (query) and.push({ OR: [{ title: { contains: query, mode: 'insensitive' } }, { body: { contains: query, mode: 'insensitive' } }, { authorName: { contains: query, mode: 'insensitive' } }] });
     if (dateFrom) and.push({ createdAt: { gte: dateFrom } });

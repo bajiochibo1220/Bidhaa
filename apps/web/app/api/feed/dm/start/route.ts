@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { createDatabaseClient } from '@bidhaalink/database';
 import { consumeAuthAttempt } from '../../../auth/_runtime';
+import { resolveFeedActor } from '../../_auth';
 
 export async function POST(request: Request): Promise<Response> {
-  const userId = request.headers.get('x-bidhaalink-user-id')?.trim();
-  const role = request.headers.get('x-bidhaalink-role')?.trim();
-  if (!userId || role !== 'public') return Response.json({ error: 'Sign in with a customer account to contact this business.', code: 'UNAUTHORIZED' }, { status: 401 });
+  const actor = await resolveFeedActor(request);
+  if (!actor || actor.role !== 'public') return Response.json({ error: 'Sign in with a customer account to contact this business.', code: 'UNAUTHORIZED' }, { status: 401 });
+  const userId = actor.userId;
   let body: Record<string, unknown>;
   try { const value: unknown = await request.json(); if (typeof value !== 'object' || value === null || Array.isArray(value)) throw new TypeError(); body = value as Record<string, unknown>; }
   catch { return Response.json({ error: 'Choose the listing you want to ask about.', code: 'VALIDATION' }, { status: 400 }); }

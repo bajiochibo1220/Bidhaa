@@ -3,12 +3,7 @@ import { createDatabaseClient } from '@bidhaalink/database';
 import { normalizeComposerPublishState, validateUserPostDraft } from '../../../../../../domains/social-platform/src/feed/index.ts';
 import { DEFAULT_CATEGORIES } from '../../../../../../packages/shared-kernel/src/category-registry/index.ts';
 import { verifySocialAsset } from '../media/_cloudinary';
-
-function actorFor(request: Request): { id: string; role: string } | null {
-  const id = request.headers.get('x-bidhaalink-user-id')?.trim();
-  const role = request.headers.get('x-bidhaalink-role')?.trim();
-  return id && (role === 'public' || role === 'provider') ? { id, role } : null;
-}
+import { resolveFeedActor } from '../_auth';
 
 function secureMediaList(input: unknown): string[] | null {
   if (input === undefined) return [];
@@ -42,7 +37,8 @@ async function verifyOwnedMedia(urls: readonly string[], ownerId: string, format
 }
 
 export async function POST(request: Request): Promise<Response> {
-  const actor = actorFor(request);
+  const sessionActor = await resolveFeedActor(request);
+  const actor = sessionActor ? { id: sessionActor.userId, role: sessionActor.role } : null;
   if (!actor) return Response.json({ error: 'Sign in to create a post.', code: 'UNAUTHORIZED' }, { status: 401 });
   if (!process.env.DATABASE_URL) return Response.json({ error: 'Feed storage is not configured.', code: 'FEED_DATABASE_UNCONFIGURED' }, { status: 503 });
   let body: Record<string, unknown>;
@@ -54,7 +50,7 @@ export async function POST(request: Request): Promise<Response> {
   const privacy = typeof body.privacy === 'string' ? body.privacy : 'public';
   const publish = typeof body.publish === 'string' ? body.publish : 'publish';
   const cardTypeInput = typeof body.cardType === 'string' ? body.cardType.replaceAll('-', '_') : 'user_post';
-  const cardTypes = ['user_post', 'product', 'service', 'job', 'event', 'article', 'reel'];
+  const cardTypes = ['user_post', 'product', 'service', 'job', 'event', 'article', 'reel', 'live', 'story', 'scholarship', 'course', 'property', 'produce', 'equipment'];
   const cardType = cardTypes.includes(cardTypeInput) ? cardTypeInput : '';
   const mediaUrls = secureMediaList(body.mediaUrls);
   if (!text || text.length > 5000 || !DEFAULT_CATEGORIES.some((item) => item.slug === category) || !['text', 'photo', 'video', 'article'].includes(format) || !cardType || !mediaUrls) return Response.json({ error: 'Check the post text, category, format and attached media. Add up to 10 secure HTTPS media links.', code: 'VALIDATION' }, { status: 400 });

@@ -1,9 +1,11 @@
 import { consumeAuthAttempt } from '../../../auth/_runtime';
 import { verifySocialAsset } from '../_cloudinary';
+import { resolveFeedActor } from '../../_auth';
 
 export async function POST(request: Request): Promise<Response> {
-  const userId = request.headers.get('x-bidhaalink-user-id')?.trim();
-  if (!userId || !['public', 'provider'].includes(request.headers.get('x-bidhaalink-role')?.trim() ?? '')) return Response.json({ error: 'Sign in to attach post media.' }, { status: 401 });
+  const actor = await resolveFeedActor(request);
+  if (!actor) return Response.json({ error: 'Sign in to attach post media.' }, { status: 401 });
+  const userId = actor.userId;
   let body: { publicId?: unknown; resourceType?: unknown };
   try { body = await request.json(); } catch { return Response.json({ error: 'Uploaded media could not be verified.' }, { status: 400 }); }
   const publicId = typeof body.publicId === 'string' ? body.publicId : '';

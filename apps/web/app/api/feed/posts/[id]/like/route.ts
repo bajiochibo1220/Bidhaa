@@ -1,12 +1,10 @@
 import { createDatabaseClient } from '@bidhaalink/database';
-
-function auth(request: Request): string | null {
-  return request.headers.get('x-bidhaalink-user-id')?.trim() || null;
-}
+import { resolveFeedActor } from '../../../_auth';
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }): Promise<Response> {
-  const userId = auth(request);
-  if (!userId) return Response.json({ error: 'Authentication is required', code: 'UNAUTHORIZED' }, { status: 401 });
+  const actor = await resolveFeedActor(request);
+  if (!actor) return Response.json({ error: 'Authentication is required', code: 'UNAUTHORIZED' }, { status: 401 });
+  const userId = actor.userId;
   const { id } = await context.params;
   try {
     const database = createDatabaseClient();

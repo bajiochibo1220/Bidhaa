@@ -8,7 +8,7 @@ export async function GET(request: Request): Promise<Response> {
   if (!query || query.length > 500) {
     return Response.json({ error: 'Search query must contain 1-500 characters', code: 'VALIDATION' }, { status: 400 });
   }
-  const intent = new URL(request.url).searchParams.get('mode') === 'aggregation' ? parseDirectoryAggregationIntent(query) : null;
+  const intent = parseDirectoryAggregationIntent(query);
   if (!intent) {
     if (!process.env.DATABASE_URL) return Response.json({ error: 'Search is temporarily unavailable.', code: 'SEARCH_UNAVAILABLE' }, { status: 503 });
     try {

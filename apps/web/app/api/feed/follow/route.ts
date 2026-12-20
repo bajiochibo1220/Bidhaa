@@ -1,7 +1,9 @@
 import { createDatabaseClient } from '@bidhaalink/database';
+import { resolveFeedActor } from '../_auth';
 
 export async function POST(request: Request): Promise<Response> {
-  const followerId = request.headers.get('x-bidhaalink-user-id')?.trim();
+  const actor = await resolveFeedActor(request);
+  const followerId = actor?.userId;
   let body: { followingId?: unknown };
   try { body = await request.json(); } catch { return Response.json({ error: 'Request body must be valid JSON', code: 'VALIDATION' }, { status: 400 }); }
   if (!followerId) return Response.json({ error: 'Authentication is required', code: 'UNAUTHORIZED' }, { status: 401 });
@@ -18,7 +20,8 @@ export async function POST(request: Request): Promise<Response> {
 }
 
 export async function DELETE(request: Request): Promise<Response> {
-  const followerId = request.headers.get('x-bidhaalink-user-id')?.trim();
+  const actor = await resolveFeedActor(request);
+  const followerId = actor?.userId;
   if (!followerId) return Response.json({ error: 'Authentication is required', code: 'UNAUTHORIZED' }, { status: 401 });
   const followingId = new URL(request.url).searchParams.get('followingId');
   if (!followingId) return Response.json({ error: 'followingId is required', code: 'VALIDATION' }, { status: 400 });

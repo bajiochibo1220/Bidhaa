@@ -41,6 +41,13 @@ type FeedCategory = {
   icon: string;
 };
 type SearchResults = { readonly posts: readonly Record<string, unknown>[]; readonly businesses: readonly Record<string, unknown>[]; readonly people: readonly Record<string, unknown>[] };
+type FeedComment = {
+  readonly id: string;
+  readonly userId: string;
+  readonly content: string;
+  readonly createdAt: string;
+  readonly replies?: readonly FeedComment[];
+};
 
 function FeedMedia({ post, onDoubleLike }: { readonly post: FeedPost; readonly onDoubleLike: () => void }) {
   const [index, setIndex] = useState(0);
@@ -92,14 +99,17 @@ export default function HomePage() {
   const [maxPrice, setMaxPrice] = useState('');
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [activePanel, setActivePanel] = useState<'assistant' | 'comments' | 'similar' | null>(null);
+  const [activePanel, setActivePanel] = useState<'assistant' | 'comments' | 'similar' | 'report' | 'share' | null>(null);
   const [selectedPost, setSelectedPost] = useState<FeedPost | null>(null);
-  const [comments, setComments] = useState<readonly { id: string; userId: string; content: string; createdAt: string }[]>([]);
+  const [comments, setComments] = useState<readonly FeedComment[]>([]);
   const [commentText, setCommentText] = useState('');
+  const [replyTo, setReplyTo] = useState<FeedComment | null>(null);
   const [commentError, setCommentError] = useState('');
   const [similarItems, setSimilarItems] = useState<readonly FeedPost[]>([]);
   const [similarLoading, setSimilarLoading] = useState(false);
   const [similarError, setSimilarError] = useState('');
+  const [reportReason, setReportReason] = useState('spam');
+  const [reportNotes, setReportNotes] = useState('');
   const [retryToken, setRetryToken] = useState(0);
   const [descriptionOpen, setDescriptionOpen] = useState<string | null>(null);
   const [needsLogin, setNeedsLogin] = useState(false);
@@ -107,6 +117,7 @@ export default function HomePage() {
   const [searchTab, setSearchTab] = useState<'posts' | 'businesses' | 'people'>('posts');
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState('');
+  const [productQuantities, setProductQuantities] = useState<Record<string, number>>({});
   const loadMoreRef = useRef<HTMLDivElement>(null);
   const loadingMoreRef = useRef(false);
 
@@ -168,17 +179,49 @@ export default function HomePage() {
   };
 
   const sharePost = async (post: FeedPost) => {
+    setSelectedPost(post);
+    setActivePanel('share');
+  };
+
+  const recordShare = async (post: FeedPost, channel: 'copy_link' | 'whatsapp' | 'external') => {
     const href = `${window.location.origin}/feed/${encodeURIComponent(post.id)}`;
     const shared = await runPostAction(`/api/feed/posts/${encodeURIComponent(post.id)}/share`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ channel: 'copy_link' }),
-    }, 'Post link copied.');
-    if (shared && navigator.clipboard?.writeText) await navigator.clipboard.writeText(href).catch(() => setActionMessage('Post shared. Copy the link from your browser address bar.'));
+      body: JSON.stringify({ channel }),
+    }, channel === 'copy_link' ? 'Post link copied.' : 'Post shared.');
+    if (!shared) return;
+    if (channel === 'copy_link') {
+      await navigator.clipboard?.writeText(href).catch(() => setActionMessage('Post shared. Copy the link from your browser address bar.'));
+    } else if (channel === 'whatsapp') {
+      window.open(`https://wa.me/?text=${encodeURIComponent(href)}`, '_blank', 'noopener,noreferrer');
+    } else if (navigator.share) {
+      await navigator.share({ title: post.title ?? post.authorName, text: post.body, url: href }).catch(() => undefined);
+    }
+    if (window.matchMedia('(max-width: 1023px)').matches) setActivePanel(null);
+  };
+
+  const hidePost = async (post: FeedPost) => {
+    const hidden = await runPostAction('/api/feed/not-interested', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ postId: post.id }) }, 'We’ll show you fewer posts like this.');
+    if (hidden) setPosts((current) => current.filter((item) => item.id !== post.id));
+  };
+
+  const moderateAuthor = async (post: FeedPost, action: 'block' | 'mute') => {
+    const endpoint = action === 'block' ? '/api/feed/block' : '/api/feed/mute';
+    const field = action === 'block' ? 'blockedId' : 'mutedId';
+    const changed = await runPostAction(endpoint, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ [field]: post.authorId }) }, action === 'block' ? 'This account is blocked.' : 'This account is muted.');
+    if (changed) setPosts((current) => current.filter((item) => item.authorId !== post.authorId));
+  };
+
+  const submitReport = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!selectedPost) return;
+    const reported = await runPostAction('/api/feed/report', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ postId: selectedPost.id, userId: selectedPost.authorId, reason: reportReason, notes: reportNotes.trim() || undefined, anonymous: false }) }, 'Report sent to the moderation team.');
+    if (reported) { setActivePanel(null); setReportNotes(''); }
   };
 
   const showComments = async (post: FeedPost) => {
-    setSelectedPost(post); setActivePanel('comments'); setCommentError(''); setComments([]);
+    setSelectedPost(post); setActivePanel('comments'); setCommentError(''); setReplyTo(null); setComments([]);
     try {
       const response = await fetch(`/api/feed/posts/${encodeURIComponent(post.id)}/comment`, { cache: 'no-store' });
       const result = await response.json() as { comments?: typeof comments; error?: string };
@@ -203,11 +246,14 @@ export default function HomePage() {
     if (!selectedPost || !commentText.trim()) return;
     const content = commentText.trim(); setCommentText(''); setCommentError('');
     try {
-      const response = await fetch(`/api/feed/posts/${encodeURIComponent(selectedPost.id)}/comment`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ content }) });
+      const response = await fetch(`/api/feed/posts/${encodeURIComponent(selectedPost.id)}/comment`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ content, ...(replyTo ? { parentCommentId: replyTo.id } : {}) }) });
       if (response.status === 401) { window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`); return; }
       const result = await response.json() as { comment?: { id: string; userId: string; content: string; createdAt: string }; error?: string };
       if (!response.ok || !result.comment) throw new Error(result.error ?? 'Your comment could not be posted.');
-      setComments((current) => [...current, result.comment!]);
+      setComments((current) => replyTo
+        ? current.map((comment) => comment.id === replyTo.id ? { ...comment, replies: [...(comment.replies ?? []), result.comment!] } : comment)
+        : [...current, result.comment!]);
+      setReplyTo(null);
       updatePost(selectedPost.id, (post) => ({ ...post, counts: { likes: post.counts?.likes ?? 0, comments: (post.counts?.comments ?? 0) + 1, saves: post.counts?.saves ?? 0, shares: post.counts?.shares ?? 0 } }));
     } catch (cause) { setCommentText(content); setCommentError(cause instanceof Error ? cause.message : 'Your comment could not be posted.'); }
   };
@@ -221,7 +267,8 @@ export default function HomePage() {
   };
 
   const addToCart = async (post: FeedPost) => {
-    const response = await fetch('/api/feed/cart/add', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ itemId: post.id, quantity: 1 }) });
+    const quantity = productQuantities[post.id] ?? 1;
+    const response = await fetch('/api/feed/cart/add', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ itemId: post.id, quantity }) });
     if (response.status === 401) { window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`); return; }
     const result = await response.json() as { error?: string };
     setActionMessage(response.ok ? 'Added to your cart.' : result.error ?? 'This item could not be added to your cart.');
@@ -246,6 +293,21 @@ export default function HomePage() {
     return isSupportedSocialCardType(normalized)
       ? getSocialCardActions(normalized as SocialCardType)
       : getSocialCardActions('user-post');
+  };
+
+  const followAuthor = async (post: FeedPost) => {
+    const response = await fetch('/api/feed/follow', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ followingId: post.authorId }),
+    });
+    if (response.status === 401) {
+      window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`);
+      return;
+    }
+    const result = await response.json() as { following?: boolean; error?: string };
+    if (!response.ok) setActionMessage(result.error ?? 'You could not follow this account.');
+    else setActionMessage(result.following ? 'Following' : 'You are no longer following this account.');
   };
 
   const typeOptions: readonly PickerOption[] = [
@@ -400,8 +462,8 @@ export default function HomePage() {
               {posts.map((post) => (
                 <article className="feed-card" key={post.id}>
                   <div className="feed-post-seller">
-                    <header className="feed-card-author"><span className="feed-avatar" aria-hidden="true">{post.authorName.trim().slice(0, 1).toUpperCase() || 'B'}</span><div className="feed-author-meta"><button className="feed-author-link" type="button" onClick={() => saveAndNavigate(post.businessId ? post.category === 'health' ? `/health/facility/${encodeURIComponent(post.businessId)}` : `/businesses/${encodeURIComponent(post.category)}/${encodeURIComponent(post.businessId)}` : `/profile/${encodeURIComponent(post.authorId)}`)}><strong>{post.authorName}</strong></button>{post.authorVerified && <span className="feed-verified" aria-label="Verified business">Verified</span>}<span className="feed-post-time">{formatPostTime(post.createdAt)}{(post.locationLabel || post.landmark) ? ` · ${post.landmark ?? post.locationLabel}` : ''}</span></div></header>
-                    <div className="feed-commerce-actions">{post.cardType === 'product' && <><button type="button" onClick={() => void startChat(post)}><FeedIcon name="comment"/><span>Let’s talk</span></button><button type="button" onClick={() => void addToCart(post)}><FeedIcon name="cart"/><span>Add to cart</span></button><button type="button" onClick={() => void showSimilarProducts(post)}>Similar products</button></>}{post.cardType === 'service' && <><button type="button" onClick={() => void startChat(post)}><FeedIcon name="comment"/><span>Let’s talk</span></button>{post.category === 'health' && <a href={`/health/book/${encodeURIComponent(post.businessId ?? post.authorId)}`}>Book appointment</a>}</>}{post.cardType === 'job' && <a href="/jobs">Apply</a>}{post.cardType === 'event' && <a href="/events">RSVP</a>}{post.cardType === 'article' && <a href={`/feed/${encodeURIComponent(post.id)}`}>Read</a>}</div>
+                    <header className="feed-card-author"><span className="feed-avatar" aria-hidden="true">{post.authorName.trim().slice(0, 1).toUpperCase() || 'B'}</span><div className="feed-author-meta"><button className="feed-author-link" type="button" onClick={() => saveAndNavigate(post.businessId ? post.category === 'health' ? `/health/facility/${encodeURIComponent(post.businessId)}` : `/businesses/${encodeURIComponent(post.category)}/${encodeURIComponent(post.businessId)}` : `/profile/${encodeURIComponent(post.authorId)}`)}><strong>{post.authorName}</strong></button>{post.authorVerified && <span className="feed-verified" aria-label="Verified business">Verified</span>}<span className="feed-post-time">{formatPostTime(post.createdAt)}{(post.locationLabel || post.landmark) ? ` · ${post.landmark ?? post.locationLabel}` : ''}</span></div><button className="feed-follow-button" type="button" onClick={() => void followAuthor(post)}>Follow</button></header>
+                    <div className="feed-commerce-actions">{post.cardType === 'product' && <><button type="button" onClick={() => void startChat(post)}><FeedIcon name="comment"/><span>Let’s talk</span></button><div className="feed-quantity"><button type="button" aria-label="Decrease quantity" onClick={() => setProductQuantities((current) => ({ ...current, [post.id]: Math.max(1, (current[post.id] ?? 1) - 1) }))}>−</button><span aria-live="polite">{productQuantities[post.id] ?? 1}</span><button type="button" aria-label="Increase quantity" onClick={() => setProductQuantities((current) => ({ ...current, [post.id]: Math.min(99, (current[post.id] ?? 1) + 1) }))}>+</button></div><button type="button" onClick={() => void addToCart(post)}><FeedIcon name="cart"/><span>Add to cart</span></button>{(post.counts?.saves ?? 0) >= 0 && <button type="button" onClick={() => void showSimilarProducts(post)}>Similar</button>}</>}{post.cardType === 'service' && <><button type="button" onClick={() => void startChat(post)}><FeedIcon name="comment"/><span>Let’s talk</span></button>{post.category === 'health' && <a href={`/health/book/${encodeURIComponent(post.businessId ?? post.authorId)}`}>Book appointment</a>}</>}{post.cardType === 'job' && <a href="/jobs">Apply</a>}{post.cardType === 'event' && <a href="/events">RSVP</a>}{post.cardType === 'article' && <a href={`/feed/${encodeURIComponent(post.id)}`}>Read</a>}</div>
                     <div className="feed-post-info">{post.title && <h2>{post.title}</h2>}{post.price !== undefined && post.currency === 'KES' && <strong className="feed-product-price">KSh {new Intl.NumberFormat('en-KE').format(post.price)}</strong>}{post.cardType === 'product' && post.category === 'health' && <span className="feed-health-note">Contact the facility before visiting.</span>}<p className={descriptionOpen === post.id ? 'feed-post-body is-expanded' : 'feed-post-body'}>{post.body}</p>{post.body.length > 110 && <button className="feed-more-copy" type="button" onClick={() => setDescriptionOpen((current) => current === post.id ? null : post.id)}>{descriptionOpen === post.id ? 'Less' : 'More'}</button>}<span className="feed-category-chip">{categories.find((item) => item.slug === post.category)?.name ?? post.category}</span></div>
                   </div>
                   <FeedMedia post={post} onDoubleLike={() => void likePost(post)}/>
@@ -419,6 +481,7 @@ export default function HomePage() {
                     <span className="feed-action-count">{new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(action === 'like' ? post.counts?.likes ?? 0 : action === 'comment' ? post.counts?.comments ?? 0 : action === 'share' ? post.counts?.shares ?? 0 : action === 'save' ? post.counts?.saves ?? 0 : 0)}</span>
                   </button>
                 ))}
+                <details className="feed-post-more"><summary aria-label="More post actions">More</summary><div role="group" aria-label="More post actions"><button type="button" onClick={() => void hidePost(post)}>Not interested</button><button type="button" onClick={() => { setSelectedPost(post); setActivePanel('report'); }}>Report post</button><button type="button" onClick={() => void moderateAuthor(post, 'mute')}>Mute author</button><button type="button" onClick={() => void moderateAuthor(post, 'block')}>Block author</button></div></details>
               </div>
                 </article>
               ))}
@@ -427,7 +490,9 @@ export default function HomePage() {
           )}
         </div>
         {activePanel === 'similar' && selectedPost && <aside className="feed-context-panel" role="dialog" aria-modal="false" aria-labelledby="feed-similar-title"><header><div><p>More in {categories.find((item) => item.slug === selectedPost.category)?.name ?? selectedPost.category}</p><h2 id="feed-similar-title">Similar products</h2></div><button type="button" aria-label="Close similar products" onClick={() => setActivePanel(null)}>Close</button></header>{similarLoading && <p role="status">Loading similar products…</p>}{similarError && <p role="alert">{similarError}</p>}{!similarLoading && !similarError && similarItems.length === 0 && <p>No similar public products are available right now.</p>}<div className="feed-comments-list">{similarItems.map((item) => <article key={item.id}><h3>{item.title ?? item.authorName}</h3>{item.price !== undefined && item.currency === 'KES' && <strong>KSh {new Intl.NumberFormat('en-KE').format(item.price)}</strong>}<p>{item.body}</p><a href={`/feed/${encodeURIComponent(item.id)}`}>View product</a></article>)}</div></aside>}
-        {activePanel === 'comments' && selectedPost && <aside className="feed-context-panel" role="dialog" aria-modal="false" aria-labelledby="feed-comments-title"><header><div><p>Comments on</p><h2 id="feed-comments-title">{selectedPost.title ?? selectedPost.authorName}</h2></div><button type="button" aria-label="Close comments" onClick={() => setActivePanel(null)}>Close</button></header>{commentError && <p role="alert">{commentError}</p>}<div className="feed-comments-list" role="log" aria-live="polite">{comments.length === 0 ? <p>No comments yet. Start the conversation.</p> : comments.map((comment) => <article key={comment.id}><strong>{comment.userId === 'unknown' ? 'BidhaaLink member' : 'Member'}</strong><p>{comment.content}</p><time>{formatPostTime(comment.createdAt)}</time></article>)}</div><form onSubmit={(event) => void sendComment(event)}><label><span className="sr-only">Write a comment</span><textarea value={commentText} onChange={(event) => setCommentText(event.target.value)} maxLength={2000} placeholder="Write a comment" required /></label><button type="submit" className="auth-primary">Comment</button></form></aside>}
+        {activePanel === 'comments' && selectedPost && <aside className="feed-context-panel" role="dialog" aria-modal="false" aria-labelledby="feed-comments-title"><header><div><p>Comments on</p><h2 id="feed-comments-title">{selectedPost.title ?? selectedPost.authorName}</h2></div><button type="button" aria-label="Close comments" onClick={() => setActivePanel(null)}>Close</button></header>{commentError && <p role="alert">{commentError}</p>}<div className="feed-comments-list" role="log" aria-live="polite">{comments.length === 0 ? <p>No comments yet. Start the conversation.</p> : comments.map((comment) => <article key={comment.id}><div className="feed-comment-main"><span className="feed-comment-avatar" aria-hidden="true">{comment.userId === 'unknown' ? 'B' : 'M'}</span><div><strong>{comment.userId === 'unknown' ? 'BidhaaLink member' : 'Member'}</strong><p>{comment.content}</p><footer><time>{formatPostTime(comment.createdAt)}</time><button type="button" onClick={() => { setReplyTo(comment); setCommentText(''); }}>Reply</button></footer></div></div>{comment.replies && comment.replies.length > 0 && <div className="feed-comment-replies">{comment.replies.map((reply) => <article key={reply.id}><span className="feed-comment-avatar" aria-hidden="true">M</span><div><strong>Member</strong><p>{reply.content}</p><time>{formatPostTime(reply.createdAt)}</time></div></article>)}</div>}</article>)}</div><form onSubmit={(event) => void sendComment(event)}>{replyTo && <div className="feed-replying"><span>Replying to {replyTo.userId === 'unknown' ? 'BidhaaLink member' : 'Member'}</span><button type="button" onClick={() => setReplyTo(null)}>Cancel</button></div>}<label><span className="sr-only">{replyTo ? 'Write a reply' : 'Write a comment'}</span><textarea value={commentText} onChange={(event) => setCommentText(event.target.value)} maxLength={2000} placeholder={replyTo ? 'Write a reply' : 'Write a comment'} required /></label><button type="submit" className="auth-primary">{replyTo ? 'Reply' : 'Comment'}</button></form></aside>}
+        {activePanel === 'share' && selectedPost && <aside className="feed-context-panel feed-share-panel" role="dialog" aria-modal="false" aria-labelledby="feed-share-title"><header><div><p>{selectedPost.authorName}</p><h2 id="feed-share-title">Share post</h2></div><button type="button" aria-label="Close share options" onClick={() => setActivePanel(null)}>Close</button></header><div className="feed-share-options"><button type="button" onClick={() => void recordShare(selectedPost, 'copy_link')}><FeedIcon name="share"/><span>Copy link</span></button><button type="button" onClick={() => void recordShare(selectedPost, 'whatsapp')}><FeedIcon name="comment"/><span>WhatsApp</span></button>{typeof navigator !== 'undefined' && 'share' in navigator && <button type="button" onClick={() => void recordShare(selectedPost, 'external')}><FeedIcon name="share"/><span>More</span></button>}</div></aside>}
+        {activePanel === 'report' && selectedPost && <aside className="feed-context-panel" role="dialog" aria-modal="false" aria-labelledby="feed-report-title"><header><div><p>Keep the community safe</p><h2 id="feed-report-title">Report this post</h2></div><button type="button" aria-label="Close report form" onClick={() => setActivePanel(null)}>Close</button></header><form onSubmit={(event) => void submitReport(event)}><label>Reason<Picker label="Report reason" value={reportReason} options={[{ value: 'spam', label: 'Spam' }, { value: 'harassment', label: 'Harassment' }, { value: 'misinformation', label: 'Misleading information' }, { value: 'violence', label: 'Violence' }, { value: 'nudity', label: 'Nudity' }, { value: 'hate', label: 'Hateful content' }, { value: 'other', label: 'Other' }]} onChange={(value) => setReportReason(value ?? 'other')}/></label><label>Additional details <span className="auth-optional">optional</span><textarea value={reportNotes} onChange={(event) => setReportNotes(event.target.value)} maxLength={1000}/></label><p>Reports are reviewed by BidhaaLink moderators. The post author will not see who sent this report.</p><button className="auth-primary" type="submit">Send report</button></form></aside>}
       </div>
       <footer className="community-footer">
         <a href="/terms">Terms</a><span aria-hidden="true">·</span>

@@ -1,11 +1,5 @@
 import { createDatabaseClient } from '@bidhaalink/database';
-
-function authenticate(request: Request): { userId: string; role: string } | null {
-  const userId = request.headers.get('x-bidhaalink-user-id')?.trim();
-  const role = request.headers.get('x-bidhaalink-role')?.trim();
-  if (!userId || !['public', 'admin', 'provider'].includes(role ?? '')) return null;
-  return { userId, role: role! };
-}
+import { resolveFeedActor } from '../../_auth';
 
 export async function GET(_request: Request, context: { params: Promise<{ id: string }> }): Promise<Response> {
   const { id } = await context.params;
@@ -24,7 +18,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
 }
 
 export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }): Promise<Response> {
-  const actor = authenticate(request);
+  const actor = await resolveFeedActor(request);
   if (!actor) return Response.json({ error: 'Authentication is required', code: 'UNAUTHORIZED' }, { status: 401 });
   const { id } = await context.params;
   let body: { body?: unknown; title?: unknown; privacy?: unknown; status?: unknown };
@@ -53,7 +47,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
 }
 
 export async function DELETE(request: Request, context: { params: Promise<{ id: string }> }): Promise<Response> {
-  const actor = authenticate(request);
+  const actor = await resolveFeedActor(request);
   if (!actor) return Response.json({ error: 'Authentication is required', code: 'UNAUTHORIZED' }, { status: 401 });
   const { id } = await context.params;
   if (!process.env.DATABASE_URL) return Response.json({ error: 'DATABASE_URL is required', code: 'FEED_DATABASE_UNCONFIGURED' }, { status: 503 });
