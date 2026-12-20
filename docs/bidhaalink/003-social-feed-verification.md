@@ -1,35 +1,61 @@
-# Social Feed Verification
+# Social Feed verification and audit
 
-## Scope
+## Result
 
-Verified the 003 Social Feed prompt sequence 001 through 063 against the current implementation.
+**Status: PARTIAL — Prompt 063 does not pass its acceptance gate. Do not start Document 004.**
 
-## Evidence
+The source Document 003 is embedded in `BidhaaLink_Complete_Master_System_Document_Nov_2026.pdf` (master PDF pages 153–222). The separate `003-SOCIAL FEED(1).pdf` referenced by Prompt 063 is not present in the workspace. The generated sequence is present as 63 files in `prompts/003-social-feed/`.
 
-- Social domain suite: 30/30 passed.
-- Prompts 001–063 are represented by the domain/API/Prisma contracts and verification milestones.
-- Web typecheck: passed.
-- Prisma schema validation: passed.
-- Composer and comment migration `20261220000600_social_feed_composer_controls` applied successfully.
-- Production build: passed with 125 routes.
-- Browser snapshot: no horizontal document overflow; top bar and bottom navigation are present.
-- Proof screenshots:
-  - [Mobile feed proof](../../proof/step-4/social-feed-mobile-390x844.png)
-  - [Desktop feed proof](../../proof/step-4/social-feed-desktop-1366x768.png)
+The implementation has substantial domain, route, and UI coverage, but current evidence does not establish 100% requirement-level completion. In particular, actual authenticated customer/business journeys, cross-category integration, accessibility testing, numeric engagement/moderation KPIs, and external-provider flows remain unverified or explicitly incomplete. The source requires evidence, not merely code presence.
 
-## Implemented social surfaces
+## Prompt-to-evidence traceability
 
-- Public feed API with cursor pagination and view/category/type/source/location/price filters.
-- 14 card types and type-specific commerce actions.
-- Signed-session likes, favourites, saves, shares, comments/replies, reports, blocks, mutes, follows, and cart.
-- Stories, reels, and fail-closed live streaming provider boundaries.
-- Search tabs, category/type filters, and social/commerce composer controls.
-- Return-to-feed internal scroll restoration.
+Ranges below include every generated prompt ID from 001 through 063. Each source file is under [`prompts/003-social-feed/`](./prompts/003-social-feed/). Status is intentionally conservative: a domain contract test does not prove a complete browser/API journey.
 
-## Not fully verified
+| Prompt IDs | Requirement area | Implementation evidence | Current evidence and status |
+|---|---|---|---|
+| 001–006 | Social feed as the platform entry point; mixed user/business content; category-aware feed; card destinations; user-post and review-highlight concepts | [`apps/web/app/page.tsx`](../../apps/web/app/page.tsx), [`domains/social-platform/src/feed/`](../../domains/social-platform/src/feed/), [`apps/web/app/api/feed/`](../../apps/web/app/api/feed/) | Feed route and card contracts are tested. Real local API returns an empty public feed; review-highlight and all card journeys are not demonstrated. **Partial.** |
+| 007–012 | Feed records, engagement/ranking, pagination, For You/Following/Nearby/Trending, location, and snap scrolling | [`apps/web/app/api/feed/route.ts`](../../apps/web/app/api/feed/route.ts), [`domains/social-platform/test/prompt-006-012.test.mjs`](../../domains/social-platform/test/prompt-006-012.test.mjs), [`domains/social-platform/test/prompt-007.test.mjs`](../../domains/social-platform/test/prompt-007.test.mjs), [`domains/social-platform/test/prompt-008.test.mjs`](../../domains/social-platform/test/prompt-008.test.mjs), [`domains/social-platform/test/prompt-009.test.mjs`](../../domains/social-platform/test/prompt-009.test.mjs), [`domains/social-platform/test/prompt-010.test.mjs`](../../domains/social-platform/test/prompt-010.test.mjs), [`domains/social-platform/test/prompt-011.test.mjs`](../../domains/social-platform/test/prompt-011.test.mjs), [`domains/social-platform/test/prompt-012.test.mjs`](../../domains/social-platform/test/prompt-012.test.mjs) | Contracts and route code exist; the target feed-load and engagement/moderation rates from the source PDF have not been measured. **Partial.** |
+| 013–017 | Fourteen card types, consistent card anatomy, SVG icons, social/commerce actions, and accessible card menus | [`apps/web/app/page.tsx`](../../apps/web/app/page.tsx), [`apps/web/app/globals.css`](../../apps/web/app/globals.css), [`domains/social-platform/test/prompt-013-017.test.mjs`](../../domains/social-platform/test/prompt-013-017.test.mjs), prompt-specific tests 013–017 | Type/action contracts pass. Browser coverage used one temporary product fixture only; it does not prove all card types or keyboard flows. **Partial.** |
+| 018–022 | Customer composer, validation, privacy, draft/publish/schedule states | [`apps/web/app/create/`](../../apps/web/app/create/), [`apps/web/app/api/feed/posts/`](../../apps/web/app/api/feed/posts/), [`domains/social-platform/test/prompt-018-022.test.mjs`](../../domains/social-platform/test/prompt-018-022.test.mjs) | Domain validation tests pass; no authenticated create/publish journey was run in this audit. **Partial.** |
+| 023–028 | Business composer, business-specific listing fields, media, publish/boost/pin/cross-post options | [`apps/web/app/create/business/`](../../apps/web/app/create/business/), [`apps/web/app/api/feed/media/`](../../apps/web/app/api/feed/media/), [`domains/social-platform/test/prompt-023.test.mjs`](../../domains/social-platform/test/prompt-023.test.mjs), [`domains/social-platform/test/prompt-024-028.test.mjs`](../../domains/social-platform/test/prompt-024-028.test.mjs) | Listing contracts pass. Real approved-owner, upload-provider, and publish journeys remain unverified; Cloudinary is not exercised here. **Partial.** |
+| 029–032 | Likes, comments/replies, saves, shares, favourites, notifications, and engagement events | [`apps/web/app/page.tsx`](../../apps/web/app/page.tsx), [`apps/web/app/api/feed/posts/`](../../apps/web/app/api/feed/posts/), [`domains/social-platform/test/prompt-029-032.test.mjs`](../../domains/social-platform/test/prompt-029-032.test.mjs) | Contract tests pass. Browser test opened comments and confirmed guest-like redirects to login; authorized writes and notification delivery were not tested. **Partial.** |
+| 033–037 | Feed commerce, cart, booking/apply/ticket actions, equipment, and checkout boundaries | [`apps/web/app/api/feed/cart/`](../../apps/web/app/api/feed/cart/), [`apps/web/app/api/feed/book/`](../../apps/web/app/api/feed/book/), [`apps/web/app/api/feed/apply/`](../../apps/web/app/api/feed/apply/), [`apps/web/app/api/feed/buy-ticket/`](../../apps/web/app/api/feed/buy-ticket/), [`domains/social-platform/test/prompt-033-037.test.mjs`](../../domains/social-platform/test/prompt-033-037.test.mjs) | Cart/event contracts pass. Browser test confirmed guest add-to-cart redirects to login; authorized checkout/payment and other commerce outcomes were not exercised. **Partial.** |
+| 038–042 | Stories, reels, live-provider boundary, feed search, and filters | [`apps/web/app/api/feed/stories/`](../../apps/web/app/api/feed/stories/), [`apps/web/app/api/feed/reels/`](../../apps/web/app/api/feed/reels/), [`apps/web/app/api/feed/live/`](../../apps/web/app/api/feed/live/), [`domains/social-platform/test/prompt-038-042.test.mjs`](../../domains/social-platform/test/prompt-038-042.test.mjs) | Story expiry, reel duration, and filter contracts pass. Live streaming and media provider flows are not configured or verified. **Partial.** |
+| 043–048 | Source/category filters, search result types, safe profile routes, and category-specific profile tabs | [`apps/web/app/api/feed/search/`](../../apps/web/app/api/feed/search/), [`apps/web/app/api/feed/filter/`](../../apps/web/app/api/feed/filter/), [`apps/web/app/businesses/`](../../apps/web/app/businesses/), [`domains/social-platform/test/prompt-043.test.mjs`](../../domains/social-platform/test/prompt-043.test.mjs), [`domains/social-platform/test/prompt-044.test.mjs`](../../domains/social-platform/test/prompt-044.test.mjs), [`domains/social-platform/test/prompt-045.test.mjs`](../../domains/social-platform/test/prompt-045.test.mjs) | Contract/route tests pass. Browser confirmed one feed search field; actual search result and all profile-tab journeys were not run. **Partial.** |
+| 049–051 | Reporting, moderation, block/mute, and safety actions | [`apps/web/app/api/feed/report/`](../../apps/web/app/api/feed/report/), [`apps/web/app/api/feed/block/`](../../apps/web/app/api/feed/block/), [`apps/web/app/api/feed/mute/`](../../apps/web/app/api/feed/mute/), [`domains/social-platform/test/prompt-043-063.test.mjs`](../../domains/social-platform/test/prompt-043-063.test.mjs) | Action contracts exist. No authorized moderator decision, isolation, audit, or response-time journey was run. **Partial.** |
+| 052–054 | Analytics and KPI reporting | [`domains/social-platform/src/feed/index.ts`](../../domains/social-platform/src/feed/index.ts), [`domains/social-platform/test/prompt-043-063.test.mjs`](../../domains/social-platform/test/prompt-043-063.test.mjs) | KPI values are explicitly targets and `liveMeasured` is false. Engagement, commerce, moderation, and retention rates remain **not measured**. |
+| 055–060 | Education cards; time-bank/paid visibility; plain-language/accessibility; security/verification; data governance; cross-category integration | [`domains/social-platform/src/feed/`](../../domains/social-platform/src/feed/), [`apps/web/app/time-bank/`](../../apps/web/app/time-bank/), [`apps/web/app/plain-language/`](../../apps/web/app/plain-language/), [`apps/web/app/security-vault/`](../../apps/web/app/security-vault/), [`apps/web/app/data-governance/`](../../apps/web/app/data-governance/), [`apps/web/app/api/health/cross-category/`](../../apps/web/app/api/health/cross-category/) | Education type/profile contracts exist, but Education’s category workflows belong to its later module. Paid-provider, AI explanation, verification, export/deletion, and cross-category journeys are not verified; account deletion remains incomplete per `PROGRESS.md`. **Partial / externally or separately gated.** |
+| 061–062 | Free ordinary feed actions versus paid promotions; professional credentials without paid verification | [`apps/web/app/api/feed/route.ts`](../../apps/web/app/api/feed/route.ts), [`apps/web/app/api/feed/business/`](../../apps/web/app/api/feed/business/), [`apps/web/app/profile/`](../../apps/web/app/profile/) | Public feed retrieval is free and the public endpoint no longer falls back to demo posts. Promotion entitlements and credential verification are not demonstrated. **Partial.** |
+| 063 | Complete source-to-implementation audit, end-to-end/permission/integration/accessibility/migration checks, build, and stop before Document 004 | This report and [`docs/PROGRESS.md`](../PROGRESS.md) | Focused tests/builds pass, but multiple required journeys/KPIs and valid viewport screenshots are missing. **Does not pass; stop here.** |
 
-- No public feed posts were present in the configured database, so screenshots show the empty state.
-- External provider journeys remain unconfigured: Cloudinary, Live streaming, SMS/email, payment checkout,
-  live AI, notifications, and matching provider delivery.
-- Exact live reference CSS and computed values were not fully available; the implementation uses current
-  repository tokens and reference-derived layout.
+## Fixes made during this audit
+
+- Removed the public API's fallback query for `isDemo: true` posts. Demo records are no longer exposed when there are no real public posts; no database rows were deleted.
+- Fixed the mobile feed flex chain. The feed layout now stretches its main column so a post card fills the available stream height and its action buttons are not covered by the feed column.
+- Added accessible names to icon-only guest Login and Register links.
+- Added focused regression tests in [`domains/social-platform/test/prompt-063.test.mjs`](../../domains/social-platform/test/prompt-063.test.mjs).
+
+## Actual validation
+
+- `npm.cmd test --workspace @bidhaalink/domain-social-platform` — **47 passed, 0 failed**.
+- `npm.cmd run build --workspace @bidhaalink/domain-social-platform` — **passed**.
+- `npm.cmd run typecheck --workspace @bidhaalink/web` — **passed**.
+- `npm.cmd run build --workspace @bidhaalink/web` — **passed**, 127 routes generated. The first attempt failed because the standalone shell lacked `DATABASE_URL`; rerun succeeded after loading the existing ignored root `.env.local` value privately. No value was printed.
+- `Invoke-WebRequest http://localhost:3000/api/feed?limit=1` — **200**, `{"posts":[],"nextCursor":null,"view":"for_you"}`. This confirmed the configured database had no public feed rows and the route did not serve demo fallbacks.
+- Local browser, temporary route-mocked fixture only (no DB writes): at 390×844, feed card and stream measured about 551 CSS pixels; clicking Comment opened the comments panel; Like and Add to cart as a guest each redirected to `/login?next=%2F`; the displayed fixture price was `KSh 2,500`. The fixture was never persisted.
+- Playwright reported `innerWidth=390`, `innerHeight=844`, and document scroll width 375 (the viewport's scrollbar accounts for the difference; no horizontal overflow was reported). At the requested 1366×768 setting, it reported one feed search input, no bottom navigation, and document scroll width 1351 (again narrower than the viewport due to the scrollbar).
+- `git diff --check` — **passed**.
+
+## Not verified / blocking acceptance
+
+- The integrated local preview produced cropped screenshots (the page content occupies only part of the image). Existing files under `docs/proof/step-4/` are not accepted as current 390×844 and 1366×768 proof. Do not claim the screenshot requirement is satisfied.
+- The database has no real public posts, and no authorized customer/business test identities were used. All authenticated create, publish, moderation, cart/checkout, booking, ticket, and notification journeys remain unverified.
+- Cross-category integration tests, full keyboard/screen-reader testing, and migration checks were not run as part of this audit.
+- Source-defined numerical performance and reliability targets—including feed-load and engagement/moderation rates—have not been measured against production-like data. KPI contracts are targets, not results.
+- Cloudinary uploads, payment/checkout, live streaming, live AI, SMS/email, and production scheduled publishing are not demonstrated. Keep these capabilities disabled or explicitly unconfigured where applicable.
+- The independent source PDF `003-SOCIAL FEED(1).pdf` is absent; the master PDF's embedded Document 003 (pages 153–222) was used. The complete leaf-level trace from every original PDF field to runtime evidence remains open.
+
+## Stop gate
+
+Social Feed is **not accepted as complete**. Do not begin Document 004 until the owner explicitly accepts this audit and the blocking evidence/gaps are resolved or explicitly accepted.

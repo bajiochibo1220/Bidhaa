@@ -118,18 +118,6 @@ export async function GET(request: Request): Promise<Response> {
         saves: actorId ? { where: { userId: actorId }, select: { id: true } } : false,
       },
     });
-    if (rows.length === 0) {
-      rows = await database.socialFeedPost.findMany({
-        where: { ...where, isDemo: true },
-        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-        take: view === 'trending' ? 200 : limit + 1,
-        include: {
-          _count: { select: { engagements: true, comments: true, saves: true, shares: true } },
-          engagements: actorId ? { where: { userId: actorId }, select: { type: true } } : false,
-          saves: actorId ? { where: { userId: actorId }, select: { id: true } } : false,
-        },
-      });
-    }
     if (view === 'nearby' && latitude !== undefined && longitude !== undefined) {
       const toRadians = (value: number) => value * Math.PI / 180;
       const distance = (row: (typeof rows)[number]) => {

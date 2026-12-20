@@ -38,7 +38,7 @@
 - Social media upload increment: Cloudinary credentials are present in local ignored environment files (values not displayed); web typecheck and production build pass with 123 routes, including signed-upload and confirmation endpoints. No real media upload was sent to the external storage provider during this verification.
 - Similar products increment: no demo candidates are returned; web build passes with 123 routes, Social domain tests pass (30/30), and Social domain build passes.
 - Business composer and filter increment: signed-in approved business applications are loaded and selected via the shared picker; web TypeScript check passes. Price ranges are validated and applied in the database query.
-- Social milestone verification: Social domain suite passes 30/30; Social domain TypeScript build passes; web typecheck passes; Next.js production build passes with 123 routes. `git diff --check` reports no whitespace errors.
+- Social audit update: public `/api/feed` no longer falls back to demo records; an empty configured feed remains empty. Fixed the mobile card-height/flex layout and added accessible names to guest Login/Register icons. Social domain suite passes 47/47, Social domain build and web typecheck pass, and web production build passes with 127 routes. A browser-only fixture verified product price formatting, comments-panel opening, and guest Like/Add-to-cart redirects without database writes.
 - Shared category config increment: web and shared-kernel typechecks pass; Next.js production build passes with 124 routes. All 20 configs were synchronized into the configured database. Visual/admin edit journey and deployed behavior are not yet browser-verified.
 - Scheduled Social publishing increment: database migration applied; Prisma client generation, web typecheck, production build (125 routes) and Social domain tests (30/30) pass. The cron endpoint fails closed unless `CRON_SECRET` is configured. That variable is absent from the local root `.env.local`; deployed Vercel configuration and cron execution remain unverified.
 - Shared-kernel test suite currently passes 317/326. Nine prompt checks fail: 036 (legacy navigation link), 043 (emergency UI contract), 071 (favourites UI contract), two 077 aggregation/search contracts, 082 (registry read API contract), 086 (explanation UI contract), 087 (security-vault UI contract), and 088 (data-governance UI contract). These need individual triage; no full shared-kernel acceptance claim is made.
@@ -46,10 +46,10 @@
 
 ### Not verified / not complete
 
-- No Playwright runtime is installed/available in this workspace. Required 390x844 and 1366x768 screenshots, visual overlap/horizontal-scroll review, and performance measurements have not been produced for this milestone.
+- Local browser automation was available for this audit, but its integrated-preview screenshot output is cropped and cannot be accepted as proof at 390x844 or 1366x768. The browser reported target viewport metrics and no horizontal document overflow, but this does not replace valid screenshots or full visual review. Source-defined performance and engagement KPIs remain unmeasured.
 - No deployed preview URL is available in this task; full production route journeys, real customer/business accounts and Health appointment journeys have not been run. The shared-kernel/Health migration was applied to the configured database.
 - Health staff invites only grant access to an existing active account; no SMS/email invitation delivery exists. Referral intake and partner-link management are implemented; insurance verification workflows and emergency response dispatch are not. Insurance/referral/emergency public information is editable in the facility profile; notices, camps, jobs and assets now have management workflows.
-- The moderation account action currently records a review outcome; it does not suspend/ban an account. The category editor is an audited JSON configuration editor with editable display name and order; it does not yet provide structured per-field editing, category creation, or deletion.
+- The moderation account action currently records a review outcome; it does not suspend/ban an account. Social Feed moderation and authenticated customer/business journeys have not been end-to-end browser-verified. The category editor is an audited JSON configuration editor with editable display name and order; it does not yet provide structured per-field editing, category creation, or deletion.
 - Social customer photo/video upload and compression are wired to signed Cloudinary endpoints locally; actual external upload, deployed storage configuration, story/reel uploads and live ranking remain unverified or unimplemented. Similar product recommendations are implemented from public database records but have no seeded data to demonstrate results.
 - Scheduled posts are implemented in the local app, but timed publication in production is not verified until `CRON_SECRET` is configured there and the deployed Cron run is observed.
 - Account deletion is not yet connected to a complete production data-rights workflow. Confirm existing data-governance request APIs before treating deletion as available.
@@ -65,7 +65,7 @@
 
 - Preview: not deployed for this milestone.
 - `docs/proof/step-7/` contains earlier screenshots; they are not proof of the current shared kernel, Social, or Health milestone.
-- Save new accepted screenshots in `docs/proof/step-3/`, `step-4/`, and `step-6/` after browser access becomes available.
+- The existing `docs/proof/step-4/` screenshots are stale/cropped and are not accepted as current Social Feed viewport proof. New full 390x844 and 1366x768 screenshots are still required.
 
 ## Shared Kernel verification
 
