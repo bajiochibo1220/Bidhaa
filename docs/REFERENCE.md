@@ -2,7 +2,18 @@
 
 ## Evidence and limitations
 
-The supplied PDF says the reference is `https://bidhaa-link-duj6.vercel.app/marketplace` and must only be inspected read-only. The available browser tool could not open that URL, and Playwright is not installed in this workspace. The exact live CSS, behavior and computed values therefore remain unverified. The PDF's detailed screenshot descriptions and the six JPEGs attached by the owner are the current visual source. Do not claim a live-site comparison from this document.
+The supplied PDF identifies `https://bidhaa-link-duj6.vercel.app/marketplace` as the reference and requires read-only inspection. The live public marketplace is now accessible with Playwright in this workspace. It was reviewed at 390x844 and 1366x768 without registration, sign-in or posting. Proof captures are stored in `docs/proof/step-1/`. A live video request was observed but aborted by the browser, and one live navigation attempt was interrupted; these do not invalidate the static layout findings.
+
+## Verified live marketplace observations
+
+- The public first screen is a full-height social/commerce feed, not a separate Community home page.
+- The desktop shell uses a compact pale-green header and a black feed canvas. Guest controls are Login and Register; the live route also exposes a Super Admin sign-in link.
+- The phone shell keeps the brand at the left, guest controls at the right, and a three-button icon bar for Social, Businesses and Ask BidhaaLink.
+- Search and refresh are placed in the feed controls. The live page has one primary marketplace search at a time.
+- Posts are media-first: the seller row sits above the media, commerce actions are adjacent to the seller, and product title, price, Similar and description sit in a dark bottom panel.
+- The live feed contains product and service posts. Supported actions include Let's talk, Add to cart, More and Similar.
+- At 390px the document measured 390px wide with no horizontal overflow.
+- The live CSS and content still contain reference bugs: unformatted `Ksh 2500.00` prices, emoji/text-symbol imagery, `??`-style or emoji icon fallback risk, zero-count Similar labels, and media loading behavior that can abort video requests.
 
 The PDF describes eleven screenshots. Six JPEG files were accessible in the workspace and are preserved in `docs/reference/owner-screenshots/01.jpg`–`06.jpg`. Five screenshots are not available as local files. The screenshots that were directly supplied in the chat also include desktop views; use those visible references during review, but do not fabricate local proof files for them.
 

@@ -2,6 +2,15 @@
 
 ## Current milestone: shared kernel, Social feed and Health
 
+## Step 1: old BidhaaLink reference study
+
+- Studied the live read-only public marketplace at `https://bidhaa-link-duj6.vercel.app/marketplace` at 390x844 and 1366x768.
+- Saved desktop and mobile reference captures in `docs/proof/step-1/`.
+- Verified all six supplied owner screenshots in `docs/reference/owner-screenshots/`.
+- Recorded live visual structure and known reference defects in `docs/REFERENCE.md` and `docs/REFERENCE_BUGS.md`.
+- No registration, login, posting, cart or external mutation was performed.
+- Live mobile measurement reported `390px` viewport width and `390px` document scroll width, with no horizontal overflow.
+
 ### Implemented in the workspace
 
 - Shared signed-session/password/MFA primitives and customer/business registration and login routes; business owners must have an approved application, while authorized Health staff use facility membership. Super-admin creation is a server-side seed command, not a public form.
