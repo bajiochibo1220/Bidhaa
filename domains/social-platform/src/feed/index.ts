@@ -400,6 +400,13 @@ export function validateComment(content: string, parentCommentId: string | null,
   return true;
 }
 
+export function validateCommentMentions(userIds: readonly string[]): true {
+  if (userIds.length > 10 || userIds.some((userId) => !userId.trim() || userId.length > 200) || new Set(userIds).size !== userIds.length) {
+    throw new TypeError('Comment mentions must contain up to ten unique accounts');
+  }
+  return true;
+}
+
 export function getShareChannels(): readonly string[] {
   return Object.freeze(['feed','story','dm','whatsapp','sms','email','external','copy_link']);
 }

@@ -1563,6 +1563,7 @@ model SocialFeedComment {
   parentCommentId String?
   content   String
   mediaUrls String[]      @default([])
+  mentions  String[]      @default([])
   createdAt DateTime      @default(now())
   updatedAt DateTime      @updatedAt
   deletedAt DateTime?
@@ -1681,6 +1682,7 @@ model PostComment {
   parentCommentId String?
   content         String
   media           String[]      @default([])
+  mentions        String[]      @default([])
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
   deletedAt       DateTime?

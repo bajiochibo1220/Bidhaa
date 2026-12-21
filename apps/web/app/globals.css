@@ -2034,6 +2034,28 @@ body:has(.feed-page) .chat-launcher { display: grid; }
   border-radius: 12px;
   object-fit: cover;
 }
+.feed-mention-suggestions {
+  display: grid;
+  gap: 4px;
+  max-height: 180px;
+  overflow: auto;
+  border: 1px solid #39443d;
+  border-radius: 12px;
+  background: #171c18;
+  padding: 6px;
+}
+.feed-mention-suggestions button {
+  min-height: 40px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #e7f2e9;
+  text-align: left;
+  padding: 8px 10px;
+}
+.feed-mention-suggestions button:hover,
+.feed-mention-suggestions button:focus-visible { background: #24352a; }
+.feed-mention-summary { color: #a7dfb4; font-size: 12px; }
 .feed-comment-replies article {
   display: block;
 }

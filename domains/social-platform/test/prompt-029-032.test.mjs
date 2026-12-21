@@ -6,6 +6,7 @@ import {
   SOCIAL_REACTIONS,
   isSocialReaction,
   validateComment,
+  validateCommentMentions,
   getShareChannels,
   getModerationReasons,
 } from '../src/feed/index.ts';
@@ -25,6 +26,13 @@ test('Prompt 029 allows image-only comments with up to four attachments', () => 
   assert.equal(validateComment('Caption', null, 4), true);
   assert.throws(() => validateComment('', null, 0), /content/i);
   assert.throws(() => validateComment('Caption', null, 5), /media/i);
+});
+
+test('Prompt 029 accepts up to ten unique valid mentioned accounts', () => {
+  assert.equal(validateCommentMentions(['account-1', 'account-2']), true);
+  assert.throws(() => validateCommentMentions(['account-1', 'account-1']), /mentions/i);
+  assert.throws(() => validateCommentMentions(['']), /mentions/i);
+  assert.throws(() => validateCommentMentions(Array.from({ length: 11 }, (_, index) => `account-${index}`)), /ten/i);
 });
 
 test('Prompt 029-032 exposes share and moderation channels', () => {
