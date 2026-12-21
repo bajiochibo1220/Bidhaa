@@ -39,7 +39,7 @@ type FeedPost = {
   currency?: string;
   eventAt?: string;
   counts?: { likes: number; comments: number; saves: number; shares: number };
-  viewer?: { liked: boolean; favourited: boolean; saved: boolean; reaction?: SocialReaction | null };
+  viewer?: { liked: boolean; favourited: boolean; saved: boolean; following?: boolean; reaction?: SocialReaction | null };
   allowComments?: boolean;
   allowShares?: boolean;
   allowSaves?: boolean;
@@ -303,6 +303,7 @@ export default function HomePage() {
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState('');
   const [productQuantities, setProductQuantities] = useState<Record<string, number>>({});
+  const [followPending, setFollowPending] = useState<Record<string, boolean>>({});
   const loadMoreRef = useRef<HTMLDivElement>(null);
   const feedStreamRef = useRef<HTMLDivElement>(null);
   const loadingMoreRef = useRef(false);
@@ -522,14 +523,27 @@ export default function HomePage() {
     setActivePanel('share');
   };
 
-  const recordShare = async (post: FeedPost, channel: 'copy_link' | 'whatsapp' | 'sms' | 'email' | 'external') => {
+  const recordShare = async (post: FeedPost, channel: 'copy_link' | 'whatsapp' | 'sms' | 'email' | 'external' | 'facebook' | 'twitter') => {
     const href = `${window.location.origin}/feed/${encodeURIComponent(post.id)}`;
+    const externalUrl = channel === 'facebook'
+      ? `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(href)}`
+      : channel === 'twitter'
+        ? `https://twitter.com/intent/tweet?url=${encodeURIComponent(href)}&text=${encodeURIComponent(post.title ?? post.body)}`
+        : channel === 'whatsapp'
+          ? `https://wa.me/?text=${encodeURIComponent(`${post.title ?? post.authorName} ${href}`)}`
+          : null;
+    const shareWindow = externalUrl ? window.open('about:blank', '_blank') : null;
+    if (externalUrl && !shareWindow) {
+      setActionMessage('Your browser blocked the share window. Allow pop-ups or copy the post link instead.');
+      return;
+    }
+    if (shareWindow) shareWindow.opener = null;
     const shared = await runPostAction(`/api/feed/posts/${encodeURIComponent(post.id)}/share`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ channel }),
     }, channel === 'copy_link' ? 'Post link copied.' : 'Post shared.');
-    if (!shared) return;
+    if (!shared) { shareWindow?.close(); return; }
     updatePost(post.id, (item) => ({ ...item, counts: { likes: item.counts?.likes ?? 0, comments: item.counts?.comments ?? 0, saves: item.counts?.saves ?? 0, shares: (item.counts?.shares ?? 0) + 1 } }));
     if (channel === 'copy_link') {
       try {
@@ -538,8 +552,8 @@ export default function HomePage() {
       } catch {
         setActionMessage('The link could not be copied. Copy it from your browser address bar.');
       }
-    } else if (channel === 'whatsapp') {
-      window.open(`https://wa.me/?text=${encodeURIComponent(`${post.title ?? post.authorName} ${href}`)}`, '_blank', 'noopener,noreferrer');
+    } else if (externalUrl && shareWindow) {
+      shareWindow.location.href = externalUrl;
     } else if (channel === 'sms') {
       window.location.href = `sms:?body=${encodeURIComponent(`${post.title ?? post.authorName} ${href}`)}`;
     } else if (channel === 'email') {
@@ -775,21 +789,40 @@ export default function HomePage() {
   };
 
   const followAuthor = async (post: FeedPost) => {
+    if (followPending[post.authorId]) return;
+    const previousFollowing = Boolean(post.viewer?.following);
+    const nextFollowing = !previousFollowing;
+    const setAuthorFollowing = (following: boolean) => setPosts((current) => current.map((item) => item.authorId === post.authorId
+      ? { ...item, viewer: { liked: Boolean(item.viewer?.liked), favourited: Boolean(item.viewer?.favourited), saved: Boolean(item.viewer?.saved), following, reaction: item.viewer?.reaction ?? null } }
+      : item));
+    setAuthorFollowing(nextFollowing);
+    setFollowPending((current) => ({ ...current, [post.authorId]: true }));
     try {
-      const response = await fetch('/api/feed/follow', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ followingId: post.authorId }),
+      const response = await fetch(`/api/feed/follow${previousFollowing ? `?followingId=${encodeURIComponent(post.authorId)}` : ''}`, {
+        method: previousFollowing ? 'DELETE' : 'POST',
+        ...(!previousFollowing ? {
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ followingId: post.authorId }),
+        } : {}),
       });
       if (response.status === 401) {
+        setAuthorFollowing(previousFollowing);
         window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`);
         return;
       }
       const result = await response.json() as { following?: boolean; error?: string };
-      if (!response.ok) setActionMessage(result.error ?? 'You could not follow this account.');
-      else setActionMessage(result.following ? 'Following' : 'You are no longer following this account.');
+      if (!response.ok || typeof result.following !== 'boolean') {
+        setAuthorFollowing(previousFollowing);
+        setActionMessage(result.error ?? 'You could not update this follow.');
+      } else {
+        setAuthorFollowing(result.following);
+        setActionMessage(result.following ? 'Following' : 'You are no longer following this account.');
+      }
     } catch {
+      setAuthorFollowing(previousFollowing);
       setActionMessage('You could not follow this account. Please try again.');
+    } finally {
+      setFollowPending((current) => ({ ...current, [post.authorId]: false }));
     }
   };
 
@@ -1069,7 +1102,7 @@ export default function HomePage() {
               {posts.map((post) => (
                 <article className="feed-card" data-card-type={post.cardType ?? 'user-post'} key={post.id}>
                   <div className="feed-post-seller">
-                    <header className="feed-card-author"><button type="button" className="feed-avatar-link" aria-label={`View ${post.authorName} profile`} onClick={() => saveAndNavigate(getFeedAuthorHref(post))}><span className="feed-avatar" aria-hidden="true">{post.authorName.trim().slice(0, 1).toUpperCase() || 'B'}</span></button><div className="feed-author-meta"><button className="feed-author-link" type="button" onClick={() => saveAndNavigate(getFeedAuthorHref(post))}><strong>{post.authorName}</strong></button>{post.authorVerified && <span className="feed-verified" aria-label="Verified business">Verified</span>}<span className="feed-post-time">{formatPostTime(post.createdAt)}{(post.locationLabel || post.landmark) ? ` · ${post.landmark ?? post.locationLabel}` : ''}</span></div><button className="feed-follow-button" type="button" onClick={() => void followAuthor(post)}>Follow</button></header>
+                    <header className="feed-card-author"><button type="button" className="feed-avatar-link" aria-label={`View ${post.authorName} profile`} onClick={() => saveAndNavigate(getFeedAuthorHref(post))}><span className="feed-avatar" aria-hidden="true">{post.authorName.trim().slice(0, 1).toUpperCase() || 'B'}</span></button><div className="feed-author-meta"><button className="feed-author-link" type="button" onClick={() => saveAndNavigate(getFeedAuthorHref(post))}><strong>{post.authorName}</strong></button>{post.authorVerified && <span className="feed-verified" aria-label="Verified business">Verified</span>}<span className="feed-post-time">{formatPostTime(post.createdAt)}{(post.locationLabel || post.landmark) ? ` · ${post.landmark ?? post.locationLabel}` : ''}</span></div><button className="feed-follow-button" type="button" aria-label={`${post.viewer?.following ? 'Unfollow' : 'Follow'} ${post.authorName}`} aria-pressed={Boolean(post.viewer?.following)} disabled={Boolean(followPending[post.authorId])} onClick={() => void followAuthor(post)}>{post.viewer?.following ? 'Following' : 'Follow'}</button></header>
                     <div className="feed-commerce-actions">
                       {post.cardType === 'product' && <><button type="button" onClick={() => void startChat(post)}><FeedIcon name="comment"/><span>Let’s talk</span></button><div className="feed-quantity"><button type="button" aria-label="Decrease quantity" onClick={() => setProductQuantities((current) => ({ ...current, [post.id]: Math.max(1, (current[post.id] ?? 1) - 1) }))}>−</button><span aria-live="polite">{productQuantities[post.id] ?? 1}</span><button type="button" aria-label="Increase quantity" onClick={() => setProductQuantities((current) => ({ ...current, [post.id]: Math.min(99, (current[post.id] ?? 1) + 1) }))}>+</button></div><button type="button" onClick={() => void addToCart(post)}><FeedIcon name="cart"/><span>Add to cart</span></button><button type="button" onClick={() => void showSimilarProducts(post)}>Similar</button></>}
                       {post.cardType === 'service' && <><button type="button" onClick={() => void startChat(post)}><FeedIcon name="comment"/><span>Let’s talk</span></button>{post.category === 'health' && <a href={`/health/book/${encodeURIComponent(post.businessId ?? post.authorId)}`}>Book appointment</a>}</>}
@@ -1132,7 +1165,7 @@ export default function HomePage() {
         {activePanel === 'reactions' && selectedPost && <aside className="feed-context-panel" role="dialog" aria-modal="false" aria-labelledby="feed-reactions-title"><header><div><p>People who reacted to</p><h2 id="feed-reactions-title">{selectedPost.title ?? selectedPost.authorName}</h2></div><button type="button" aria-label="Close reactions" onClick={() => setActivePanel(null)}>Close</button></header><div className="feed-comments-list">{reactionLoading && <p role="status">Loading reactions…</p>}{reactionError && <div role="alert"><p>{reactionError}</p><button type="button" onClick={() => void showReactions(selectedPost)}>Retry</button></div>}{reactionSummary && <><div className="feed-reaction-breakdown" aria-label="Reaction breakdown">{SOCIAL_REACTIONS.filter((reaction) => reactionSummary.counts[reaction] > 0).map((reaction) => <span key={reaction}><FeedIcon name={REACTION_PRESENTATION[reaction].icon}/>{REACTION_PRESENTATION[reaction].label} {reactionSummary.counts[reaction]}</span>)}</div>{reactionSummary.people.length === 0 ? <p>No active member reactions are available to show.</p> : <>{reactionSummary.total > reactionSummary.people.length && <p>Showing the {reactionSummary.people.length} most recent active members.</p>}{reactionSummary.people.map((person, index) => <article className="feed-reaction-person" key={`${person.displayName}-${index}`}><span className="feed-avatar" aria-hidden="true">{person.displayName.trim().slice(0, 1).toUpperCase() || 'B'}</span><strong>{person.displayName}</strong><span><FeedIcon name={REACTION_PRESENTATION[person.reaction].icon}/>{REACTION_PRESENTATION[person.reaction].label}</span></article>)}</>}</>}</div></aside>}
         {activePanel === 'similar' && selectedPost && <aside className="feed-context-panel" role="dialog" aria-modal="false" aria-labelledby="feed-similar-title"><header><div><p>More in {categories.find((item) => item.slug === selectedPost.category)?.name ?? selectedPost.category}</p><h2 id="feed-similar-title">Similar products</h2></div><button type="button" aria-label="Close similar products" onClick={() => setActivePanel(null)}>Close</button></header>{similarLoading && <p role="status">Loading similar products…</p>}{similarError && <p role="alert">{similarError}</p>}{!similarLoading && !similarError && similarItems.length === 0 && <p>No similar public products are available right now.</p>}<div className="feed-comments-list">{similarItems.map((item) => <article key={item.id}><h3>{item.title ?? item.authorName}</h3>{item.price !== undefined && item.currency === 'KES' && <strong>KSh {new Intl.NumberFormat('en-KE').format(item.price)}</strong>}<p>{item.body}</p><a href={`/feed/${encodeURIComponent(item.id)}`}>View product</a></article>)}</div></aside>}
         {activePanel === 'comments' && selectedPost && <aside className="feed-context-panel" role="dialog" aria-modal="false" aria-labelledby="feed-comments-title"><header><div><p>Comments on</p><h2 id="feed-comments-title">{selectedPost.title ?? selectedPost.authorName}</h2></div><button type="button" aria-label="Close comments" onClick={() => setActivePanel(null)}>Close</button></header>{commentError && <p role="alert">{commentError}</p>}<div className="feed-comments-list" role="log" aria-live="polite">{commentsLoading ? <p role="status">Loading comments…</p> : comments.length === 0 ? <p>No comments yet. Start the conversation.</p> : comments.map((comment) => renderComment(comment))}</div><form onSubmit={(event) => void sendComment(event)}>{replyTo && <div className="feed-replying"><span>Replying to {replyTo.userId === 'unknown' ? 'BidhaaLink member' : 'Member'}</span><button type="button" onClick={() => setReplyTo(null)}>Cancel</button></div>}<label><span className="sr-only">{replyTo ? 'Write a reply' : 'Write a comment'}</span><textarea value={commentText} onChange={(event) => { const value = event.target.value; setCommentText(value); setCommentMentions((current) => current.filter((mention) => value.includes(`@${mention.name}`))); }} maxLength={2000} placeholder={replyTo ? 'Write a reply' : 'Write a comment'} /></label>{(mentionLoading || mentionSuggestions.length > 0) && <div className="feed-mention-suggestions" role="group" aria-label="Mention suggestions">{mentionLoading && <p role="status">Finding people…</p>}{mentionSuggestions.map((mention) => <button key={mention.id} type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => selectCommentMention(mention)} aria-label={`Mention ${mention.name}`}>@{mention.name}</button>)}</div>}{commentMentions.length > 0 && <p className="feed-mention-summary">Mentioning {commentMentions.map((mention) => `@${mention.name}`).join(', ')}</p>}<FeedMediaUpload format="photo" mediaUrls={commentMediaUrls} onChange={setCommentMediaUrls} onBusyChange={setCommentUploading} nextPath="/" purpose="comment" maxFiles={4}/><button type="submit" className="auth-primary" disabled={commentUploading || (!commentText.trim() && commentMediaUrls.length === 0)}>{replyTo ? 'Reply' : 'Comment'}</button></form></aside>}
-        {activePanel === 'share' && selectedPost && <aside className="feed-context-panel feed-share-panel" role="dialog" aria-modal="false" aria-labelledby="feed-share-title"><header><div><p>{selectedPost.authorName}</p><h2 id="feed-share-title">Share post</h2></div><button type="button" aria-label="Close share options" onClick={() => setActivePanel(null)}>Close</button></header><div className="feed-share-options" role="group" aria-label="Share destinations"><button type="button" onClick={() => void recordShare(selectedPost, 'copy_link')}><FeedIcon name="share"/><span>Copy link</span></button><button type="button" onClick={() => void recordShare(selectedPost, 'whatsapp')}><FeedIcon name="message"/><span>WhatsApp</span></button><button type="button" onClick={() => void recordShare(selectedPost, 'sms')}><FeedIcon name="message"/><span>SMS</span></button><button type="button" onClick={() => void recordShare(selectedPost, 'email')}><FeedIcon name="mail"/><span>Email</span></button>{typeof navigator !== 'undefined' && 'share' in navigator && <button type="button" onClick={() => void recordShare(selectedPost, 'external')}><FeedIcon name="share"/><span>More apps</span></button>}</div></aside>}
+        {activePanel === 'share' && selectedPost && <aside className="feed-context-panel feed-share-panel" role="dialog" aria-modal="false" aria-labelledby="feed-share-title"><header><div><p>{selectedPost.authorName}</p><h2 id="feed-share-title">Share post</h2></div><button type="button" aria-label="Close share options" onClick={() => setActivePanel(null)}>Close</button></header><div className="feed-share-options" role="group" aria-label="Share destinations"><button type="button" onClick={() => void recordShare(selectedPost, 'copy_link')}><FeedIcon name="share"/><span>Copy link</span></button><button type="button" onClick={() => void recordShare(selectedPost, 'whatsapp')}><FeedIcon name="message"/><span>WhatsApp</span></button><button type="button" onClick={() => void recordShare(selectedPost, 'sms')}><FeedIcon name="message"/><span>SMS</span></button><button type="button" onClick={() => void recordShare(selectedPost, 'email')}><FeedIcon name="mail"/><span>Email</span></button><button type="button" onClick={() => void recordShare(selectedPost, 'facebook')}><FeedIcon name="share"/><span>Facebook</span></button><button type="button" onClick={() => void recordShare(selectedPost, 'twitter')}><FeedIcon name="share"/><span>Twitter</span></button>{typeof navigator !== 'undefined' && 'share' in navigator && <button type="button" onClick={() => void recordShare(selectedPost, 'external')}><FeedIcon name="share"/><span>More apps</span></button>}</div></aside>}
         {activePanel === 'report' && selectedPost && <aside className="feed-context-panel" role="dialog" aria-modal="false" aria-labelledby="feed-report-title"><header><div><p>Keep the community safe</p><h2 id="feed-report-title">Report this post</h2></div><button type="button" aria-label="Close report form" onClick={() => setActivePanel(null)}>Close</button></header><form onSubmit={(event) => void submitReport(event)}><label>Reason<Picker label="Report reason" value={reportReason} options={[{ value: 'spam', label: 'Spam' }, { value: 'harassment', label: 'Harassment' }, { value: 'misinformation', label: 'Misleading information' }, { value: 'violence', label: 'Violence' }, { value: 'nudity', label: 'Nudity' }, { value: 'hate', label: 'Hateful content' }, { value: 'other', label: 'Other' }]} onChange={(value) => setReportReason(value ?? 'other')}/></label><label>Additional details <span className="auth-optional">optional</span><textarea value={reportNotes} onChange={(event) => setReportNotes(event.target.value)} maxLength={1000}/></label><p>Reports are reviewed by BidhaaLink moderators. The post author will not see who sent this report.</p><button className="auth-primary" type="submit">Send report</button></form></aside>}
         {activePanel === 'comment-report' && selectedComment && <aside className="feed-context-panel" role="dialog" aria-modal="false" aria-labelledby="feed-comment-report-title">
           <header><div><p>Keep the community safe</p><h2 id="feed-comment-report-title">Report this comment</h2></div><button type="button" aria-label="Close comment report form" onClick={() => { setActivePanel(null); setSelectedComment(null); }}>Close</button></header>

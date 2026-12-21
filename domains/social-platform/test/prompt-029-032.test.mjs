@@ -36,7 +36,7 @@ test('Prompt 029 accepts up to ten unique valid mentioned accounts', () => {
 });
 
 test('Prompt 029-032 exposes share and moderation channels', () => {
-  assert.deepEqual(getShareChannels(), ['feed','story','dm','whatsapp','sms','email','external','copy_link']);
+  assert.deepEqual(getShareChannels(), ['feed','story','dm','whatsapp','sms','email','external','copy_link','facebook','twitter']);
   assert.ok(getModerationReasons().includes('misinformation'));
   assert.ok(getModerationReasons().includes('harassment'));
 });

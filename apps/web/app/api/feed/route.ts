@@ -150,6 +150,12 @@ export async function GET(request: Request): Promise<Response> {
     const hasMore = rows.length > limit;
     const page = hasMore ? rows.slice(0, limit) : rows;
     const pageIds = page.map(({ id }) => id);
+    const followedAuthorIds = actorId && page.length
+      ? new Set((await database.socialFollow.findMany({
+        where: { followerId: actorId, followingId: { in: [...new Set(page.map(({ authorId }) => authorId))] } },
+        select: { followingId: true },
+      })).map(({ followingId }) => followingId))
+      : new Set<string>();
     const likeCounts = pageIds.length ? await database.socialFeedEngagement.groupBy({ by: ['postId'], where: { postId: { in: pageIds }, type: { in: [...SOCIAL_REACTIONS] } }, _count: { _all: true } }) : [];
     const likeCountByPost = new Map(likeCounts.map((row) => [row.postId, row._count._all]));
     const posts = filterSocialFeedByCategory(page.map((record) => ({
@@ -187,6 +193,7 @@ export async function GET(request: Request): Promise<Response> {
         liked: actorId ? record.engagements.some(({ type }) => type === 'like') : false,
         favourited: actorId ? record.engagements.some(({ type }) => type === 'favourite') : false,
         saved: actorId ? record.saves.length > 0 : false,
+        following: actorId ? followedAuthorIds.has(record.authorId) : false,
       },
     })), category);
     const last = page.at(-1);

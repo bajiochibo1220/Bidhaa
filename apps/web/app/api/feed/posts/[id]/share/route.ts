@@ -9,7 +9,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   let body: { channel?: unknown };
   try { body = await request.json(); } catch { return Response.json({ error: 'Request body must be valid JSON', code: 'VALIDATION' }, { status: 400 }); }
   const channel = typeof body.channel === 'string' ? body.channel : 'copy_link';
-  if (!['feed','story','dm','whatsapp','sms','email','external','copy_link'].includes(channel)) {
+  if (!['feed','story','dm','whatsapp','sms','email','external','copy_link','facebook','twitter'].includes(channel)) {
     return Response.json({ error: 'Invalid share channel', code: 'VALIDATION' }, { status: 400 });
   }
   try {

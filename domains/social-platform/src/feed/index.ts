@@ -408,7 +408,7 @@ export function validateCommentMentions(userIds: readonly string[]): true {
 }
 
 export function getShareChannels(): readonly string[] {
-  return Object.freeze(['feed','story','dm','whatsapp','sms','email','external','copy_link']);
+  return Object.freeze(['feed','story','dm','whatsapp','sms','email','external','copy_link','facebook','twitter']);
 }
 
 export function getModerationReasons(): readonly string[] {
