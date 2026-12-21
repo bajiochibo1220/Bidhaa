@@ -1911,6 +1911,9 @@ body:has(.feed-page) .chat-launcher { display: grid; }
 .feed-reaction-person > .feed-avatar { width: 34px; height: 34px; flex: 0 0 34px; }
 .feed-reaction-person > strong { flex: 1 1 auto; overflow-wrap: anywhere; }
 .feed-reaction-person > span:last-child { color: #bac5bd; font-size: 12px; }
+.feed-comment-like { display: inline-flex; align-items: center; gap: 4px; }
+.feed-comment-like svg { width: 14px; height: 14px; }
+.feed-comment-like[aria-pressed='true'] { color: #ff91a4; }
 .feed-reaction-picker {
   position: absolute;
   z-index: 20;

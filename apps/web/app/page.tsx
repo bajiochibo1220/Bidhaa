@@ -64,8 +64,11 @@ type FeedComment = {
   readonly userId: string;
   readonly content: string;
   readonly createdAt: string;
+  readonly likeCount?: number;
+  readonly viewerLiked?: boolean;
   readonly replies?: readonly FeedComment[];
   readonly pending?: boolean;
+  readonly likePending?: boolean;
 };
 type FeedReactionSummary = {
   readonly counts: Record<SocialReaction, number>;
@@ -327,6 +330,39 @@ export default function HomePage() {
   };
 
   const updatePost = (postId: string, update: (post: FeedPost) => FeedPost) => setPosts((current) => current.map((post) => post.id === postId ? update(post) : post));
+  const updateComment = (commentId: string, update: (comment: FeedComment) => FeedComment) => {
+    const visit = (items: readonly FeedComment[]): readonly FeedComment[] => items.map((item) => item.id === commentId
+      ? update(item)
+      : { ...item, ...(item.replies ? { replies: visit(item.replies) } : {}) });
+    setComments((current) => visit(current));
+  };
+
+  const likeComment = async (comment: FeedComment) => {
+    if (comment.likePending || comment.pending) return;
+    setActionMessage('');
+    const previousLiked = Boolean(comment.viewerLiked);
+    const previousCount = comment.likeCount ?? 0;
+    const apply = (liked: boolean, count: number, likePending: boolean) => updateComment(comment.id, (item) => ({ ...item, viewerLiked: liked, likeCount: count, likePending }));
+    apply(!previousLiked, Math.max(0, previousCount + (previousLiked ? -1 : 1)), true);
+    try {
+      const response = await fetch(`/api/feed/comments/${encodeURIComponent(comment.id)}/like`, { method: 'POST' });
+      if (response.status === 401) {
+        apply(previousLiked, previousCount, false);
+        window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+        return;
+      }
+      const result = await response.json().catch(() => ({})) as { liked?: boolean; count?: number; error?: string };
+      if (!response.ok || typeof result.liked !== 'boolean' || typeof result.count !== 'number' || !Number.isSafeInteger(result.count) || result.count < 0) {
+        apply(previousLiked, previousCount, false);
+        setActionMessage(result.error ?? 'Your comment reaction could not be updated.');
+        return;
+      }
+      apply(result.liked, result.count, false);
+    } catch {
+      apply(previousLiked, previousCount, false);
+      setActionMessage('Your comment reaction could not be updated. Please try again.');
+    }
+  };
 
   const setPostReaction = async (post: FeedPost, reaction: SocialReaction | null) => {
     const previousReaction = post.viewer?.reaction ?? (post.viewer?.liked ? 'like' : null);
@@ -555,7 +591,7 @@ export default function HomePage() {
     const targetPost = selectedPost;
     const targetComment = replyTo;
     const pendingId = `pending-${crypto.randomUUID()}`;
-    const pendingComment: FeedComment = { id: pendingId, userId: 'current-user', content, createdAt: new Date().toISOString(), pending: true };
+    const pendingComment: FeedComment = { id: pendingId, userId: 'current-user', content, createdAt: new Date().toISOString(), likeCount: 0, viewerLiked: false, pending: true };
     const appendReply = (items: readonly FeedComment[], parentId: string): readonly FeedComment[] => items.map((item) => item.id === parentId
       ? { ...item, replies: [...(item.replies ?? []), pendingComment] }
       : { ...item, ...(item.replies ? { replies: appendReply(item.replies, parentId) } : {}) });
@@ -575,7 +611,8 @@ export default function HomePage() {
       }
       const result = await response.json() as { comment?: { id: string; userId: string; content: string; createdAt: string }; error?: string };
       if (!response.ok || !result.comment) throw new Error(result.error ?? 'Your comment could not be posted.');
-      setComments((current) => settlePending(current, result.comment!));
+      const savedComment: FeedComment = { ...result.comment, likeCount: 0, viewerLiked: false };
+      setComments((current) => settlePending(current, savedComment));
       setReplyTo(null);
     } catch (cause) {
       setComments((current) => removePending(current));
@@ -774,6 +811,7 @@ export default function HomePage() {
           <p>{comment.content}</p>
           <footer>
             <time>{comment.pending ? 'Sending…' : formatPostTime(comment.createdAt)}</time>
+            {typeof comment.likeCount === 'number' && <button className="feed-comment-like" type="button" aria-label={comment.viewerLiked ? 'Unlike comment' : 'Like comment'} aria-pressed={Boolean(comment.viewerLiked)} disabled={comment.pending || comment.likePending} onClick={() => void likeComment(comment)}><FeedIcon name="heart"/>{new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(comment.likeCount)}</button>}
             {depth < 2 && <button type="button" disabled={comment.pending} onClick={() => { setReplyTo(comment); setCommentText(''); }}>Reply</button>}
           </footer>
         </div>
