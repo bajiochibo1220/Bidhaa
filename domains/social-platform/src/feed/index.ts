@@ -374,6 +374,21 @@ export function toggleReaction(active: boolean, reaction: string): string | null
   return active ? null : reaction;
 }
 
+export const SOCIAL_REACTIONS = Object.freeze([
+  'like',
+  'love',
+  'support',
+  'celebrate',
+  'insightful',
+  'curious',
+] as const);
+
+export type SocialReaction = typeof SOCIAL_REACTIONS[number];
+
+export function isSocialReaction(value: unknown): value is SocialReaction {
+  return typeof value === 'string' && SOCIAL_REACTIONS.some((reaction) => reaction === value);
+}
+
 export function validateComment(content: string, parentCommentId: string | null): true {
   if (!content.trim()) throw new TypeError('Comment content is required');
   if (parentCommentId !== null && !parentCommentId.trim()) {

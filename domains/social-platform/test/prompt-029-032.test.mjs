@@ -3,6 +3,8 @@ import test from 'node:test';
 
 import {
   toggleReaction,
+  SOCIAL_REACTIONS,
+  isSocialReaction,
   validateComment,
   getShareChannels,
   getModerationReasons,
@@ -11,6 +13,9 @@ import {
 test('Prompt 029-032 toggles reactions and validates comments', () => {
   assert.equal(toggleReaction(false, 'like'), 'like');
   assert.equal(toggleReaction(true, 'like'), null);
+  assert.deepEqual(SOCIAL_REACTIONS, ['like', 'love', 'support', 'celebrate', 'insightful', 'curious']);
+  assert.equal(isSocialReaction('celebrate'), true);
+  assert.equal(isSocialReaction('unrecognized'), false);
   assert.throws(() => validateComment('', null), /comment/i);
   assert.equal(validateComment('Helpful', null), true);
 });

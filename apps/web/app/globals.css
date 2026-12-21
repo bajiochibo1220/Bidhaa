@@ -1896,6 +1896,48 @@ body:has(.feed-page) .chat-launcher { display: grid; }
   fill: #74db8e;
   animation: feed-heart-burst .28s cubic-bezier(.2,.8,.2,1);
 }
+.feed-reaction-control { position: relative; display: flex; align-items: center; justify-content: center; }
+.feed-reaction-control > button { touch-action: manipulation; }
+.feed-reaction-picker {
+  position: absolute;
+  z-index: 20;
+  top: 50%;
+  right: calc(100% + 8px);
+  width: min(360px, calc(100vw - 76px));
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  transform: translateY(-50%);
+  border: 1px solid #425047;
+  border-radius: 16px;
+  background: #101713;
+  padding: 6px;
+  box-shadow: 0 8px 26px #0009;
+}
+.feed-reaction-picker button {
+  width: 54px;
+  min-width: 54px;
+  min-height: 58px;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 4px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #eef4ef;
+  padding: 4px;
+  font-size: 9px;
+}
+.feed-reaction-picker button:hover,
+.feed-reaction-picker button[aria-pressed='true'] { background: #23392a; color: #a9edbb; }
+.feed-reaction-picker button:focus-visible { outline: 2px solid #a9edbb; outline-offset: -2px; }
+.feed-reaction-picker button svg { width: 22px; height: 22px; }
+.feed-reaction-control > button[data-reaction='love'] { color: #ff91a4; }
+.feed-reaction-control > button[data-reaction='support'] { color: #91c9ff; }
+.feed-reaction-control > button[data-reaction='celebrate'] { color: #ffd273; }
+.feed-reaction-control > button[data-reaction='insightful'] { color: #79d8d0; }
+.feed-reaction-control > button[data-reaction='curious'] { color: #c4a4ff; }
 @keyframes feed-heart-burst {
   0% { transform: scale(.92); }
   55% { transform: scale(1.28); }
@@ -2075,6 +2117,8 @@ body:has(.feed-page) .chat-launcher { display: grid; }
   .feed-card-actions { width: 53px; gap: 9px; }
   .feed-card-actions button { width: 48px; min-height: 44px; }
   .feed-card-actions button svg { width: 23px; height: 23px; }
+  .feed-reaction-picker { width: min(310px, calc(100vw - 72px)); gap: 2px; padding: 5px; }
+  .feed-reaction-picker button { width: 44px; min-width: 44px; min-height: 54px; gap: 3px; padding: 2px; font-size: 8px; }
   .feed-toolbar { gap: 5px; }
 }
 @media (max-width: 700px) { .health-appointment-card { padding: 13px; } .health-appointment-card footer button { flex: 1 1 auto; } .health-admin-profile-form { grid-template-columns: minmax(0, 1fr); } }

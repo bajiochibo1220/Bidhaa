@@ -5,6 +5,7 @@ import {
   filterSocialFeedByCategory,
   isCalmFeedBatchSize,
   normalizeFeedView,
+  SOCIAL_REACTIONS,
 } from '../../../../../domains/social-platform/src/feed/index.ts';
 import { DEFAULT_CATEGORIES } from '../../../../../packages/shared-kernel/src/category-registry/index.ts';
 import { resolveFeedActor } from './_auth';
@@ -149,7 +150,7 @@ export async function GET(request: Request): Promise<Response> {
     const hasMore = rows.length > limit;
     const page = hasMore ? rows.slice(0, limit) : rows;
     const pageIds = page.map(({ id }) => id);
-    const likeCounts = pageIds.length ? await database.socialFeedEngagement.groupBy({ by: ['postId'], where: { postId: { in: pageIds }, type: 'like' }, _count: { _all: true } }) : [];
+    const likeCounts = pageIds.length ? await database.socialFeedEngagement.groupBy({ by: ['postId'], where: { postId: { in: pageIds }, type: { in: [...SOCIAL_REACTIONS] } }, _count: { _all: true } }) : [];
     const likeCountByPost = new Map(likeCounts.map((row) => [row.postId, row._count._all]));
     const posts = filterSocialFeedByCategory(page.map((record) => ({
       id: record.id,
@@ -182,6 +183,7 @@ export async function GET(request: Request): Promise<Response> {
       allowSaves: record.allowSaves,
       counts: { likes: likeCountByPost.get(record.id) ?? 0, comments: record._count.comments, saves: record._count.saves, shares: record._count.shares },
       viewer: {
+        reaction: actorId ? SOCIAL_REACTIONS.find((reaction) => record.engagements.some(({ type }) => type === reaction)) ?? null : null,
         liked: actorId ? record.engagements.some(({ type }) => type === 'like') : false,
         favourited: actorId ? record.engagements.some(({ type }) => type === 'favourite') : false,
         saved: actorId ? record.saves.length > 0 : false,

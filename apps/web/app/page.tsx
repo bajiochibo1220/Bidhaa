@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent } from 'react';
 import FeedIcon from './FeedIcon';
 import Picker, { type PickerOption } from './Picker';
 import {
@@ -8,7 +8,9 @@ import {
   getNearestSocialFeedSnapPoint,
   getSocialCardActions,
   isSupportedSocialCardType,
+  SOCIAL_REACTIONS,
   type SocialCardType,
+  type SocialReaction,
 } from '../../../domains/social-platform/src/feed/index.ts';
 
 type FeedPost = {
@@ -35,7 +37,7 @@ type FeedPost = {
   currency?: string;
   eventAt?: string;
   counts?: { likes: number; comments: number; saves: number; shares: number };
-  viewer?: { liked: boolean; favourited: boolean; saved: boolean };
+  viewer?: { liked: boolean; favourited: boolean; saved: boolean; reaction?: SocialReaction | null };
   allowComments?: boolean;
   allowShares?: boolean;
   allowSaves?: boolean;
@@ -110,6 +112,112 @@ function FeedMedia({ post, onDoubleLike, onView }: { readonly post: FeedPost; re
     {post.format === 'video' && current && <div className="feed-video-controls"><button type="button" onClick={() => { const video = videoRef.current; if (!video) return; if (video.paused) void video.play().then(() => setPlaying(true)); else { video.pause(); setPlaying(false); } }} aria-label={playing ? 'Pause video' : 'Play video'}>{playing ? 'Pause' : 'Play'}</button><button type="button" onClick={() => setMuted((value) => !value)} aria-label={muted ? 'Unmute video' : 'Mute video'}>{muted ? 'Unmute' : 'Mute'}</button></div>}
     {media.length > 1 && <div className="feed-media-dots" aria-label="Post images">{media.map((item, itemIndex) => <button key={`${item}-${itemIndex}`} type="button" aria-label={`Show image ${itemIndex + 1}`} aria-current={itemIndex === index} onClick={() => setIndex(itemIndex)} />)}</div>}
   </div>;
+}
+
+const REACTION_PRESENTATION = {
+  like: { label: 'Like', icon: 'heart' },
+  love: { label: 'Love', icon: 'heart' },
+  support: { label: 'Support', icon: 'star' },
+  celebrate: { label: 'Celebrate', icon: 'sparkle' },
+  insightful: { label: 'Insightful', icon: 'sparkle' },
+  curious: { label: 'Curious', icon: 'search' },
+} as const satisfies Record<SocialReaction, { label: string; icon: 'heart' | 'star' | 'sparkle' | 'search' }>;
+
+function FeedReactionButton({ post, onReact }: { readonly post: FeedPost; readonly onReact: (reaction: SocialReaction | null) => void }) {
+  const [open, setOpen] = useState(false);
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const timerRef = useRef<number | null>(null);
+  const longPressRef = useRef(false);
+  const reaction = post.viewer?.reaction ?? (post.viewer?.liked ? 'like' : null);
+
+  const clearTimer = () => {
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+  };
+  const startPress = (event: PointerEvent<HTMLButtonElement>) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    clearTimer();
+    longPressRef.current = false;
+    timerRef.current = window.setTimeout(() => {
+      longPressRef.current = true;
+      setOpen(true);
+    }, 450);
+  };
+  const finishPress = () => clearTimer();
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'ArrowDown' && event.target === triggerRef.current) {
+      event.preventDefault();
+      setOpen(true);
+    } else if (event.key === 'Escape' && open) {
+      event.preventDefault();
+      setOpen(false);
+      triggerRef.current?.focus();
+    }
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    const closeOutside = (event: globalThis.PointerEvent) => {
+      if (!wrapperRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', closeOutside);
+    return () => document.removeEventListener('pointerdown', closeOutside);
+  }, [open]);
+  useEffect(() => () => clearTimer(), []);
+
+  return (
+    <div className="feed-reaction-control" ref={wrapperRef} onKeyDown={handleKeyDown}>
+      <button
+        ref={triggerRef}
+        type="button"
+        aria-pressed={reaction !== null}
+        aria-label="Like post"
+        aria-description={reaction
+          ? `${REACTION_PRESENTATION[reaction].label} reaction selected. Hold or press ArrowDown to change it.`
+          : 'Press to like. Hold or press ArrowDown to choose a reaction.'}
+        data-reaction={reaction ?? 'none'}
+        onPointerDown={startPress}
+        onPointerUp={finishPress}
+        onPointerLeave={finishPress}
+        onPointerCancel={finishPress}
+        onContextMenu={(event) => event.preventDefault()}
+        onClick={() => {
+          if (longPressRef.current) {
+            longPressRef.current = false;
+            return;
+          }
+          onReact(reaction === 'like' ? null : 'like');
+        }}
+      >
+        <FeedIcon name={reaction ? REACTION_PRESENTATION[reaction].icon : 'heart'}/>
+        <span className="feed-action-label">{reaction ? REACTION_PRESENTATION[reaction].label : 'Like'}</span>
+        <span className="feed-action-count">{new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(post.counts?.likes ?? 0)}</span>
+      </button>
+      {open && (
+        <div className="feed-reaction-picker" role="toolbar" aria-label="Choose a reaction">
+          {SOCIAL_REACTIONS.map((item) => (
+            <button
+              type="button"
+              key={item}
+              aria-label={`React with ${REACTION_PRESENTATION[item].label}`}
+              aria-pressed={reaction === item}
+              onClick={() => {
+                onReact(reaction === item ? null : item);
+                setOpen(false);
+                triggerRef.current?.focus();
+              }}
+            >
+              <FeedIcon name={REACTION_PRESENTATION[item].icon}/>
+              <span>{REACTION_PRESENTATION[item].label}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }
 
 export default function HomePage() {
@@ -196,20 +304,51 @@ export default function HomePage() {
 
   const updatePost = (postId: string, update: (post: FeedPost) => FeedPost) => setPosts((current) => current.map((post) => post.id === postId ? update(post) : post));
 
-  const likePost = async (post: FeedPost) => {
-    const wasLiked = Boolean(post.viewer?.liked);
-    const apply = (liked: boolean) => updatePost(post.id, (item) => ({ ...item, viewer: { liked, favourited: Boolean(item.viewer?.favourited), saved: Boolean(item.viewer?.saved) }, counts: { likes: Math.max(0, (item.counts?.likes ?? 0) + (liked ? 1 : -1)), comments: item.counts?.comments ?? 0, saves: item.counts?.saves ?? 0, shares: item.counts?.shares ?? 0 } }));
-    apply(!wasLiked);
+  const setPostReaction = async (post: FeedPost, reaction: SocialReaction | null) => {
+    const previousReaction = post.viewer?.reaction ?? (post.viewer?.liked ? 'like' : null);
+    const apply = (nextReaction: SocialReaction | null, count?: number) => updatePost(post.id, (item) => ({
+      ...item,
+      viewer: {
+        liked: nextReaction === 'like',
+        reaction: nextReaction,
+        favourited: Boolean(item.viewer?.favourited),
+        saved: Boolean(item.viewer?.saved),
+      },
+      counts: {
+        likes: count ?? Math.max(0, (item.counts?.likes ?? 0) + (nextReaction === previousReaction ? 0 : nextReaction === null ? -1 : previousReaction === null ? 1 : 0)),
+        comments: item.counts?.comments ?? 0,
+        saves: item.counts?.saves ?? 0,
+        shares: item.counts?.shares ?? 0,
+      },
+    }));
+    apply(reaction);
     try {
-      const response = await fetch(`/api/feed/posts/${encodeURIComponent(post.id)}/like`, { method: 'POST' });
-      if (response.status === 401) { apply(wasLiked); window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`); return; }
-      const result = await response.json().catch(() => ({})) as { liked?: boolean; error?: string };
-      if (!response.ok || typeof result.liked !== 'boolean') { apply(wasLiked); setActionMessage(result.error ?? 'Your reaction could not be recorded.'); return; }
-      if (result.liked !== !wasLiked) { apply(result.liked); }
+      const response = await fetch(`/api/feed/posts/${encodeURIComponent(post.id)}/reaction`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ reaction }),
+      });
+      if (response.status === 401) {
+        apply(previousReaction);
+        window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`);
+        return;
+      }
+      const result = await response.json().catch(() => ({})) as { reaction?: SocialReaction | null; count?: number; error?: string };
+      if (!response.ok || result.reaction === undefined || (result.reaction !== null && !SOCIAL_REACTIONS.includes(result.reaction)) || typeof result.count !== 'number') {
+        apply(previousReaction);
+        setActionMessage(result.error ?? 'Your reaction could not be recorded.');
+        return;
+      }
+      apply(result.reaction, result.count);
     } catch {
-      apply(wasLiked);
+      apply(previousReaction);
       setActionMessage('Your reaction could not be recorded. Please try again.');
     }
+  };
+
+  const likePost = (post: FeedPost) => {
+    const reaction = post.viewer?.reaction ?? (post.viewer?.liked ? 'like' : null);
+    return setPostReaction(post, reaction === 'like' ? null : 'like');
   };
 
   const favouritePost = async (post: FeedPost) => {
@@ -707,17 +846,23 @@ export default function HomePage() {
                   && (action !== 'comment' || post.allowComments !== false)
                   && (action !== 'share' || post.allowShares !== false)
                   && (action !== 'save' || post.allowSaves !== false)
-                )).map((action) => (
+                )).map((action) => action === 'like' ? (
+                  <FeedReactionButton
+                    key={action}
+                    post={post}
+                    onReact={(reaction) => void setPostReaction(post, reaction)}
+                  />
+                ) : (
                   <button
                     type="button"
                     key={action}
-                    aria-pressed={action === 'like' ? Boolean(post.viewer?.liked) : action === 'save' ? Boolean(post.viewer?.saved) : action === 'favourite' ? Boolean(post.viewer?.favourited) : undefined}
+                    aria-pressed={action === 'save' ? Boolean(post.viewer?.saved) : action === 'favourite' ? Boolean(post.viewer?.favourited) : undefined}
                     aria-label={`${action === 'like' ? 'Like' : action === 'comment' ? 'Comment on' : action === 'share' ? 'Share' : action === 'favourite' ? 'Favourite' : 'Save'} post`}
-                    onClick={action === 'save' ? () => void savePost(post) : action === 'like' ? () => void likePost(post) : action === 'favourite' ? () => void favouritePost(post) : action === 'share' ? () => void sharePost(post) : () => void showComments(post)}
+                    onClick={action === 'save' ? () => void savePost(post) : action === 'favourite' ? () => void favouritePost(post) : action === 'share' ? () => void sharePost(post) : () => void showComments(post)}
                   >
-                    <FeedIcon name={action === 'like' || action === 'favourite' ? 'heart' : action === 'comment' ? 'comment' : action === 'share' ? 'share' : 'bookmark'}/>
+                    <FeedIcon name={action === 'favourite' ? 'heart' : action === 'comment' ? 'comment' : action === 'share' ? 'share' : 'bookmark'}/>
                     <span className="feed-action-label">{action === 'favourite' ? 'Favourite' : action === 'save' ? 'Save' : action.charAt(0).toUpperCase() + action.slice(1)}</span>
-                    <span className="feed-action-count">{new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(action === 'like' ? post.counts?.likes ?? 0 : action === 'comment' ? post.counts?.comments ?? 0 : action === 'share' ? post.counts?.shares ?? 0 : action === 'save' ? post.counts?.saves ?? 0 : 0)}</span>
+                    <span className="feed-action-count">{new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(action === 'comment' ? post.counts?.comments ?? 0 : action === 'share' ? post.counts?.shares ?? 0 : action === 'save' ? post.counts?.saves ?? 0 : 0)}</span>
                   </button>
                 ))}
                 <details className="feed-post-more"><summary aria-label="More post actions">More</summary><div role="group" aria-label="More post actions">{(post.mediaUrl || post.mediaUrls?.length) && <button type="button" onClick={() => void downloadPostMedia(post)}><FeedIcon name="download"/>Download media</button>}<button type="button" onClick={() => void hidePost(post)}>Not interested</button><button type="button" onClick={() => { setSelectedPost(post); setActivePanel('report'); }}>Report post</button><button type="button" onClick={() => void moderateAuthor(post, 'mute')}>Mute author</button><button type="button" onClick={() => void moderateAuthor(post, 'block')}>Block author</button></div></details>
