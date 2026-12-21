@@ -7,12 +7,22 @@ export async function GET(request: Request): Promise<Response> {
     const database = createDatabaseClient();
     const reports = await database.socialReport.findMany({
       where: { status: 'queued' }, orderBy: { createdAt: 'asc' }, take: 100,
-      select: { id: true, reporterId: true, postId: true, userId: true, reason: true, notes: true, anonymous: true, status: true, createdAt: true },
+      select: { id: true, reporterId: true, postId: true, userId: true, commentId: true, reason: true, notes: true, anonymous: true, status: true, createdAt: true },
     });
     const postIds = [...new Set(reports.map((report) => report.postId).filter((id): id is string => Boolean(id)))];
+    const commentIds = [...new Set(reports.map((report) => report.commentId).filter((id): id is string => Boolean(id)))];
     const posts = postIds.length ? await database.post.findMany({ where: { id: { in: postIds } }, select: { id: true, title: true, body: true, status: true, authorId: true, authorBusinessId: true } }) : [];
+    const comments = commentIds.length ? await database.socialFeedComment.findMany({
+      where: { id: { in: commentIds } },
+      select: { id: true, content: true, deletedAt: true, post: { select: { id: true, title: true, body: true } } },
+    }) : [];
     const postById = new Map(posts.map((post) => [post.id, post]));
-    return Response.json({ reports: reports.map((report) => ({ ...report, post: report.postId ? postById.get(report.postId) ?? null : null })) });
+    const commentById = new Map(comments.map((comment) => [comment.id, comment]));
+    return Response.json({ reports: reports.map((report) => ({
+      ...report,
+      post: report.postId ? postById.get(report.postId) ?? null : null,
+      comment: report.commentId ? commentById.get(report.commentId) ?? null : null,
+    })) });
   } catch { return Response.json({ error: 'Moderation queue could not be loaded.' }, { status: 503 }); }
 }
 
@@ -32,8 +42,15 @@ export async function PATCH(request: Request): Promise<Response> {
       if (status === 'content_removed' && report.postId) {
         await transaction.post.updateMany({ where: { id: report.postId, status: 'published' }, data: { status: 'removed' } });
       }
+      if (status === 'content_removed' && report.commentId) {
+        await transaction.socialFeedComment.updateMany({
+          where: { id: report.commentId, deletedAt: null },
+          data: { content: '', deletedAt: new Date() },
+        });
+        await transaction.socialFeedCommentEngagement.deleteMany({ where: { commentId: report.commentId } });
+      }
       await transaction.socialReport.update({ where: { id: report.id }, data: { status } });
-      await transaction.auditLog.create({ data: { id: crypto.randomUUID(), actorId, actorType: 'admin', action: `social.report.${status}`, entityType: 'SocialReport', entityId: report.id, category: 'social', changes: { status }, metadata: { reason: report.reason, postId: report.postId } } });
+      await transaction.auditLog.create({ data: { id: crypto.randomUUID(), actorId, actorType: 'admin', action: `social.report.${status}`, entityType: 'SocialReport', entityId: report.id, category: 'social', changes: { status }, metadata: { reason: report.reason, postId: report.postId, commentId: report.commentId } } });
       return { id: report.id, status };
     });
     if (!result) return Response.json({ error: 'This report has already been reviewed.' }, { status: 409 });

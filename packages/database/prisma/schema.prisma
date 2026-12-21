@@ -1569,6 +1569,7 @@ model SocialFeedComment {
   parent    SocialFeedComment? @relation("SocialFeedCommentReplies", fields: [parentCommentId], references: [id], onDelete: Cascade)
   replies   SocialFeedComment[] @relation("SocialFeedCommentReplies")
   engagements SocialFeedCommentEngagement[]
+  reports   SocialReport[]
 
   @@index([postId, createdAt])
   @@index([userId])
@@ -1756,19 +1757,22 @@ model SocialFollow {
 }
 
 model SocialReport {
-  id        String   @id @default(cuid())
+  id         String              @id @default(cuid())
   reporterId String
-  postId    String?
-  userId    String?
-  reason    String
-  notes     String?
-  anonymous Boolean  @default(false)
-  status    String   @default("queued")
-  createdAt DateTime @default(now())
+  postId     String?
+  userId     String?
+  commentId  String?
+  reason     String
+  notes      String?
+  anonymous  Boolean             @default(false)
+  status     String              @default("queued")
+  createdAt  DateTime            @default(now())
+  comment    SocialFeedComment?  @relation(fields: [commentId], references: [id], onDelete: SetNull)
 
   @@index([reporterId])
   @@index([status])
   @@index([postId])
+  @@index([commentId])
 }
 
 model SocialBlock {
