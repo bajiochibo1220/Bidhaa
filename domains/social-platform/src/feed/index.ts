@@ -411,6 +411,22 @@ export function getShareChannels(): readonly string[] {
   return Object.freeze(['feed','story','dm','whatsapp','sms','email','external','copy_link','facebook','twitter']);
 }
 
+export const DEFAULT_FEED_SAVE_COLLECTIONS = Object.freeze([
+  Object.freeze({ name: 'All', isDefault: true }),
+  Object.freeze({ name: 'Health', isDefault: true }),
+  Object.freeze({ name: 'Education', isDefault: true }),
+  Object.freeze({ name: 'Products', isDefault: true }),
+  Object.freeze({ name: 'Places', isDefault: true }),
+]);
+
+export function normalizeFeedSaveCollectionName(value: string): string {
+  const name = value.trim().replace(/\s+/g, ' ');
+  if (!name || name.length > 40 || DEFAULT_FEED_SAVE_COLLECTIONS.some((collection) => collection.name.toLowerCase() === name.toLowerCase())) {
+    throw new TypeError('Collection name must be 1-40 characters and cannot reuse a default collection');
+  }
+  return name;
+}
+
 export function getModerationReasons(): readonly string[] {
   return Object.freeze(['spam','harassment','misinformation','violence','nudity','hate','other']);
 }

@@ -105,6 +105,14 @@ h1 { margin: 0 0 16px; font-size: clamp(40px, 8vw, 72px); line-height: 0.98; let
 
 .bottom-nav { display: none; }
 .favourites-page { width: min(100%, 980px); margin: 0 auto; display: grid; gap: 20px; align-self: start; }
+.saved-page .favourites-heading { align-items: center; }
+.saved-feed-link { display: inline-flex; align-items: center; gap: 7px; color: var(--green); font-weight: 700; text-decoration: none; }
+.saved-feed-link svg { width: 18px; height: 18px; }
+.saved-collection-tabs { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 8px; }
+.saved-collection-tabs button { flex: 0 0 auto; min-height: 40px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); padding: 8px 14px; cursor: pointer; }
+.saved-collection-tabs button[aria-pressed='true'] { border-color: var(--green); background: color-mix(in srgb, var(--green) 10%, var(--surface)); color: var(--green); font-weight: 700; }
+.saved-load-more { justify-self: center; min-height: 42px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); padding: 8px 16px; }
+.saved-load-more:disabled { cursor: wait; opacity: .7; }
 .plain-language-page { width: min(100%, 980px); margin: 0 auto; display: grid; gap: 20px; align-self: start; }
 .plain-language-heading { max-width: 760px; display: grid; gap: 10px; }
 .plain-language-heading h1 { font-size: clamp(32px, 5vw, 46px); line-height: 1.1; margin: 0; }
@@ -2009,6 +2017,18 @@ body:has(.feed-page) .chat-launcher { display: grid; }
 .feed-comments-list article p { margin: 5px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .feed-comments-list time { color: #a5aea7; font-size: 11px; }
 .feed-context-panel form { display: grid; gap: 9px; }
+.feed-save-panel .feed-save-collection-list { display: grid; gap: 3px; overflow: auto; border: 0; border-bottom: 1px solid #303832; margin: 14px 0; padding: 0 0 14px; }
+.feed-save-panel .feed-save-collection-list legend { padding: 0 0 8px; font-size: 13px; font-weight: 700; }
+.feed-save-panel .feed-save-collection-list label { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 6px 4px; cursor: pointer; }
+.feed-save-panel .feed-save-collection-list input { width: 18px; height: 18px; accent-color: var(--green); }
+.feed-save-panel .feed-save-create-form { gap: 7px; padding-bottom: 12px; }
+.feed-save-create-form > label { font-size: 13px; font-weight: 700; }
+.feed-save-create-form > div { display: flex; gap: 8px; }
+.feed-save-create-form input { min-width: 0; min-height: 40px; flex: 1; border: 1px solid #3f4942; border-radius: 10px; background: #171c18; color: #fff; padding: 8px 10px; }
+.feed-save-create-form button, .feed-save-remove { min-height: 40px; border: 1px solid #4a554d; border-radius: 999px; background: transparent; color: #f4f6f4; padding: 8px 12px; }
+.feed-save-actions { display: flex; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 12px; }
+.feed-save-actions .auth-primary { justify-self: auto; }
+.feed-save-actions button:disabled, .feed-save-create-form button:disabled { cursor: wait; opacity: .65; }
 .feed-comment-main {
   display: grid;
   grid-template-columns: 34px minmax(0, 1fr);

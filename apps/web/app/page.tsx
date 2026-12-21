@@ -59,6 +59,12 @@ type FeedCategory = {
   slug: string;
   icon: string;
 };
+type FeedSaveCollection = { readonly id: string; readonly name: string; readonly isDefault: boolean };
+function isFeedSaveCollection(value: unknown): value is FeedSaveCollection {
+  if (!value || typeof value !== 'object') return false;
+  const collection = value as { id?: unknown; name?: unknown; isDefault?: unknown };
+  return typeof collection.id === 'string' && typeof collection.name === 'string' && typeof collection.isDefault === 'boolean';
+}
 type SearchResults = { readonly posts: readonly Record<string, unknown>[]; readonly businesses: readonly Record<string, unknown>[]; readonly people: readonly Record<string, unknown>[] };
 type MentionSuggestion = { readonly id: string; readonly name: string };
 type FeedComment = {
@@ -269,8 +275,15 @@ export default function HomePage() {
   const [maxPrice, setMaxPrice] = useState('');
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [activePanel, setActivePanel] = useState<'assistant' | 'comments' | 'similar' | 'reactions' | 'report' | 'comment-report' | 'share' | null>(null);
+  const [activePanel, setActivePanel] = useState<'assistant' | 'comments' | 'similar' | 'reactions' | 'report' | 'comment-report' | 'share' | 'save' | null>(null);
   const [selectedPost, setSelectedPost] = useState<FeedPost | null>(null);
+  const [saveCollections, setSaveCollections] = useState<readonly FeedSaveCollection[]>([]);
+  const [selectedSaveCollectionIds, setSelectedSaveCollectionIds] = useState<readonly string[]>([]);
+  const [saveCollectionsLoading, setSaveCollectionsLoading] = useState(false);
+  const [saveError, setSaveError] = useState('');
+  const [savePending, setSavePending] = useState(false);
+  const [newSaveCollectionName, setNewSaveCollectionName] = useState('');
+  const [saveCollectionCreating, setSaveCollectionCreating] = useState(false);
   const [selectedComment, setSelectedComment] = useState<FeedComment | null>(null);
   const [reactionSummary, setReactionSummary] = useState<FeedReactionSummary | null>(null);
   const [reactionLoading, setReactionLoading] = useState(false);
@@ -450,6 +463,7 @@ export default function HomePage() {
         reaction: nextReaction,
         favourited: Boolean(item.viewer?.favourited),
         saved: Boolean(item.viewer?.saved),
+        following: Boolean(item.viewer?.following),
       },
       counts: {
         likes: count ?? Math.max(0, (item.counts?.likes ?? 0) + (nextReaction === previousReaction ? 0 : nextReaction === null ? -1 : previousReaction === null ? 1 : 0)),
@@ -490,31 +504,133 @@ export default function HomePage() {
 
   const favouritePost = async (post: FeedPost) => {
     const wasFavourited = Boolean(post.viewer?.favourited);
-    const restoreFavourite = () => updatePost(post.id, (item) => ({ ...item, viewer: { liked: Boolean(item.viewer?.liked), favourited: wasFavourited, saved: Boolean(item.viewer?.saved) } }));
-    updatePost(post.id, (item) => ({ ...item, viewer: { liked: Boolean(item.viewer?.liked), favourited: !wasFavourited, saved: Boolean(item.viewer?.saved) } }));
+    const restoreFavourite = () => updatePost(post.id, (item) => ({ ...item, viewer: { liked: Boolean(item.viewer?.liked), favourited: wasFavourited, saved: Boolean(item.viewer?.saved), following: Boolean(item.viewer?.following) } }));
+    updatePost(post.id, (item) => ({ ...item, viewer: { liked: Boolean(item.viewer?.liked), favourited: !wasFavourited, saved: Boolean(item.viewer?.saved), following: Boolean(item.viewer?.following) } }));
     try {
       const response = await fetch(`/api/feed/posts/${encodeURIComponent(post.id)}/favourite`, { method: 'POST' });
       if (response.status === 401) { restoreFavourite(); window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`); return; }
       const result = await response.json().catch(() => ({})) as { favourited?: boolean; error?: string };
       if (!response.ok || typeof result.favourited !== 'boolean') { restoreFavourite(); setActionMessage(result.error ?? 'This post could not be added to your favourites.'); }
-      else if (result.favourited !== !wasFavourited) updatePost(post.id, (item) => ({ ...item, viewer: { liked: Boolean(item.viewer?.liked), favourited: result.favourited === true, saved: Boolean(item.viewer?.saved) } }));
+      else if (result.favourited !== !wasFavourited) updatePost(post.id, (item) => ({ ...item, viewer: { liked: Boolean(item.viewer?.liked), favourited: result.favourited === true, saved: Boolean(item.viewer?.saved), following: Boolean(item.viewer?.following) } }));
     } catch {
       restoreFavourite();
       setActionMessage('Your favourites could not be updated. Please try again.');
     }
   };
 
-  const savePost = async (post: FeedPost) => {
-    const wasSaved = Boolean(post.viewer?.saved);
-    const setSaved = (saved: boolean) => updatePost(post.id, (item) => ({ ...item, viewer: { liked: Boolean(item.viewer?.liked), favourited: Boolean(item.viewer?.favourited), saved }, counts: { likes: item.counts?.likes ?? 0, comments: item.counts?.comments ?? 0, saves: Math.max(0, (item.counts?.saves ?? 0) + (saved ? 1 : -1)), shares: item.counts?.shares ?? 0 } }));
-    setSaved(!wasSaved);
+  const openSavePicker = async (post: FeedPost) => {
+    setSelectedPost(post);
+    setActivePanel('save');
+    setSaveCollections([]);
+    setSelectedSaveCollectionIds([]);
+    setSaveCollectionsLoading(true);
+    setSaveError('');
     try {
-      const response = await fetch(`/api/feed/posts/${encodeURIComponent(post.id)}/save`, { method: wasSaved ? 'DELETE' : 'POST' });
-      if (response.status === 401) { setSaved(wasSaved); window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`); return; }
-      if (!response.ok) { setSaved(wasSaved); setActionMessage('This post could not be saved. Please try again.'); }
-    } catch {
-      setSaved(wasSaved);
-      setActionMessage('This post could not be saved. Please try again.');
+      const response = await fetch(`/api/feed/posts/${encodeURIComponent(post.id)}/save`, { cache: 'no-store' });
+      if (response.status === 401) {
+        window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`);
+        return;
+      }
+      const result = await response.json() as { collections?: unknown; collectionIds?: unknown; error?: string };
+      if (!response.ok || !Array.isArray(result.collections) || !result.collections.every(isFeedSaveCollection) || !Array.isArray(result.collectionIds) || !result.collectionIds.every((id) => typeof id === 'string')) {
+        throw new Error(result.error ?? 'Saved collections could not be loaded.');
+      }
+      const collections = result.collections;
+      const allCollection = collections.find(({ name, isDefault }) => isDefault && name === 'All');
+      if (!allCollection) throw new Error('The default saved collection is unavailable.');
+      setSaveCollections(collections);
+      const availableIds = new Set(collections.map(({ id }) => id));
+      setSelectedSaveCollectionIds([...new Set([allCollection.id, ...result.collectionIds.filter((id) => availableIds.has(id))])]);
+    } catch (cause) {
+      setSaveError(cause instanceof Error ? cause.message : 'Saved collections could not be loaded. Please retry.');
+    } finally {
+      setSaveCollectionsLoading(false);
+    }
+  };
+
+  const createSaveCollection = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const name = newSaveCollectionName.trim();
+    if (!name || saveCollectionCreating) return;
+    setSaveError('');
+    setSaveCollectionCreating(true);
+    try {
+      const response = await fetch('/api/feed/save-collections', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ name }),
+      });
+      if (response.status === 401) {
+        window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`);
+        return;
+      }
+      const result = await response.json() as { collection?: unknown; error?: string };
+      if (!response.ok || !isFeedSaveCollection(result.collection)) throw new Error(result.error ?? 'Collection could not be created.');
+      const collection = result.collection;
+      setSaveCollections((current) => [...current.filter((item) => item.id !== collection.id), collection]);
+      setSelectedSaveCollectionIds((current) => [...new Set([...current, collection.id])]);
+      setNewSaveCollectionName('');
+    } catch (cause) {
+      setSaveError(cause instanceof Error ? cause.message : 'Collection could not be created. Please retry.');
+    } finally {
+      setSaveCollectionCreating(false);
+    }
+  };
+
+  const savePost = async (post: FeedPost, collectionIds: readonly string[]) => {
+    if (savePending) return;
+    const wasSaved = Boolean(post.viewer?.saved);
+    setSaveError('');
+    setSavePending(true);
+    try {
+      const response = await fetch(`/api/feed/posts/${encodeURIComponent(post.id)}/save`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ collectionIds }),
+      });
+      if (response.status === 401) {
+        window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`);
+        return;
+      }
+      const result = await response.json() as { saved?: unknown; error?: string };
+      if (!response.ok || result.saved !== true) throw new Error(result.error ?? 'This post could not be saved.');
+      updatePost(post.id, (item) => ({
+        ...item,
+        viewer: { liked: Boolean(item.viewer?.liked), favourited: Boolean(item.viewer?.favourited), saved: true, following: Boolean(item.viewer?.following), reaction: item.viewer?.reaction ?? null },
+        counts: { likes: item.counts?.likes ?? 0, comments: item.counts?.comments ?? 0, saves: (item.counts?.saves ?? 0) + (wasSaved ? 0 : 1), shares: item.counts?.shares ?? 0 },
+      }));
+      setActionMessage(wasSaved ? 'Saved collections updated.' : 'Post saved to your collections.');
+      setActivePanel(null);
+    } catch (cause) {
+      setSaveError(cause instanceof Error ? cause.message : 'This post could not be saved. Please retry.');
+    } finally {
+      setSavePending(false);
+    }
+  };
+
+  const removePostFromSaved = async (post: FeedPost) => {
+    if (savePending) return;
+    setSaveError('');
+    setSavePending(true);
+    try {
+      const response = await fetch(`/api/feed/posts/${encodeURIComponent(post.id)}/save`, { method: 'DELETE' });
+      if (response.status === 401) {
+        window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`);
+        return;
+      }
+      const result = await response.json() as { saved?: unknown; error?: string };
+      if (!response.ok || result.saved !== false) throw new Error(result.error ?? 'This post could not be removed from saved posts.');
+      updatePost(post.id, (item) => ({
+        ...item,
+        viewer: { liked: Boolean(item.viewer?.liked), favourited: Boolean(item.viewer?.favourited), saved: false, following: Boolean(item.viewer?.following), reaction: item.viewer?.reaction ?? null },
+        counts: { likes: item.counts?.likes ?? 0, comments: item.counts?.comments ?? 0, saves: Math.max(0, (item.counts?.saves ?? 0) - 1), shares: item.counts?.shares ?? 0 },
+      }));
+      setActionMessage('Post removed from saved posts.');
+      setActivePanel(null);
+    } catch (cause) {
+      setSaveError(cause instanceof Error ? cause.message : 'This post could not be removed. Please retry.');
+    } finally {
+      setSavePending(false);
     }
   };
 
@@ -1147,7 +1263,7 @@ export default function HomePage() {
                     key={action}
                     aria-pressed={action === 'save' ? Boolean(post.viewer?.saved) : action === 'favourite' ? Boolean(post.viewer?.favourited) : undefined}
                     aria-label={`${action === 'like' ? 'Like' : action === 'comment' ? 'Comment on' : action === 'share' ? 'Share' : action === 'favourite' ? 'Favourite' : 'Save'} post`}
-                    onClick={action === 'save' ? () => void savePost(post) : action === 'favourite' ? () => void favouritePost(post) : action === 'share' ? () => void sharePost(post) : () => void showComments(post)}
+                    onClick={action === 'save' ? () => void openSavePicker(post) : action === 'favourite' ? () => void favouritePost(post) : action === 'share' ? () => void sharePost(post) : () => void showComments(post)}
                   >
                     <FeedIcon name={action === 'favourite' ? 'heart' : action === 'comment' ? 'comment' : action === 'share' ? 'share' : 'bookmark'}/>
                     <span className="feed-action-label">{action === 'favourite' ? 'Favourite' : action === 'save' ? 'Save' : action.charAt(0).toUpperCase() + action.slice(1)}</span>
@@ -1167,6 +1283,27 @@ export default function HomePage() {
         {activePanel === 'comments' && selectedPost && <aside className="feed-context-panel" role="dialog" aria-modal="false" aria-labelledby="feed-comments-title"><header><div><p>Comments on</p><h2 id="feed-comments-title">{selectedPost.title ?? selectedPost.authorName}</h2></div><button type="button" aria-label="Close comments" onClick={() => setActivePanel(null)}>Close</button></header>{commentError && <p role="alert">{commentError}</p>}<div className="feed-comments-list" role="log" aria-live="polite">{commentsLoading ? <p role="status">Loading comments…</p> : comments.length === 0 ? <p>No comments yet. Start the conversation.</p> : comments.map((comment) => renderComment(comment))}</div><form onSubmit={(event) => void sendComment(event)}>{replyTo && <div className="feed-replying"><span>Replying to {replyTo.userId === 'unknown' ? 'BidhaaLink member' : 'Member'}</span><button type="button" onClick={() => setReplyTo(null)}>Cancel</button></div>}<label><span className="sr-only">{replyTo ? 'Write a reply' : 'Write a comment'}</span><textarea value={commentText} onChange={(event) => { const value = event.target.value; setCommentText(value); setCommentMentions((current) => current.filter((mention) => value.includes(`@${mention.name}`))); }} maxLength={2000} placeholder={replyTo ? 'Write a reply' : 'Write a comment'} /></label>{(mentionLoading || mentionSuggestions.length > 0) && <div className="feed-mention-suggestions" role="group" aria-label="Mention suggestions">{mentionLoading && <p role="status">Finding people…</p>}{mentionSuggestions.map((mention) => <button key={mention.id} type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => selectCommentMention(mention)} aria-label={`Mention ${mention.name}`}>@{mention.name}</button>)}</div>}{commentMentions.length > 0 && <p className="feed-mention-summary">Mentioning {commentMentions.map((mention) => `@${mention.name}`).join(', ')}</p>}<FeedMediaUpload format="photo" mediaUrls={commentMediaUrls} onChange={setCommentMediaUrls} onBusyChange={setCommentUploading} nextPath="/" purpose="comment" maxFiles={4}/><button type="submit" className="auth-primary" disabled={commentUploading || (!commentText.trim() && commentMediaUrls.length === 0)}>{replyTo ? 'Reply' : 'Comment'}</button></form></aside>}
         {activePanel === 'share' && selectedPost && <aside className="feed-context-panel feed-share-panel" role="dialog" aria-modal="false" aria-labelledby="feed-share-title"><header><div><p>{selectedPost.authorName}</p><h2 id="feed-share-title">Share post</h2></div><button type="button" aria-label="Close share options" onClick={() => setActivePanel(null)}>Close</button></header><div className="feed-share-options" role="group" aria-label="Share destinations"><button type="button" onClick={() => void recordShare(selectedPost, 'copy_link')}><FeedIcon name="share"/><span>Copy link</span></button><button type="button" onClick={() => void recordShare(selectedPost, 'whatsapp')}><FeedIcon name="message"/><span>WhatsApp</span></button><button type="button" onClick={() => void recordShare(selectedPost, 'sms')}><FeedIcon name="message"/><span>SMS</span></button><button type="button" onClick={() => void recordShare(selectedPost, 'email')}><FeedIcon name="mail"/><span>Email</span></button><button type="button" onClick={() => void recordShare(selectedPost, 'facebook')}><FeedIcon name="share"/><span>Facebook</span></button><button type="button" onClick={() => void recordShare(selectedPost, 'twitter')}><FeedIcon name="share"/><span>Twitter</span></button>{typeof navigator !== 'undefined' && 'share' in navigator && <button type="button" onClick={() => void recordShare(selectedPost, 'external')}><FeedIcon name="share"/><span>More apps</span></button>}</div></aside>}
         {activePanel === 'report' && selectedPost && <aside className="feed-context-panel" role="dialog" aria-modal="false" aria-labelledby="feed-report-title"><header><div><p>Keep the community safe</p><h2 id="feed-report-title">Report this post</h2></div><button type="button" aria-label="Close report form" onClick={() => setActivePanel(null)}>Close</button></header><form onSubmit={(event) => void submitReport(event)}><label>Reason<Picker label="Report reason" value={reportReason} options={[{ value: 'spam', label: 'Spam' }, { value: 'harassment', label: 'Harassment' }, { value: 'misinformation', label: 'Misleading information' }, { value: 'violence', label: 'Violence' }, { value: 'nudity', label: 'Nudity' }, { value: 'hate', label: 'Hateful content' }, { value: 'other', label: 'Other' }]} onChange={(value) => setReportReason(value ?? 'other')}/></label><label>Additional details <span className="auth-optional">optional</span><textarea value={reportNotes} onChange={(event) => setReportNotes(event.target.value)} maxLength={1000}/></label><p>Reports are reviewed by BidhaaLink moderators. The post author will not see who sent this report.</p><button className="auth-primary" type="submit">Send report</button></form></aside>}
+        {activePanel === 'save' && selectedPost && <aside className="feed-context-panel feed-save-panel" role="dialog" aria-modal="false" aria-labelledby="feed-save-title">
+          <header><div><p>{selectedPost.authorName}</p><h2 id="feed-save-title">{selectedPost.viewer?.saved ? 'Saved collections' : 'Save post'}</h2></div><button type="button" aria-label="Close saved collections" onClick={() => setActivePanel(null)}>Close</button></header>
+          {saveCollectionsLoading ? <p role="status">Loading saved collections…</p> : <>
+            {saveError && <div role="alert"><p>{saveError}</p><button type="button" onClick={() => void openSavePicker(selectedPost)} disabled={savePending}>Retry</button></div>}
+            {!saveError && <fieldset className="feed-save-collection-list" disabled={savePending}>
+              <legend>Choose collections</legend>
+              {saveCollections.map((collection) => <label key={collection.id}>
+                <input type="checkbox" checked={selectedSaveCollectionIds.includes(collection.id)} disabled={collection.isDefault && collection.name === 'All'} onChange={(event) => setSelectedSaveCollectionIds((current) => event.target.checked ? [...new Set([...current, collection.id])] : current.filter((id) => id !== collection.id))}/>
+                <span>{collection.name}{collection.isDefault && collection.name === 'All' ? ' (always included)' : ''}</span>
+              </label>)}
+            </fieldset>}
+            <form className="feed-save-create-form" onSubmit={(event) => void createSaveCollection(event)}>
+              <label htmlFor="feed-save-collection-name">Create a collection</label>
+              <div><input id="feed-save-collection-name" value={newSaveCollectionName} onChange={(event) => setNewSaveCollectionName(event.target.value)} maxLength={40} autoComplete="off" disabled={saveCollectionCreating || savePending}/><button type="submit" disabled={saveCollectionCreating || savePending || !newSaveCollectionName.trim()}>{saveCollectionCreating ? 'Adding…' : 'Add'}</button></div>
+            </form>
+            <div className="feed-save-actions">
+              {selectedPost.viewer?.saved && <button type="button" className="feed-save-remove" onClick={() => void removePostFromSaved(selectedPost)} disabled={savePending}>{savePending ? 'Saving…' : 'Remove from saved'}</button>}
+              <button type="button" className="auth-primary" onClick={() => void savePost(selectedPost, selectedSaveCollectionIds)} disabled={savePending || saveCollectionsLoading || Boolean(saveError)}>{savePending ? 'Saving…' : selectedPost.viewer?.saved ? 'Save changes' : 'Save post'}</button>
+            </div>
+          </>}
+        </aside>}
         {activePanel === 'comment-report' && selectedComment && <aside className="feed-context-panel" role="dialog" aria-modal="false" aria-labelledby="feed-comment-report-title">
           <header><div><p>Keep the community safe</p><h2 id="feed-comment-report-title">Report this comment</h2></div><button type="button" aria-label="Close comment report form" onClick={() => { setActivePanel(null); setSelectedComment(null); }}>Close</button></header>
           <p className="feed-comment-report-preview">{selectedComment.content}</p>

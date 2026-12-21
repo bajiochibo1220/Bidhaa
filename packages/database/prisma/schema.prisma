@@ -1596,9 +1596,35 @@ model SocialFeedSave {
   userId    String
   createdAt DateTime      @default(now())
   post      SocialFeedPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  collections SocialFeedSaveCollectionItem[]
 
   @@unique([postId, userId])
   @@index([userId, createdAt])
+}
+
+model SocialFeedSaveCollection {
+  id        String                        @id
+  userId    String
+  name      String
+  isDefault Boolean                       @default(false)
+  createdAt DateTime                      @default(now())
+  updatedAt DateTime                      @updatedAt
+  items     SocialFeedSaveCollectionItem[]
+
+  @@unique([userId, name])
+  @@index([userId, isDefault, createdAt])
+}
+
+model SocialFeedSaveCollectionItem {
+  id           String                   @id
+  saveId       String
+  collectionId String
+  createdAt    DateTime                 @default(now())
+  save         SocialFeedSave           @relation(fields: [saveId], references: [id], onDelete: Cascade)
+  collection   SocialFeedSaveCollection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+
+  @@unique([saveId, collectionId])
+  @@index([collectionId, createdAt])
 }
 
 model SocialFeedShare {

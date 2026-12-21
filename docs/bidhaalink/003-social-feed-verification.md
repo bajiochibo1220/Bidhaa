@@ -79,6 +79,12 @@ Ranges below include every generated prompt ID from 001 through 063. Each source
 - Cloudinary uploads, payment/checkout, live streaming, live AI, SMS/email, and production scheduled publishing are not demonstrated. Keep these capabilities disabled or explicitly unconfigured where applicable.
 - The independent source PDF `003-SOCIAL FEED(1).pdf` is absent; the master PDF's embedded Document 003 (pages 153–222) was used. The complete leaf-level trace from every original PDF field to runtime evidence remains open.
 
+## Save collections addendum — 2026-12-21
+
+The initial Prompt 030 collection flow is now implemented: default/custom collection records, authenticated collection endpoints, transactional save membership updates, a collection picker on feed posts, and a collection-scoped `/saved` page with retry, empty, remove, and pagination states. The existing follow state remains preserved when engagement state updates.
+
+Verification for this increment: Prisma client generation and schema validation passed; web typecheck passed; Social domain tests passed 51/51; Social domain build passed; production web build passed with 131 routes. The additive migration `20261221000600_social_feed_save_collections` was not applied. The configured database was not contacted for migrations or test writes. The attached localhost browser stalled during navigation, so this increment has no successful browser-flow evidence or new viewport screenshots. Authenticated persistence and deployed behavior remain unverified; this does not change the overall **PARTIAL** acceptance status.
+
 ## Stop gate
 
 Social Feed is **not accepted as complete**. Do not begin Document 004 until the owner explicitly accepts this audit and the blocking evidence/gaps are resolved or explicitly accepted.

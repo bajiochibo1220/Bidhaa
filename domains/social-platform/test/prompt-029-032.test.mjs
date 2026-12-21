@@ -9,6 +9,8 @@ import {
   validateCommentMentions,
   getShareChannels,
   getModerationReasons,
+  DEFAULT_FEED_SAVE_COLLECTIONS,
+  normalizeFeedSaveCollectionName,
 } from '../src/feed/index.ts';
 
 test('Prompt 029-032 toggles reactions and validates comments', () => {
@@ -39,4 +41,12 @@ test('Prompt 029-032 exposes share and moderation channels', () => {
   assert.deepEqual(getShareChannels(), ['feed','story','dm','whatsapp','sms','email','external','copy_link','facebook','twitter']);
   assert.ok(getModerationReasons().includes('misinformation'));
   assert.ok(getModerationReasons().includes('harassment'));
+});
+
+test('Prompt 030 exposes default save collections and normalized custom names', () => {
+  assert.deepEqual(DEFAULT_FEED_SAVE_COLLECTIONS.map(({ name }) => name), ['All','Health','Education','Products','Places']);
+  assert.equal(normalizeFeedSaveCollectionName('  Weekend ideas  '), 'Weekend ideas');
+  assert.throws(() => normalizeFeedSaveCollectionName(' '), /collection name/i);
+  assert.throws(() => normalizeFeedSaveCollectionName('Health'), /collection name/i);
+  assert.throws(() => normalizeFeedSaveCollectionName('x'.repeat(41)), /collection name/i);
 });

@@ -12,7 +12,7 @@ const businessCategories = [...DEFAULT_CATEGORIES].sort((a, b) => a.order - b.or
 const kernelRouteLinks = [
   { href: '/calendar', label: 'Calendar' },
   { href: '/emergency', label: 'Emergency' },
-  { href: '/favourites', label: 'Saved' },
+  { href: '/saved', label: 'Saved' },
   { href: '/plain-language', label: 'Plain language' },
   { href: '/security-vault', label: 'Security vault' },
   { href: '/data-governance', label: 'Data governance' },
