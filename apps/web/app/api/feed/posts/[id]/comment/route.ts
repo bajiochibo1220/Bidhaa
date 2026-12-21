@@ -9,9 +9,15 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     if (feedPost) {
       const comments = await database.socialFeedComment.findMany({
         where: { postId: id, parentCommentId: null },
-        include: { replies: { orderBy: { createdAt: 'asc' }, take: 20 } },
+        include: {
+          replies: {
+            orderBy: { createdAt: 'asc' },
+            take: 10,
+            include: { replies: { orderBy: { createdAt: 'asc' }, take: 5 } },
+          },
+        },
         orderBy: { createdAt: 'asc' },
-        take: 100,
+        take: 50,
       });
       return Response.json({ comments });
     }
@@ -42,8 +48,20 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
         return Response.json({ error: 'Comments are turned off for this post.', code: 'COMMENTS_DISABLED' }, { status: 403 });
       }
       if (typeof body.parentCommentId === 'string') {
-        const parent = await database.socialFeedComment.findFirst({ where: { id: body.parentCommentId, postId: id, parentCommentId: null }, select: { id: true } });
+        const parent = await database.socialFeedComment.findFirst({
+          where: { id: body.parentCommentId, postId: id },
+          select: { id: true, parentCommentId: true },
+        });
         if (!parent) return Response.json({ error: 'The comment to reply to is no longer available.', code: 'NOT_FOUND' }, { status: 404 });
+        if (parent.parentCommentId) {
+          const grandparent = await database.socialFeedComment.findFirst({
+            where: { id: parent.parentCommentId, postId: id },
+            select: { parentCommentId: true },
+          });
+          if (!grandparent || grandparent.parentCommentId) {
+            return Response.json({ error: 'Replies can be nested up to three levels.', code: 'MAX_COMMENT_DEPTH' }, { status: 400 });
+          }
+        }
       }
       const comment = await database.socialFeedComment.create({ data: { id: crypto.randomUUID(), postId: id, userId, content: body.content.trim(), ...(typeof body.parentCommentId === 'string' ? { parentCommentId: body.parentCommentId } : {}) } });
       return Response.json({ comment, event: 'feed.post.commented' }, { status: 201 });

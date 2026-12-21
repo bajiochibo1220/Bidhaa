@@ -1956,11 +1956,13 @@ body:has(.feed-page) .chat-launcher { display: grid; }
   grid-template-columns: 34px minmax(0, 1fr);
   gap: 9px;
 }
-.feed-comment-main footer,
-.feed-comment-replies article {
+.feed-comment-main footer {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+.feed-comment-replies article {
+  display: block;
 }
 .feed-comment-main footer button {
   min-height: 28px;
@@ -1988,7 +1990,6 @@ body:has(.feed-page) .chat-launcher { display: grid; }
   border-left: 1px solid #303832;
 }
 .feed-comment-replies article {
-  align-items: flex-start;
   padding: 7px 0;
   border: 0;
 }
@@ -2016,7 +2017,7 @@ body:has(.feed-page) .chat-launcher { display: grid; }
 }
 .feed-share-options {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(78px, 1fr));
   gap: 10px;
   padding-top: 18px;
 }
@@ -2064,7 +2065,7 @@ body:has(.feed-page) .chat-launcher { display: grid; }
   .feed-action-label { display: none; }
   .feed-action-count { font-size: 10px; }
   .feed-load-more { min-height: 48px; flex-basis: 48px; }
-  .feed-context-panel { top: auto; bottom: 0; width: 100%; height: min(76dvh, 680px); border: 1px solid #39423b; border-radius: 20px 20px 0 0; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); }
+  .feed-context-panel { top: auto; right: 0; bottom: calc(62px + env(safe-area-inset-bottom)); width: 100%; height: min(76dvh, 680px); border: 1px solid #39423b; border-radius: 20px 20px 0 0; padding: 16px; }
 }
 @media (max-width: 767px) {
   .feed-page { height: calc(100dvh - 122px); }

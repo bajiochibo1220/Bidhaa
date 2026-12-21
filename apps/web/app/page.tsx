@@ -62,6 +62,7 @@ type FeedComment = {
   readonly content: string;
   readonly createdAt: string;
   readonly replies?: readonly FeedComment[];
+  readonly pending?: boolean;
 };
 
 function FeedMedia({ post, onDoubleLike, onView }: { readonly post: FeedPost; readonly onDoubleLike: () => void; readonly onView: () => void }) {
@@ -132,6 +133,7 @@ export default function HomePage() {
   const [activePanel, setActivePanel] = useState<'assistant' | 'comments' | 'similar' | 'report' | 'share' | null>(null);
   const [selectedPost, setSelectedPost] = useState<FeedPost | null>(null);
   const [comments, setComments] = useState<readonly FeedComment[]>([]);
+  const [commentsLoading, setCommentsLoading] = useState(false);
   const [commentText, setCommentText] = useState('');
   const [replyTo, setReplyTo] = useState<FeedComment | null>(null);
   const [commentError, setCommentError] = useState('');
@@ -198,11 +200,16 @@ export default function HomePage() {
     const wasLiked = Boolean(post.viewer?.liked);
     const apply = (liked: boolean) => updatePost(post.id, (item) => ({ ...item, viewer: { liked, favourited: Boolean(item.viewer?.favourited), saved: Boolean(item.viewer?.saved) }, counts: { likes: Math.max(0, (item.counts?.likes ?? 0) + (liked ? 1 : -1)), comments: item.counts?.comments ?? 0, saves: item.counts?.saves ?? 0, shares: item.counts?.shares ?? 0 } }));
     apply(!wasLiked);
-    const response = await fetch(`/api/feed/posts/${encodeURIComponent(post.id)}/like`, { method: 'POST' });
-    if (response.status === 401) { apply(wasLiked); window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`); return; }
-    const result = await response.json().catch(() => ({})) as { liked?: boolean; error?: string };
-    if (!response.ok || typeof result.liked !== 'boolean') { apply(wasLiked); setActionMessage(result.error ?? 'Your reaction could not be recorded.'); return; }
-    if (result.liked !== !wasLiked) { apply(result.liked); }
+    try {
+      const response = await fetch(`/api/feed/posts/${encodeURIComponent(post.id)}/like`, { method: 'POST' });
+      if (response.status === 401) { apply(wasLiked); window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`); return; }
+      const result = await response.json().catch(() => ({})) as { liked?: boolean; error?: string };
+      if (!response.ok || typeof result.liked !== 'boolean') { apply(wasLiked); setActionMessage(result.error ?? 'Your reaction could not be recorded.'); return; }
+      if (result.liked !== !wasLiked) { apply(result.liked); }
+    } catch {
+      apply(wasLiked);
+      setActionMessage('Your reaction could not be recorded. Please try again.');
+    }
   };
 
   const favouritePost = async (post: FeedPost) => {
@@ -223,10 +230,16 @@ export default function HomePage() {
 
   const savePost = async (post: FeedPost) => {
     const wasSaved = Boolean(post.viewer?.saved);
-    updatePost(post.id, (item) => ({ ...item, viewer: { liked: Boolean(item.viewer?.liked), favourited: Boolean(item.viewer?.favourited), saved: !wasSaved }, counts: { likes: item.counts?.likes ?? 0, comments: item.counts?.comments ?? 0, saves: Math.max(0, (item.counts?.saves ?? 0) + (wasSaved ? -1 : 1)), shares: item.counts?.shares ?? 0 } }));
-    const response = await fetch(`/api/feed/posts/${encodeURIComponent(post.id)}/save`, { method: wasSaved ? 'DELETE' : 'POST' });
-    if (response.status === 401) { updatePost(post.id, (item) => ({ ...item, viewer: { liked: Boolean(item.viewer?.liked), favourited: Boolean(item.viewer?.favourited), saved: wasSaved }, counts: { likes: item.counts?.likes ?? 0, comments: item.counts?.comments ?? 0, saves: Math.max(0, (item.counts?.saves ?? 0) + (wasSaved ? 1 : -1)), shares: item.counts?.shares ?? 0 } })); window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`); return; }
-    if (!response.ok) { updatePost(post.id, (item) => ({ ...item, viewer: { liked: Boolean(item.viewer?.liked), favourited: Boolean(item.viewer?.favourited), saved: wasSaved }, counts: { likes: item.counts?.likes ?? 0, comments: item.counts?.comments ?? 0, saves: Math.max(0, (item.counts?.saves ?? 0) + (wasSaved ? 1 : -1)), shares: item.counts?.shares ?? 0 } })); setActionMessage('This post could not be saved. Please try again.'); }
+    const setSaved = (saved: boolean) => updatePost(post.id, (item) => ({ ...item, viewer: { liked: Boolean(item.viewer?.liked), favourited: Boolean(item.viewer?.favourited), saved }, counts: { likes: item.counts?.likes ?? 0, comments: item.counts?.comments ?? 0, saves: Math.max(0, (item.counts?.saves ?? 0) + (saved ? 1 : -1)), shares: item.counts?.shares ?? 0 } }));
+    setSaved(!wasSaved);
+    try {
+      const response = await fetch(`/api/feed/posts/${encodeURIComponent(post.id)}/save`, { method: wasSaved ? 'DELETE' : 'POST' });
+      if (response.status === 401) { setSaved(wasSaved); window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`); return; }
+      if (!response.ok) { setSaved(wasSaved); setActionMessage('This post could not be saved. Please try again.'); }
+    } catch {
+      setSaved(wasSaved);
+      setActionMessage('This post could not be saved. Please try again.');
+    }
   };
 
   const sharePost = async (post: FeedPost) => {
@@ -234,7 +247,7 @@ export default function HomePage() {
     setActivePanel('share');
   };
 
-  const recordShare = async (post: FeedPost, channel: 'copy_link' | 'whatsapp' | 'external') => {
+  const recordShare = async (post: FeedPost, channel: 'copy_link' | 'whatsapp' | 'sms' | 'email' | 'external') => {
     const href = `${window.location.origin}/feed/${encodeURIComponent(post.id)}`;
     const shared = await runPostAction(`/api/feed/posts/${encodeURIComponent(post.id)}/share`, {
       method: 'POST',
@@ -242,14 +255,69 @@ export default function HomePage() {
       body: JSON.stringify({ channel }),
     }, channel === 'copy_link' ? 'Post link copied.' : 'Post shared.');
     if (!shared) return;
+    updatePost(post.id, (item) => ({ ...item, counts: { likes: item.counts?.likes ?? 0, comments: item.counts?.comments ?? 0, saves: item.counts?.saves ?? 0, shares: (item.counts?.shares ?? 0) + 1 } }));
     if (channel === 'copy_link') {
-      await navigator.clipboard?.writeText(href).catch(() => setActionMessage('Post shared. Copy the link from your browser address bar.'));
+      try {
+        if (!navigator.clipboard?.writeText) throw new Error('Clipboard access is unavailable.');
+        await navigator.clipboard.writeText(href);
+      } catch {
+        setActionMessage('The link could not be copied. Copy it from your browser address bar.');
+      }
     } else if (channel === 'whatsapp') {
-      window.open(`https://wa.me/?text=${encodeURIComponent(href)}`, '_blank', 'noopener,noreferrer');
+      window.open(`https://wa.me/?text=${encodeURIComponent(`${post.title ?? post.authorName} ${href}`)}`, '_blank', 'noopener,noreferrer');
+    } else if (channel === 'sms') {
+      window.location.href = `sms:?body=${encodeURIComponent(`${post.title ?? post.authorName} ${href}`)}`;
+    } else if (channel === 'email') {
+      window.location.href = `mailto:?subject=${encodeURIComponent(post.title ?? `Post from ${post.authorName}`)}&body=${encodeURIComponent(`${post.body}\n\n${href}`)}`;
     } else if (navigator.share) {
-      await navigator.share({ title: post.title ?? post.authorName, text: post.body, url: href }).catch(() => undefined);
+      try {
+        await navigator.share({ title: post.title ?? post.authorName, text: post.body, url: href });
+      } catch (cause) {
+        if (!(cause instanceof DOMException && cause.name === 'AbortError')) {
+          setActionMessage('The share sheet could not be opened. You can still copy the post link.');
+        }
+      }
     }
     if (window.matchMedia('(max-width: 1023px)').matches) setActivePanel(null);
+  };
+
+  const downloadPostMedia = async (post: FeedPost) => {
+    const source = post.mediaUrl ?? post.mediaUrls?.[0];
+    if (!source) {
+      setActionMessage('This post has no downloadable media.');
+      return;
+    }
+    const maxBytes = 50 * 1024 * 1024;
+    try {
+      const mediaUrl = new URL(source, window.location.origin);
+      const localMedia = mediaUrl.origin === window.location.origin;
+      if (!localMedia && (mediaUrl.protocol !== 'https:' || mediaUrl.hostname !== 'res.cloudinary.com')) {
+        throw new Error('Only trusted BidhaaLink media can be downloaded.');
+      }
+      const response = await fetch(mediaUrl, { credentials: 'omit', mode: 'cors', redirect: 'error' });
+      if (!response.ok) throw new Error('The media could not be downloaded.');
+      const contentLength = Number(response.headers.get('content-length'));
+      if (Number.isFinite(contentLength) && contentLength > maxBytes) throw new Error('This file is too large to download from the feed.');
+      const blob = await response.blob();
+      if (blob.size > maxBytes) throw new Error('This file is too large to download from the feed.');
+      const mediaType = blob.type.toLowerCase();
+      const extension = /\.(jpe?g|png|webp|gif|mp4|webm|mov)$/i.exec(mediaUrl.pathname)?.[1]
+        ?? (mediaType.includes('jpeg') ? 'jpg' : mediaType.split('/')[1]?.replace(/[^a-z0-9]/g, '') || 'bin');
+      const safeId = post.id.replace(/[^a-zA-Z0-9_-]/g, '-');
+      const objectUrl = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = objectUrl;
+      link.download = `bidhaalink-${safeId}.${extension}`;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+      setActionMessage('Media download started.');
+    } catch (cause) {
+      setActionMessage(cause instanceof Error && cause.message !== 'Failed to fetch'
+        ? cause.message
+        : 'The media could not be downloaded. Check your connection and try again.');
+    }
   };
 
   const hidePost = async (post: FeedPost) => {
@@ -272,13 +340,14 @@ export default function HomePage() {
   };
 
   const showComments = async (post: FeedPost) => {
-    setSelectedPost(post); setActivePanel('comments'); setCommentError(''); setReplyTo(null); setComments([]);
+    setSelectedPost(post); setActivePanel('comments'); setCommentError(''); setReplyTo(null); setComments([]); setCommentsLoading(true);
     try {
       const response = await fetch(`/api/feed/posts/${encodeURIComponent(post.id)}/comment`, { cache: 'no-store' });
       const result = await response.json() as { comments?: typeof comments; error?: string };
       if (!response.ok) throw new Error(result.error ?? 'Comments could not be loaded.');
       setComments(result.comments ?? []);
     } catch (cause) { setCommentError(cause instanceof Error ? cause.message : 'Comments could not be loaded.'); }
+    finally { setCommentsLoading(false); }
   };
 
   const showSimilarProducts = async (post: FeedPost) => {
@@ -295,18 +364,38 @@ export default function HomePage() {
   const sendComment = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!selectedPost || !commentText.trim()) return;
-    const content = commentText.trim(); setCommentText(''); setCommentError('');
+    const content = commentText.trim();
+    const targetPost = selectedPost;
+    const targetComment = replyTo;
+    const pendingId = `pending-${crypto.randomUUID()}`;
+    const pendingComment: FeedComment = { id: pendingId, userId: 'current-user', content, createdAt: new Date().toISOString(), pending: true };
+    const appendReply = (items: readonly FeedComment[], parentId: string): readonly FeedComment[] => items.map((item) => item.id === parentId
+      ? { ...item, replies: [...(item.replies ?? []), pendingComment] }
+      : { ...item, ...(item.replies ? { replies: appendReply(item.replies, parentId) } : {}) });
+    const removePending = (items: readonly FeedComment[]): readonly FeedComment[] => items.flatMap((item) => item.id === pendingId ? [] : [{ ...item, ...(item.replies ? { replies: removePending(item.replies) } : {}) }]);
+    const settlePending = (items: readonly FeedComment[], saved: FeedComment): readonly FeedComment[] => items.map((item) => item.id === pendingId ? saved : { ...item, ...(item.replies ? { replies: settlePending(item.replies, saved) } : {}) });
+    setCommentText('');
+    setCommentError('');
+    setComments((current) => targetComment ? appendReply(current, targetComment.id) : [...current, pendingComment]);
+    updatePost(targetPost.id, (post) => ({ ...post, counts: { likes: post.counts?.likes ?? 0, comments: (post.counts?.comments ?? 0) + 1, saves: post.counts?.saves ?? 0, shares: post.counts?.shares ?? 0 } }));
     try {
-      const response = await fetch(`/api/feed/posts/${encodeURIComponent(selectedPost.id)}/comment`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ content, ...(replyTo ? { parentCommentId: replyTo.id } : {}) }) });
-      if (response.status === 401) { window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`); return; }
+      const response = await fetch(`/api/feed/posts/${encodeURIComponent(targetPost.id)}/comment`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ content, ...(targetComment ? { parentCommentId: targetComment.id } : {}) }) });
+      if (response.status === 401) {
+        setComments((current) => removePending(current));
+        updatePost(targetPost.id, (post) => ({ ...post, counts: { likes: post.counts?.likes ?? 0, comments: Math.max(0, (post.counts?.comments ?? 0) - 1), saves: post.counts?.saves ?? 0, shares: post.counts?.shares ?? 0 } }));
+        window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`);
+        return;
+      }
       const result = await response.json() as { comment?: { id: string; userId: string; content: string; createdAt: string }; error?: string };
       if (!response.ok || !result.comment) throw new Error(result.error ?? 'Your comment could not be posted.');
-      setComments((current) => replyTo
-        ? current.map((comment) => comment.id === replyTo.id ? { ...comment, replies: [...(comment.replies ?? []), result.comment!] } : comment)
-        : [...current, result.comment!]);
+      setComments((current) => settlePending(current, result.comment!));
       setReplyTo(null);
-      updatePost(selectedPost.id, (post) => ({ ...post, counts: { likes: post.counts?.likes ?? 0, comments: (post.counts?.comments ?? 0) + 1, saves: post.counts?.saves ?? 0, shares: post.counts?.shares ?? 0 } }));
-    } catch (cause) { setCommentText(content); setCommentError(cause instanceof Error ? cause.message : 'Your comment could not be posted.'); }
+    } catch (cause) {
+      setComments((current) => removePending(current));
+      updatePost(targetPost.id, (post) => ({ ...post, counts: { likes: post.counts?.likes ?? 0, comments: Math.max(0, (post.counts?.comments ?? 0) - 1), saves: post.counts?.saves ?? 0, shares: post.counts?.shares ?? 0 } }));
+      setCommentText(content);
+      setCommentError(cause instanceof Error ? cause.message : 'Your comment could not be posted.');
+    }
   };
 
   const startChat = async (post: FeedPost) => {
@@ -348,18 +437,22 @@ export default function HomePage() {
   };
 
   const followAuthor = async (post: FeedPost) => {
-    const response = await fetch('/api/feed/follow', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ followingId: post.authorId }),
-    });
-    if (response.status === 401) {
-      window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`);
-      return;
+    try {
+      const response = await fetch('/api/feed/follow', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ followingId: post.authorId }),
+      });
+      if (response.status === 401) {
+        window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`);
+        return;
+      }
+      const result = await response.json() as { following?: boolean; error?: string };
+      if (!response.ok) setActionMessage(result.error ?? 'You could not follow this account.');
+      else setActionMessage(result.following ? 'Following' : 'You are no longer following this account.');
+    } catch {
+      setActionMessage('You could not follow this account. Please try again.');
     }
-    const result = await response.json() as { following?: boolean; error?: string };
-    if (!response.ok) setActionMessage(result.error ?? 'You could not follow this account.');
-    else setActionMessage(result.following ? 'Following' : 'You are no longer following this account.');
   };
 
   const typeOptions: readonly PickerOption[] = [
@@ -485,6 +578,25 @@ export default function HomePage() {
     }
   }, [loading, posts.length]);
 
+  const renderComment = (comment: FeedComment, depth = 0) => (
+    <article key={comment.id} className={depth > 0 ? 'feed-comment-threaded' : undefined}>
+      <div className="feed-comment-main">
+        <span className="feed-comment-avatar" aria-hidden="true">{comment.userId === 'unknown' ? 'B' : 'M'}</span>
+        <div>
+          <strong>{comment.userId === 'unknown' ? 'BidhaaLink member' : 'Member'}</strong>
+          <p>{comment.content}</p>
+          <footer>
+            <time>{comment.pending ? 'Sending…' : formatPostTime(comment.createdAt)}</time>
+            {depth < 2 && <button type="button" disabled={comment.pending} onClick={() => { setReplyTo(comment); setCommentText(''); }}>Reply</button>}
+          </footer>
+        </div>
+      </div>
+      {comment.replies && comment.replies.length > 0 && (
+        <div className="feed-comment-replies">{comment.replies.map((reply) => renderComment(reply, depth + 1))}</div>
+      )}
+    </article>
+  );
+
   return (
     <section className="feed-page" aria-labelledby="feed-title">
       <header className="feed-heading">
@@ -589,7 +701,7 @@ export default function HomePage() {
                       }).catch(() => undefined);
                     }}
                   />
-                  <div className="feed-card-actions" aria-label="Post actions">
+                  <div className="feed-card-actions" role="group" aria-label="Post actions">
                 {cardActions(post).filter((action) => (
                   ['like', 'comment', 'save', 'share', 'favourite'].includes(action)
                   && (action !== 'comment' || post.allowComments !== false)
@@ -608,7 +720,7 @@ export default function HomePage() {
                     <span className="feed-action-count">{new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(action === 'like' ? post.counts?.likes ?? 0 : action === 'comment' ? post.counts?.comments ?? 0 : action === 'share' ? post.counts?.shares ?? 0 : action === 'save' ? post.counts?.saves ?? 0 : 0)}</span>
                   </button>
                 ))}
-                <details className="feed-post-more"><summary aria-label="More post actions">More</summary><div role="group" aria-label="More post actions"><button type="button" onClick={() => void hidePost(post)}>Not interested</button><button type="button" onClick={() => { setSelectedPost(post); setActivePanel('report'); }}>Report post</button><button type="button" onClick={() => void moderateAuthor(post, 'mute')}>Mute author</button><button type="button" onClick={() => void moderateAuthor(post, 'block')}>Block author</button></div></details>
+                <details className="feed-post-more"><summary aria-label="More post actions">More</summary><div role="group" aria-label="More post actions">{(post.mediaUrl || post.mediaUrls?.length) && <button type="button" onClick={() => void downloadPostMedia(post)}><FeedIcon name="download"/>Download media</button>}<button type="button" onClick={() => void hidePost(post)}>Not interested</button><button type="button" onClick={() => { setSelectedPost(post); setActivePanel('report'); }}>Report post</button><button type="button" onClick={() => void moderateAuthor(post, 'mute')}>Mute author</button><button type="button" onClick={() => void moderateAuthor(post, 'block')}>Block author</button></div></details>
               </div>
                 </article>
               ))}
@@ -617,8 +729,8 @@ export default function HomePage() {
           )}
         </div>
         {activePanel === 'similar' && selectedPost && <aside className="feed-context-panel" role="dialog" aria-modal="false" aria-labelledby="feed-similar-title"><header><div><p>More in {categories.find((item) => item.slug === selectedPost.category)?.name ?? selectedPost.category}</p><h2 id="feed-similar-title">Similar products</h2></div><button type="button" aria-label="Close similar products" onClick={() => setActivePanel(null)}>Close</button></header>{similarLoading && <p role="status">Loading similar products…</p>}{similarError && <p role="alert">{similarError}</p>}{!similarLoading && !similarError && similarItems.length === 0 && <p>No similar public products are available right now.</p>}<div className="feed-comments-list">{similarItems.map((item) => <article key={item.id}><h3>{item.title ?? item.authorName}</h3>{item.price !== undefined && item.currency === 'KES' && <strong>KSh {new Intl.NumberFormat('en-KE').format(item.price)}</strong>}<p>{item.body}</p><a href={`/feed/${encodeURIComponent(item.id)}`}>View product</a></article>)}</div></aside>}
-        {activePanel === 'comments' && selectedPost && <aside className="feed-context-panel" role="dialog" aria-modal="false" aria-labelledby="feed-comments-title"><header><div><p>Comments on</p><h2 id="feed-comments-title">{selectedPost.title ?? selectedPost.authorName}</h2></div><button type="button" aria-label="Close comments" onClick={() => setActivePanel(null)}>Close</button></header>{commentError && <p role="alert">{commentError}</p>}<div className="feed-comments-list" role="log" aria-live="polite">{comments.length === 0 ? <p>No comments yet. Start the conversation.</p> : comments.map((comment) => <article key={comment.id}><div className="feed-comment-main"><span className="feed-comment-avatar" aria-hidden="true">{comment.userId === 'unknown' ? 'B' : 'M'}</span><div><strong>{comment.userId === 'unknown' ? 'BidhaaLink member' : 'Member'}</strong><p>{comment.content}</p><footer><time>{formatPostTime(comment.createdAt)}</time><button type="button" onClick={() => { setReplyTo(comment); setCommentText(''); }}>Reply</button></footer></div></div>{comment.replies && comment.replies.length > 0 && <div className="feed-comment-replies">{comment.replies.map((reply) => <article key={reply.id}><span className="feed-comment-avatar" aria-hidden="true">M</span><div><strong>Member</strong><p>{reply.content}</p><time>{formatPostTime(reply.createdAt)}</time></div></article>)}</div>}</article>)}</div><form onSubmit={(event) => void sendComment(event)}>{replyTo && <div className="feed-replying"><span>Replying to {replyTo.userId === 'unknown' ? 'BidhaaLink member' : 'Member'}</span><button type="button" onClick={() => setReplyTo(null)}>Cancel</button></div>}<label><span className="sr-only">{replyTo ? 'Write a reply' : 'Write a comment'}</span><textarea value={commentText} onChange={(event) => setCommentText(event.target.value)} maxLength={2000} placeholder={replyTo ? 'Write a reply' : 'Write a comment'} required /></label><button type="submit" className="auth-primary">{replyTo ? 'Reply' : 'Comment'}</button></form></aside>}
-        {activePanel === 'share' && selectedPost && <aside className="feed-context-panel feed-share-panel" role="dialog" aria-modal="false" aria-labelledby="feed-share-title"><header><div><p>{selectedPost.authorName}</p><h2 id="feed-share-title">Share post</h2></div><button type="button" aria-label="Close share options" onClick={() => setActivePanel(null)}>Close</button></header><div className="feed-share-options"><button type="button" onClick={() => void recordShare(selectedPost, 'copy_link')}><FeedIcon name="share"/><span>Copy link</span></button><button type="button" onClick={() => void recordShare(selectedPost, 'whatsapp')}><FeedIcon name="comment"/><span>WhatsApp</span></button>{typeof navigator !== 'undefined' && 'share' in navigator && <button type="button" onClick={() => void recordShare(selectedPost, 'external')}><FeedIcon name="share"/><span>More</span></button>}</div></aside>}
+        {activePanel === 'comments' && selectedPost && <aside className="feed-context-panel" role="dialog" aria-modal="false" aria-labelledby="feed-comments-title"><header><div><p>Comments on</p><h2 id="feed-comments-title">{selectedPost.title ?? selectedPost.authorName}</h2></div><button type="button" aria-label="Close comments" onClick={() => setActivePanel(null)}>Close</button></header>{commentError && <p role="alert">{commentError}</p>}<div className="feed-comments-list" role="log" aria-live="polite">{commentsLoading ? <p role="status">Loading comments…</p> : comments.length === 0 ? <p>No comments yet. Start the conversation.</p> : comments.map((comment) => renderComment(comment))}</div><form onSubmit={(event) => void sendComment(event)}>{replyTo && <div className="feed-replying"><span>Replying to {replyTo.userId === 'unknown' ? 'BidhaaLink member' : 'Member'}</span><button type="button" onClick={() => setReplyTo(null)}>Cancel</button></div>}<label><span className="sr-only">{replyTo ? 'Write a reply' : 'Write a comment'}</span><textarea value={commentText} onChange={(event) => setCommentText(event.target.value)} maxLength={2000} placeholder={replyTo ? 'Write a reply' : 'Write a comment'} required /></label><button type="submit" className="auth-primary">{replyTo ? 'Reply' : 'Comment'}</button></form></aside>}
+        {activePanel === 'share' && selectedPost && <aside className="feed-context-panel feed-share-panel" role="dialog" aria-modal="false" aria-labelledby="feed-share-title"><header><div><p>{selectedPost.authorName}</p><h2 id="feed-share-title">Share post</h2></div><button type="button" aria-label="Close share options" onClick={() => setActivePanel(null)}>Close</button></header><div className="feed-share-options" role="group" aria-label="Share destinations"><button type="button" onClick={() => void recordShare(selectedPost, 'copy_link')}><FeedIcon name="share"/><span>Copy link</span></button><button type="button" onClick={() => void recordShare(selectedPost, 'whatsapp')}><FeedIcon name="message"/><span>WhatsApp</span></button><button type="button" onClick={() => void recordShare(selectedPost, 'sms')}><FeedIcon name="message"/><span>SMS</span></button><button type="button" onClick={() => void recordShare(selectedPost, 'email')}><FeedIcon name="mail"/><span>Email</span></button>{typeof navigator !== 'undefined' && 'share' in navigator && <button type="button" onClick={() => void recordShare(selectedPost, 'external')}><FeedIcon name="share"/><span>More apps</span></button>}</div></aside>}
         {activePanel === 'report' && selectedPost && <aside className="feed-context-panel" role="dialog" aria-modal="false" aria-labelledby="feed-report-title"><header><div><p>Keep the community safe</p><h2 id="feed-report-title">Report this post</h2></div><button type="button" aria-label="Close report form" onClick={() => setActivePanel(null)}>Close</button></header><form onSubmit={(event) => void submitReport(event)}><label>Reason<Picker label="Report reason" value={reportReason} options={[{ value: 'spam', label: 'Spam' }, { value: 'harassment', label: 'Harassment' }, { value: 'misinformation', label: 'Misleading information' }, { value: 'violence', label: 'Violence' }, { value: 'nudity', label: 'Nudity' }, { value: 'hate', label: 'Hateful content' }, { value: 'other', label: 'Other' }]} onChange={(value) => setReportReason(value ?? 'other')}/></label><label>Additional details <span className="auth-optional">optional</span><textarea value={reportNotes} onChange={(event) => setReportNotes(event.target.value)} maxLength={1000}/></label><p>Reports are reviewed by BidhaaLink moderators. The post author will not see who sent this report.</p><button className="auth-primary" type="submit">Send report</button></form></aside>}
       </div>
       <footer className="community-footer">
