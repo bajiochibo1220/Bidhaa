@@ -1898,6 +1898,19 @@ body:has(.feed-page) .chat-launcher { display: grid; }
 }
 .feed-reaction-control { position: relative; display: flex; align-items: center; justify-content: center; }
 .feed-reaction-control > button { touch-action: manipulation; }
+.feed-reaction-control > .feed-reaction-count { width: auto; min-height: 20px; flex: 0 0 auto; border: 0; background: transparent; color: #c8d0ca; padding: 0 4px; font-size: 10px; }
+.feed-card-actions .feed-reaction-control > .feed-reaction-count > span:first-child { color: inherit; font-size: inherit; }
+.feed-reaction-control > .feed-reaction-count:hover { text-decoration: underline; }
+.feed-reaction-breakdown { display: flex; flex-wrap: wrap; gap: 7px; padding: 8px 0; }
+.feed-reaction-breakdown > span,
+.feed-reaction-person > span:last-child { display: inline-flex; align-items: center; gap: 5px; }
+.feed-reaction-breakdown > span { border: 1px solid #344039; border-radius: 999px; padding: 5px 8px; font-size: 12px; }
+.feed-reaction-breakdown svg,
+.feed-reaction-person svg { width: 16px; height: 16px; flex: 0 0 auto; }
+.feed-reaction-person { display: flex; align-items: center; gap: 10px; min-height: 52px; }
+.feed-reaction-person > .feed-avatar { width: 34px; height: 34px; flex: 0 0 34px; }
+.feed-reaction-person > strong { flex: 1 1 auto; overflow-wrap: anywhere; }
+.feed-reaction-person > span:last-child { color: #bac5bd; font-size: 12px; }
 .feed-reaction-picker {
   position: absolute;
   z-index: 20;

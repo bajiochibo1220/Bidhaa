@@ -7,6 +7,7 @@ import {
   createSocialFeedCardLinks,
   getNearestSocialFeedSnapPoint,
   getSocialCardActions,
+  isSocialReaction,
   isSupportedSocialCardType,
   SOCIAL_REACTIONS,
   type SocialCardType,
@@ -66,6 +67,26 @@ type FeedComment = {
   readonly replies?: readonly FeedComment[];
   readonly pending?: boolean;
 };
+type FeedReactionSummary = {
+  readonly counts: Record<SocialReaction, number>;
+  readonly total: number;
+  readonly people: readonly { readonly displayName: string; readonly reaction: SocialReaction }[];
+};
+
+function isFeedReactionSummary(value: unknown): value is FeedReactionSummary {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const record = value as Record<string, unknown>;
+  if (typeof record.total !== 'number' || !Number.isSafeInteger(record.total) || record.total < 0
+    || typeof record.counts !== 'object' || record.counts === null || Array.isArray(record.counts)
+    || !Array.isArray(record.people)) return false;
+  const counts = record.counts as Record<string, unknown>;
+  return SOCIAL_REACTIONS.every((reaction) => typeof counts[reaction] === 'number' && Number.isSafeInteger(counts[reaction]) && counts[reaction] >= 0)
+    && record.people.every((person: unknown) => {
+      if (typeof person !== 'object' || person === null || Array.isArray(person)) return false;
+      const item = person as Record<string, unknown>;
+      return typeof item.displayName === 'string' && item.displayName.trim().length > 0 && isSocialReaction(item.reaction);
+    });
+}
 
 function FeedMedia({ post, onDoubleLike, onView }: { readonly post: FeedPost; readonly onDoubleLike: () => void; readonly onView: () => void }) {
   const [index, setIndex] = useState(0);
@@ -123,7 +144,7 @@ const REACTION_PRESENTATION = {
   curious: { label: 'Curious', icon: 'search' },
 } as const satisfies Record<SocialReaction, { label: string; icon: 'heart' | 'star' | 'sparkle' | 'search' }>;
 
-function FeedReactionButton({ post, onReact }: { readonly post: FeedPost; readonly onReact: (reaction: SocialReaction | null) => void }) {
+function FeedReactionButton({ post, onReact, onShowReactions }: { readonly post: FeedPost; readonly onReact: (reaction: SocialReaction | null) => void; readonly onShowReactions: () => void }) {
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -194,8 +215,8 @@ function FeedReactionButton({ post, onReact }: { readonly post: FeedPost; readon
       >
         <FeedIcon name={reaction ? REACTION_PRESENTATION[reaction].icon : 'heart'}/>
         <span className="feed-action-label">{reaction ? REACTION_PRESENTATION[reaction].label : 'Like'}</span>
-        <span className="feed-action-count">{new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(post.counts?.likes ?? 0)}</span>
       </button>
+      {(post.counts?.likes ?? 0) > 0 && <button className="feed-reaction-count" type="button" aria-label={`View ${post.counts?.likes} people who reacted`} onClick={onShowReactions}>{new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(post.counts?.likes ?? 0)}</button>}
       {open && (
         <div className="feed-reaction-picker" role="toolbar" aria-label="Choose a reaction">
           {SOCIAL_REACTIONS.map((item) => (
@@ -238,8 +259,11 @@ export default function HomePage() {
   const [maxPrice, setMaxPrice] = useState('');
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [activePanel, setActivePanel] = useState<'assistant' | 'comments' | 'similar' | 'report' | 'share' | null>(null);
+  const [activePanel, setActivePanel] = useState<'assistant' | 'comments' | 'similar' | 'reactions' | 'report' | 'share' | null>(null);
   const [selectedPost, setSelectedPost] = useState<FeedPost | null>(null);
+  const [reactionSummary, setReactionSummary] = useState<FeedReactionSummary | null>(null);
+  const [reactionLoading, setReactionLoading] = useState(false);
+  const [reactionError, setReactionError] = useState('');
   const [comments, setComments] = useState<readonly FeedComment[]>([]);
   const [commentsLoading, setCommentsLoading] = useState(false);
   const [commentText, setCommentText] = useState('');
@@ -487,6 +511,30 @@ export default function HomePage() {
       setComments(result.comments ?? []);
     } catch (cause) { setCommentError(cause instanceof Error ? cause.message : 'Comments could not be loaded.'); }
     finally { setCommentsLoading(false); }
+  };
+
+  const showReactions = async (post: FeedPost) => {
+    setSelectedPost(post);
+    setActivePanel('reactions');
+    setReactionSummary(null);
+    setReactionError('');
+    setReactionLoading(true);
+    try {
+      const response = await fetch(`/api/feed/posts/${encodeURIComponent(post.id)}/reactions`);
+      const result: unknown = await response.json();
+      if (!response.ok) {
+        const message = typeof result === 'object' && result !== null && 'error' in result && typeof result.error === 'string'
+          ? result.error
+          : 'Reactions could not be loaded.';
+        throw new Error(message);
+      }
+      if (!isFeedReactionSummary(result)) throw new Error('Reaction data could not be displayed. Please retry.');
+      setReactionSummary(result);
+    } catch (cause) {
+      setReactionError(cause instanceof Error ? cause.message : 'Reactions could not be loaded.');
+    } finally {
+      setReactionLoading(false);
+    }
   };
 
   const showSimilarProducts = async (post: FeedPost) => {
@@ -851,6 +899,7 @@ export default function HomePage() {
                     key={action}
                     post={post}
                     onReact={(reaction) => void setPostReaction(post, reaction)}
+                    onShowReactions={() => void showReactions(post)}
                   />
                 ) : (
                   <button
@@ -873,6 +922,7 @@ export default function HomePage() {
             </div>
           )}
         </div>
+        {activePanel === 'reactions' && selectedPost && <aside className="feed-context-panel" role="dialog" aria-modal="false" aria-labelledby="feed-reactions-title"><header><div><p>People who reacted to</p><h2 id="feed-reactions-title">{selectedPost.title ?? selectedPost.authorName}</h2></div><button type="button" aria-label="Close reactions" onClick={() => setActivePanel(null)}>Close</button></header><div className="feed-comments-list">{reactionLoading && <p role="status">Loading reactions…</p>}{reactionError && <div role="alert"><p>{reactionError}</p><button type="button" onClick={() => void showReactions(selectedPost)}>Retry</button></div>}{reactionSummary && <><div className="feed-reaction-breakdown" aria-label="Reaction breakdown">{SOCIAL_REACTIONS.filter((reaction) => reactionSummary.counts[reaction] > 0).map((reaction) => <span key={reaction}><FeedIcon name={REACTION_PRESENTATION[reaction].icon}/>{REACTION_PRESENTATION[reaction].label} {reactionSummary.counts[reaction]}</span>)}</div>{reactionSummary.people.length === 0 ? <p>No active member reactions are available to show.</p> : <>{reactionSummary.total > reactionSummary.people.length && <p>Showing the {reactionSummary.people.length} most recent active members.</p>}{reactionSummary.people.map((person, index) => <article className="feed-reaction-person" key={`${person.displayName}-${index}`}><span className="feed-avatar" aria-hidden="true">{person.displayName.trim().slice(0, 1).toUpperCase() || 'B'}</span><strong>{person.displayName}</strong><span><FeedIcon name={REACTION_PRESENTATION[person.reaction].icon}/>{REACTION_PRESENTATION[person.reaction].label}</span></article>)}</>}</>}</div></aside>}
         {activePanel === 'similar' && selectedPost && <aside className="feed-context-panel" role="dialog" aria-modal="false" aria-labelledby="feed-similar-title"><header><div><p>More in {categories.find((item) => item.slug === selectedPost.category)?.name ?? selectedPost.category}</p><h2 id="feed-similar-title">Similar products</h2></div><button type="button" aria-label="Close similar products" onClick={() => setActivePanel(null)}>Close</button></header>{similarLoading && <p role="status">Loading similar products…</p>}{similarError && <p role="alert">{similarError}</p>}{!similarLoading && !similarError && similarItems.length === 0 && <p>No similar public products are available right now.</p>}<div className="feed-comments-list">{similarItems.map((item) => <article key={item.id}><h3>{item.title ?? item.authorName}</h3>{item.price !== undefined && item.currency === 'KES' && <strong>KSh {new Intl.NumberFormat('en-KE').format(item.price)}</strong>}<p>{item.body}</p><a href={`/feed/${encodeURIComponent(item.id)}`}>View product</a></article>)}</div></aside>}
         {activePanel === 'comments' && selectedPost && <aside className="feed-context-panel" role="dialog" aria-modal="false" aria-labelledby="feed-comments-title"><header><div><p>Comments on</p><h2 id="feed-comments-title">{selectedPost.title ?? selectedPost.authorName}</h2></div><button type="button" aria-label="Close comments" onClick={() => setActivePanel(null)}>Close</button></header>{commentError && <p role="alert">{commentError}</p>}<div className="feed-comments-list" role="log" aria-live="polite">{commentsLoading ? <p role="status">Loading comments…</p> : comments.length === 0 ? <p>No comments yet. Start the conversation.</p> : comments.map((comment) => renderComment(comment))}</div><form onSubmit={(event) => void sendComment(event)}>{replyTo && <div className="feed-replying"><span>Replying to {replyTo.userId === 'unknown' ? 'BidhaaLink member' : 'Member'}</span><button type="button" onClick={() => setReplyTo(null)}>Cancel</button></div>}<label><span className="sr-only">{replyTo ? 'Write a reply' : 'Write a comment'}</span><textarea value={commentText} onChange={(event) => setCommentText(event.target.value)} maxLength={2000} placeholder={replyTo ? 'Write a reply' : 'Write a comment'} required /></label><button type="submit" className="auth-primary">{replyTo ? 'Reply' : 'Comment'}</button></form></aside>}
         {activePanel === 'share' && selectedPost && <aside className="feed-context-panel feed-share-panel" role="dialog" aria-modal="false" aria-labelledby="feed-share-title"><header><div><p>{selectedPost.authorName}</p><h2 id="feed-share-title">Share post</h2></div><button type="button" aria-label="Close share options" onClick={() => setActivePanel(null)}>Close</button></header><div className="feed-share-options" role="group" aria-label="Share destinations"><button type="button" onClick={() => void recordShare(selectedPost, 'copy_link')}><FeedIcon name="share"/><span>Copy link</span></button><button type="button" onClick={() => void recordShare(selectedPost, 'whatsapp')}><FeedIcon name="message"/><span>WhatsApp</span></button><button type="button" onClick={() => void recordShare(selectedPost, 'sms')}><FeedIcon name="message"/><span>SMS</span></button><button type="button" onClick={() => void recordShare(selectedPost, 'email')}><FeedIcon name="mail"/><span>Email</span></button>{typeof navigator !== 'undefined' && 'share' in navigator && <button type="button" onClick={() => void recordShare(selectedPost, 'external')}><FeedIcon name="share"/><span>More apps</span></button>}</div></aside>}
