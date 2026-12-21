@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent } from 'react';
 import FeedIcon from './FeedIcon';
+import FeedMediaUpload from './FeedMediaUpload';
 import Picker, { type PickerOption } from './Picker';
 import {
   createSocialFeedCardLinks,
@@ -63,6 +64,7 @@ type FeedComment = {
   readonly id: string;
   readonly userId: string;
   readonly content: string;
+  readonly mediaUrls?: readonly string[];
   readonly createdAt: string;
   readonly updatedAt?: string;
   readonly deletedAt?: string | null;
@@ -275,6 +277,8 @@ export default function HomePage() {
   const [comments, setComments] = useState<readonly FeedComment[]>([]);
   const [commentsLoading, setCommentsLoading] = useState(false);
   const [commentText, setCommentText] = useState('');
+  const [commentMediaUrls, setCommentMediaUrls] = useState<readonly string[]>([]);
+  const [commentUploading, setCommentUploading] = useState(false);
   const [replyTo, setReplyTo] = useState<FeedComment | null>(null);
   const [commentError, setCommentError] = useState('');
   const [commentReportError, setCommentReportError] = useState('');
@@ -635,7 +639,7 @@ export default function HomePage() {
   };
 
   const showComments = async (post: FeedPost) => {
-    setSelectedPost(post); setSelectedComment(null); setActivePanel('comments'); setCommentError(''); setReplyTo(null); setComments([]); setCommentsLoading(true);
+    setSelectedPost(post); setSelectedComment(null); setActivePanel('comments'); setCommentError(''); setReplyTo(null); setCommentText(''); setCommentMediaUrls([]); setComments([]); setCommentsLoading(true);
     try {
       const response = await fetch(`/api/feed/posts/${encodeURIComponent(post.id)}/comment`, { cache: 'no-store' });
       const result = await response.json() as { comments?: typeof comments; error?: string };
@@ -682,12 +686,13 @@ export default function HomePage() {
 
   const sendComment = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!selectedPost || !commentText.trim()) return;
+    if (!selectedPost || (!commentText.trim() && commentMediaUrls.length === 0) || commentUploading) return;
     const content = commentText.trim();
+    const mediaUrls = commentMediaUrls;
     const targetPost = selectedPost;
     const targetComment = replyTo;
     const pendingId = `pending-${crypto.randomUUID()}`;
-    const pendingComment: FeedComment = { id: pendingId, userId: 'current-user', content, createdAt: new Date().toISOString(), likeCount: 0, viewerLiked: false, viewerOwns: true, pending: true };
+    const pendingComment: FeedComment = { id: pendingId, userId: 'current-user', content, mediaUrls, createdAt: new Date().toISOString(), likeCount: 0, viewerLiked: false, viewerOwns: true, pending: true };
     const appendReply = (items: readonly FeedComment[], parentId: string): readonly FeedComment[] => items.map((item) => item.id === parentId
       ? { ...item, replies: [...(item.replies ?? []), pendingComment] }
       : { ...item, ...(item.replies ? { replies: appendReply(item.replies, parentId) } : {}) });
@@ -698,18 +703,18 @@ export default function HomePage() {
     setComments((current) => targetComment ? appendReply(current, targetComment.id) : [...current, pendingComment]);
     updatePost(targetPost.id, (post) => ({ ...post, counts: { likes: post.counts?.likes ?? 0, comments: (post.counts?.comments ?? 0) + 1, saves: post.counts?.saves ?? 0, shares: post.counts?.shares ?? 0 } }));
     try {
-      const response = await fetch(`/api/feed/posts/${encodeURIComponent(targetPost.id)}/comment`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ content, ...(targetComment ? { parentCommentId: targetComment.id } : {}) }) });
+      const response = await fetch(`/api/feed/posts/${encodeURIComponent(targetPost.id)}/comment`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ content, mediaUrls, ...(targetComment ? { parentCommentId: targetComment.id } : {}) }) });
       if (response.status === 401) {
         setComments((current) => removePending(current));
         updatePost(targetPost.id, (post) => ({ ...post, counts: { likes: post.counts?.likes ?? 0, comments: Math.max(0, (post.counts?.comments ?? 0) - 1), saves: post.counts?.saves ?? 0, shares: post.counts?.shares ?? 0 } }));
         window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`);
         return;
       }
-      const result = await response.json() as { comment?: { id: string; userId: string; content: string; createdAt: string }; error?: string };
+      const result = await response.json() as { comment?: { id: string; userId: string; content: string; mediaUrls?: readonly string[]; createdAt: string }; error?: string };
       if (!response.ok || !result.comment) throw new Error(result.error ?? 'Your comment could not be posted.');
-      const savedComment: FeedComment = { ...result.comment, likeCount: 0, viewerLiked: false, viewerOwns: true };
+      const savedComment: FeedComment = { ...result.comment, mediaUrls: result.comment.mediaUrls ?? mediaUrls, likeCount: 0, viewerLiked: false, viewerOwns: true };
       setComments((current) => settlePending(current, savedComment));
-      setReplyTo(null);
+      setReplyTo(null); setCommentMediaUrls([]);
     } catch (cause) {
       setComments((current) => removePending(current));
       updatePost(targetPost.id, (post) => ({ ...post, counts: { likes: post.counts?.likes ?? 0, comments: Math.max(0, (post.counts?.comments ?? 0) - 1), saves: post.counts?.saves ?? 0, shares: post.counts?.shares ?? 0 } }));
@@ -910,6 +915,7 @@ export default function HomePage() {
               <div><button type="button" disabled={comment.actionPending} onClick={() => { setEditingCommentId(null); setCommentEditText(''); }}>Cancel</button><button type="submit" className="auth-primary" disabled={comment.actionPending || !commentEditText.trim()}>Save</button></div>
             </form>
           ) : <p>{comment.deletedAt ? 'This comment was deleted.' : comment.content}</p>}
+          {!comment.deletedAt && comment.mediaUrls && comment.mediaUrls.length > 0 && <div className="feed-comment-media">{comment.mediaUrls.map((url, index) => <img key={url} src={url} alt={`Comment attachment ${index + 1}`} loading="lazy" decoding="async" />)}</div>}
           <footer>
             <time>{comment.pending ? 'Sending…' : comment.deletedAt ? `Deleted ${formatPostTime(comment.deletedAt)}` : `${formatPostTime(comment.createdAt)}${comment.updatedAt && comment.updatedAt !== comment.createdAt ? ' · Edited' : ''}`}</time>
             {!comment.deletedAt && typeof comment.likeCount === 'number' && <button className="feed-comment-like" type="button" aria-label={comment.viewerLiked ? 'Unlike comment' : 'Like comment'} aria-pressed={Boolean(comment.viewerLiked)} disabled={comment.pending || comment.likePending || comment.actionPending} onClick={() => void likeComment(comment)}><FeedIcon name="heart"/>{new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(comment.likeCount)}</button>}
@@ -1075,7 +1081,7 @@ export default function HomePage() {
         </div>
         {activePanel === 'reactions' && selectedPost && <aside className="feed-context-panel" role="dialog" aria-modal="false" aria-labelledby="feed-reactions-title"><header><div><p>People who reacted to</p><h2 id="feed-reactions-title">{selectedPost.title ?? selectedPost.authorName}</h2></div><button type="button" aria-label="Close reactions" onClick={() => setActivePanel(null)}>Close</button></header><div className="feed-comments-list">{reactionLoading && <p role="status">Loading reactions…</p>}{reactionError && <div role="alert"><p>{reactionError}</p><button type="button" onClick={() => void showReactions(selectedPost)}>Retry</button></div>}{reactionSummary && <><div className="feed-reaction-breakdown" aria-label="Reaction breakdown">{SOCIAL_REACTIONS.filter((reaction) => reactionSummary.counts[reaction] > 0).map((reaction) => <span key={reaction}><FeedIcon name={REACTION_PRESENTATION[reaction].icon}/>{REACTION_PRESENTATION[reaction].label} {reactionSummary.counts[reaction]}</span>)}</div>{reactionSummary.people.length === 0 ? <p>No active member reactions are available to show.</p> : <>{reactionSummary.total > reactionSummary.people.length && <p>Showing the {reactionSummary.people.length} most recent active members.</p>}{reactionSummary.people.map((person, index) => <article className="feed-reaction-person" key={`${person.displayName}-${index}`}><span className="feed-avatar" aria-hidden="true">{person.displayName.trim().slice(0, 1).toUpperCase() || 'B'}</span><strong>{person.displayName}</strong><span><FeedIcon name={REACTION_PRESENTATION[person.reaction].icon}/>{REACTION_PRESENTATION[person.reaction].label}</span></article>)}</>}</>}</div></aside>}
         {activePanel === 'similar' && selectedPost && <aside className="feed-context-panel" role="dialog" aria-modal="false" aria-labelledby="feed-similar-title"><header><div><p>More in {categories.find((item) => item.slug === selectedPost.category)?.name ?? selectedPost.category}</p><h2 id="feed-similar-title">Similar products</h2></div><button type="button" aria-label="Close similar products" onClick={() => setActivePanel(null)}>Close</button></header>{similarLoading && <p role="status">Loading similar products…</p>}{similarError && <p role="alert">{similarError}</p>}{!similarLoading && !similarError && similarItems.length === 0 && <p>No similar public products are available right now.</p>}<div className="feed-comments-list">{similarItems.map((item) => <article key={item.id}><h3>{item.title ?? item.authorName}</h3>{item.price !== undefined && item.currency === 'KES' && <strong>KSh {new Intl.NumberFormat('en-KE').format(item.price)}</strong>}<p>{item.body}</p><a href={`/feed/${encodeURIComponent(item.id)}`}>View product</a></article>)}</div></aside>}
-        {activePanel === 'comments' && selectedPost && <aside className="feed-context-panel" role="dialog" aria-modal="false" aria-labelledby="feed-comments-title"><header><div><p>Comments on</p><h2 id="feed-comments-title">{selectedPost.title ?? selectedPost.authorName}</h2></div><button type="button" aria-label="Close comments" onClick={() => setActivePanel(null)}>Close</button></header>{commentError && <p role="alert">{commentError}</p>}<div className="feed-comments-list" role="log" aria-live="polite">{commentsLoading ? <p role="status">Loading comments…</p> : comments.length === 0 ? <p>No comments yet. Start the conversation.</p> : comments.map((comment) => renderComment(comment))}</div><form onSubmit={(event) => void sendComment(event)}>{replyTo && <div className="feed-replying"><span>Replying to {replyTo.userId === 'unknown' ? 'BidhaaLink member' : 'Member'}</span><button type="button" onClick={() => setReplyTo(null)}>Cancel</button></div>}<label><span className="sr-only">{replyTo ? 'Write a reply' : 'Write a comment'}</span><textarea value={commentText} onChange={(event) => setCommentText(event.target.value)} maxLength={2000} placeholder={replyTo ? 'Write a reply' : 'Write a comment'} required /></label><button type="submit" className="auth-primary">{replyTo ? 'Reply' : 'Comment'}</button></form></aside>}
+        {activePanel === 'comments' && selectedPost && <aside className="feed-context-panel" role="dialog" aria-modal="false" aria-labelledby="feed-comments-title"><header><div><p>Comments on</p><h2 id="feed-comments-title">{selectedPost.title ?? selectedPost.authorName}</h2></div><button type="button" aria-label="Close comments" onClick={() => setActivePanel(null)}>Close</button></header>{commentError && <p role="alert">{commentError}</p>}<div className="feed-comments-list" role="log" aria-live="polite">{commentsLoading ? <p role="status">Loading comments…</p> : comments.length === 0 ? <p>No comments yet. Start the conversation.</p> : comments.map((comment) => renderComment(comment))}</div><form onSubmit={(event) => void sendComment(event)}>{replyTo && <div className="feed-replying"><span>Replying to {replyTo.userId === 'unknown' ? 'BidhaaLink member' : 'Member'}</span><button type="button" onClick={() => setReplyTo(null)}>Cancel</button></div>}<label><span className="sr-only">{replyTo ? 'Write a reply' : 'Write a comment'}</span><textarea value={commentText} onChange={(event) => setCommentText(event.target.value)} maxLength={2000} placeholder={replyTo ? 'Write a reply' : 'Write a comment'} /></label><FeedMediaUpload format="photo" mediaUrls={commentMediaUrls} onChange={setCommentMediaUrls} onBusyChange={setCommentUploading} nextPath="/" purpose="comment" maxFiles={4}/><button type="submit" className="auth-primary" disabled={commentUploading || (!commentText.trim() && commentMediaUrls.length === 0)}>{replyTo ? 'Reply' : 'Comment'}</button></form></aside>}
         {activePanel === 'share' && selectedPost && <aside className="feed-context-panel feed-share-panel" role="dialog" aria-modal="false" aria-labelledby="feed-share-title"><header><div><p>{selectedPost.authorName}</p><h2 id="feed-share-title">Share post</h2></div><button type="button" aria-label="Close share options" onClick={() => setActivePanel(null)}>Close</button></header><div className="feed-share-options" role="group" aria-label="Share destinations"><button type="button" onClick={() => void recordShare(selectedPost, 'copy_link')}><FeedIcon name="share"/><span>Copy link</span></button><button type="button" onClick={() => void recordShare(selectedPost, 'whatsapp')}><FeedIcon name="message"/><span>WhatsApp</span></button><button type="button" onClick={() => void recordShare(selectedPost, 'sms')}><FeedIcon name="message"/><span>SMS</span></button><button type="button" onClick={() => void recordShare(selectedPost, 'email')}><FeedIcon name="mail"/><span>Email</span></button>{typeof navigator !== 'undefined' && 'share' in navigator && <button type="button" onClick={() => void recordShare(selectedPost, 'external')}><FeedIcon name="share"/><span>More apps</span></button>}</div></aside>}
         {activePanel === 'report' && selectedPost && <aside className="feed-context-panel" role="dialog" aria-modal="false" aria-labelledby="feed-report-title"><header><div><p>Keep the community safe</p><h2 id="feed-report-title">Report this post</h2></div><button type="button" aria-label="Close report form" onClick={() => setActivePanel(null)}>Close</button></header><form onSubmit={(event) => void submitReport(event)}><label>Reason<Picker label="Report reason" value={reportReason} options={[{ value: 'spam', label: 'Spam' }, { value: 'harassment', label: 'Harassment' }, { value: 'misinformation', label: 'Misleading information' }, { value: 'violence', label: 'Violence' }, { value: 'nudity', label: 'Nudity' }, { value: 'hate', label: 'Hateful content' }, { value: 'other', label: 'Other' }]} onChange={(value) => setReportReason(value ?? 'other')}/></label><label>Additional details <span className="auth-optional">optional</span><textarea value={reportNotes} onChange={(event) => setReportNotes(event.target.value)} maxLength={1000}/></label><p>Reports are reviewed by BidhaaLink moderators. The post author will not see who sent this report.</p><button className="auth-primary" type="submit">Send report</button></form></aside>}
         {activePanel === 'comment-report' && selectedComment && <aside className="feed-context-panel" role="dialog" aria-modal="false" aria-labelledby="feed-comment-report-title">

@@ -1,5 +1,42 @@
 import { createDatabaseClient } from '@bidhaalink/database';
+import { validateComment } from '../../../../../../../../domains/social-platform/src/feed/index.ts';
 import { resolveFeedActor } from '../../../_auth';
+import { verifySocialAsset } from '../../../media/_cloudinary';
+
+function commentMediaList(input: unknown): string[] | null {
+  if (input === undefined) return [];
+  if (!Array.isArray(input) || input.length > 4 || input.some((item) => typeof item !== 'string' || item.length > 2048)) return null;
+  const mediaUrls = input as string[];
+  return new Set(mediaUrls).size === mediaUrls.length ? mediaUrls : null;
+}
+
+function storedCommentMedia(input: readonly string[]): string[] {
+  return input.filter((mediaUrl) => {
+    try {
+      const url = new URL(mediaUrl);
+      return url.protocol === 'https:'
+        && (url.hostname === 'cloudinary.com' || url.hostname.endsWith('.cloudinary.com'))
+        && /^\/[^/]+\/image\/upload\/(?:v\d+\/)?bidhaalink\/social\/bidhaalink_social_[A-Za-z0-9_-]+\.(?:gif|jpg|jpeg|png|webp)$/iu.test(url.pathname);
+    } catch {
+      return false;
+    }
+  });
+}
+
+async function verifyCommentMedia(mediaUrls: readonly string[], ownerId: string): Promise<boolean> {
+  for (const mediaUrl of mediaUrls) {
+    let url: URL;
+    try { url = new URL(mediaUrl); } catch { return false; }
+    if (url.protocol !== 'https:' || !(url.hostname === 'cloudinary.com' || url.hostname.endsWith('.cloudinary.com'))) return false;
+    const match = url.pathname.match(/^\/[^/]+\/image\/upload\/(?:v\d+\/)?bidhaalink\/social\/(bidhaalink_social_[A-Za-z0-9_-]+)\.(gif|jpg|jpeg|png|webp)$/iu);
+    const publicId = match?.[1];
+    if (!publicId) return false;
+    const asset = await verifySocialAsset(publicId, 'image', ownerId);
+    if (!asset || asset.secureUrl !== url.toString() || asset.bytes < 1 || asset.bytes > 5 * 1024 * 1024
+      || !['gif', 'jpg', 'jpeg', 'png', 'webp'].includes(asset.format)) return false;
+  }
+  return true;
+}
 
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }): Promise<Response> {
   const { id } = await context.params;
@@ -36,6 +73,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
         readonly id: string;
         readonly userId: string;
         readonly content: string;
+        readonly mediaUrls: readonly string[];
         readonly createdAt: Date;
         readonly updatedAt: Date;
         readonly deletedAt: Date | null;
@@ -46,6 +84,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
         id: comment.id,
         userId: comment.userId,
         content: comment.content,
+        mediaUrls: storedCommentMedia(comment.mediaUrls),
         createdAt: comment.createdAt,
         updatedAt: comment.updatedAt,
         deletedAt: comment.deletedAt,
@@ -67,7 +106,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     const post = await database.post.findFirst({ where: { id, status: 'published', privacy: 'public' }, select: { id: true } });
     if (!post) return Response.json({ error: 'Post not found', code: 'NOT_FOUND' }, { status: 404 });
     const comments = await database.postComment.findMany({ where: { postId: id, deletedAt: null }, orderBy: { createdAt: 'asc' }, take: 100 });
-    return Response.json({ comments }, { headers: { 'cache-control': 'private, no-store' } });
+    return Response.json({ comments: comments.map((comment) => ({ ...comment, mediaUrls: storedCommentMedia(comment.media) })) }, { headers: { 'cache-control': 'private, no-store' } });
   } catch {
     return Response.json({ error: 'Comments could not be loaded', code: 'FEED_UNAVAILABLE' }, { status: 503 });
   }
@@ -78,10 +117,14 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   if (!actor) return Response.json({ error: 'Authentication is required', code: 'UNAUTHORIZED' }, { status: 401 });
   const userId = actor.userId;
   const { id } = await context.params;
-  let body: { content?: unknown; parentCommentId?: unknown };
+  let body: { content?: unknown; parentCommentId?: unknown; mediaUrls?: unknown };
   try { body = await request.json(); } catch { return Response.json({ error: 'Request body must be valid JSON', code: 'VALIDATION' }, { status: 400 }); }
-  if (typeof body.content !== 'string' || !body.content.trim() || body.content.length > 2000) return Response.json({ error: 'Write a comment of up to 2,000 characters.', code: 'VALIDATION' }, { status: 400 });
+  if (typeof body.content !== 'string' || body.content.length > 2000) return Response.json({ error: 'Write a comment of up to 2,000 characters.', code: 'VALIDATION' }, { status: 400 });
   if (body.parentCommentId !== undefined && (typeof body.parentCommentId !== 'string' || body.parentCommentId.length > 200)) return Response.json({ error: 'The comment to reply to is invalid.', code: 'VALIDATION' }, { status: 400 });
+  const mediaUrls = commentMediaList(body.mediaUrls);
+  if (!mediaUrls) return Response.json({ error: 'Attach up to four valid images or GIFs.', code: 'VALIDATION' }, { status: 400 });
+  try { validateComment(body.content.trim(), typeof body.parentCommentId === 'string' ? body.parentCommentId : null, mediaUrls.length); }
+  catch (cause) { return Response.json({ error: cause instanceof Error ? cause.message : 'Write a comment or attach media.', code: 'VALIDATION' }, { status: 400 }); }
   try {
     const database = createDatabaseClient();
     const feedPost = await database.socialFeedPost.findFirst({ where: { id, status: 'published', visibility: 'public', isDemo: false }, select: { id: true } });
@@ -90,6 +133,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       if (controls && !controls.allowComments) {
         return Response.json({ error: 'Comments are turned off for this post.', code: 'COMMENTS_DISABLED' }, { status: 403 });
       }
+      if (!(await verifyCommentMedia(mediaUrls, userId))) return Response.json({ error: 'Comment images must be verified uploads from your account and under 5 MB each.', code: 'MEDIA_INVALID' }, { status: 400 });
       if (typeof body.parentCommentId === 'string') {
         const parent = await database.socialFeedComment.findFirst({
           where: { id: body.parentCommentId, postId: id, deletedAt: null },
@@ -106,21 +150,23 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
           }
         }
       }
-      const comment = await database.socialFeedComment.create({ data: { id: crypto.randomUUID(), postId: id, userId, content: body.content.trim(), ...(typeof body.parentCommentId === 'string' ? { parentCommentId: body.parentCommentId } : {}) } });
+      const comment = await database.socialFeedComment.create({ data: { id: crypto.randomUUID(), postId: id, userId, content: body.content.trim(), mediaUrls, ...(typeof body.parentCommentId === 'string' ? { parentCommentId: body.parentCommentId } : {}) } });
       return Response.json({ comment, event: 'feed.post.commented' }, { status: 201 });
     }
     const post = await database.post.findUnique({ where: { id } });
     if (!post || post.status !== 'published' || post.privacy !== 'public') return Response.json({ error: 'Post not found', code: 'NOT_FOUND' }, { status: 404 });
+    if (!(await verifyCommentMedia(mediaUrls, userId))) return Response.json({ error: 'Comment images must be verified uploads from your account and under 5 MB each.', code: 'MEDIA_INVALID' }, { status: 400 });
     const comment = await database.postComment.create({
       data: {
         id: crypto.randomUUID(),
         postId: id,
         userId,
         content: body.content.trim(),
+        media: mediaUrls,
         ...(typeof body.parentCommentId === 'string' ? { parentCommentId: body.parentCommentId } : {}),
       },
     });
-    return Response.json({ comment, event: 'feed.post.commented' }, { status: 201 });
+    return Response.json({ comment: { ...comment, mediaUrls: comment.media }, event: 'feed.post.commented' }, { status: 201 });
   } catch {
     return Response.json({ error: 'Comment could not be created', code: 'FEED_UNAVAILABLE' }, { status: 500 });
   }

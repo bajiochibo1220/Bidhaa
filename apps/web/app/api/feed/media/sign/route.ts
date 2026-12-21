@@ -7,13 +7,16 @@ export async function POST(request: Request): Promise<Response> {
   const actor = await resolveFeedActor(request);
   if (!actor) return Response.json({ error: 'Sign in to upload post media.' }, { status: 401 });
   const userId = actor.userId;
-  let body: { contentType?: unknown; size?: unknown };
+  let body: { contentType?: unknown; size?: unknown; purpose?: unknown };
   try { body = await request.json(); } catch { return Response.json({ error: 'File details are invalid.' }, { status: 400 }); }
   const contentType = typeof body.contentType === 'string' ? body.contentType : '';
   const size = typeof body.size === 'number' ? body.size : 0;
-  const resourceType = contentType.startsWith('image/') && ['image/jpeg', 'image/png', 'image/webp'].includes(contentType) ? 'image' : ['video/mp4', 'video/webm'].includes(contentType) ? 'video' : null;
-  const maxBytes = resourceType === 'video' ? 50 * 1024 * 1024 : 10 * 1024 * 1024;
-  if (!resourceType || !Number.isSafeInteger(size) || size < 1 || size > maxBytes) return Response.json({ error: 'Choose a JPEG, PNG, WebP image up to 10 MB or an MP4/WebM video up to 50 MB.' }, { status: 400 });
+  if (body.purpose !== undefined && body.purpose !== 'comment') return Response.json({ error: 'Upload purpose is invalid.' }, { status: 400 });
+  const isComment = body.purpose === 'comment';
+  const imageTypes = isComment ? ['image/jpeg', 'image/png', 'image/webp', 'image/gif'] : ['image/jpeg', 'image/png', 'image/webp'];
+  const resourceType = imageTypes.includes(contentType) ? 'image' : !isComment && ['video/mp4', 'video/webm'].includes(contentType) ? 'video' : null;
+  const maxBytes = isComment ? 5 * 1024 * 1024 : resourceType === 'video' ? 50 * 1024 * 1024 : 10 * 1024 * 1024;
+  if (!resourceType || !Number.isSafeInteger(size) || size < 1 || size > maxBytes) return Response.json({ error: isComment ? 'Choose a JPEG, PNG, WebP or GIF image up to 5 MB.' : 'Choose a JPEG, PNG, WebP image up to 10 MB or an MP4/WebM video up to 50 MB.' }, { status: 400 });
   const settings = cloudinarySettings();
   if (!settings) return Response.json({ error: 'Social media storage is not configured yet.', code: 'MEDIA_STORAGE_UNCONFIGURED' }, { status: 503 });
   try {

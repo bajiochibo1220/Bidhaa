@@ -45,7 +45,7 @@ export async function PATCH(request: Request): Promise<Response> {
       if (status === 'content_removed' && report.commentId) {
         await transaction.socialFeedComment.updateMany({
           where: { id: report.commentId, deletedAt: null },
-          data: { content: '', deletedAt: new Date() },
+          data: { content: '', mediaUrls: [], deletedAt: new Date() },
         });
         await transaction.socialFeedCommentEngagement.deleteMany({ where: { commentId: report.commentId } });
       }

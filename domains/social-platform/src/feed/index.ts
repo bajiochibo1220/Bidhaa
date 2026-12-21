@@ -389,8 +389,11 @@ export function isSocialReaction(value: unknown): value is SocialReaction {
   return typeof value === 'string' && SOCIAL_REACTIONS.some((reaction) => reaction === value);
 }
 
-export function validateComment(content: string, parentCommentId: string | null): true {
-  if (!content.trim()) throw new TypeError('Comment content is required');
+export function validateComment(content: string, parentCommentId: string | null, mediaCount = 0): true {
+  if (!Number.isSafeInteger(mediaCount) || mediaCount < 0 || mediaCount > 4) {
+    throw new TypeError('Comment media must include up to four images');
+  }
+  if (!content.trim() && mediaCount === 0) throw new TypeError('Comment content or media is required');
   if (parentCommentId !== null && !parentCommentId.trim()) {
     throw new TypeError('Invalid reply target');
   }

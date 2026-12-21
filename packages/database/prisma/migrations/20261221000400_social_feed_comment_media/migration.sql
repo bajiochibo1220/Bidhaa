@@ -1,0 +1,2 @@
+ALTER TABLE "SocialFeedComment"
+ADD COLUMN "mediaUrls" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[];

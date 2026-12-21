@@ -10,7 +10,7 @@ export async function verifySocialAsset(publicId: string, resourceType: 'image' 
     const value: unknown = await response.json();
     if (typeof value !== 'object' || value === null || !('public_id' in value && value.public_id === publicId && 'resource_type' in value && value.resource_type === resourceType && 'secure_url' in value && typeof value.secure_url === 'string' && 'bytes' in value && typeof value.bytes === 'number' && 'format' in value && typeof value.format === 'string')) return null;
     const secureUrl = new URL(value.secure_url);
-    if (secureUrl.protocol !== 'https:' || !secureUrl.hostname.endsWith('cloudinary.com')) return null;
+    if (secureUrl.protocol !== 'https:' || !(secureUrl.hostname === 'cloudinary.com' || secureUrl.hostname.endsWith('.cloudinary.com'))) return null;
     const duration = 'duration' in value && typeof value.duration === 'number' ? value.duration : null;
     return { secureUrl: secureUrl.toString(), bytes: value.bytes, format: value.format.toLowerCase(), duration };
   } catch { return null; }

@@ -20,6 +20,13 @@ test('Prompt 029-032 toggles reactions and validates comments', () => {
   assert.equal(validateComment('Helpful', null), true);
 });
 
+test('Prompt 029 allows image-only comments with up to four attachments', () => {
+  assert.equal(validateComment('', null, 1), true);
+  assert.equal(validateComment('Caption', null, 4), true);
+  assert.throws(() => validateComment('', null, 0), /content/i);
+  assert.throws(() => validateComment('Caption', null, 5), /media/i);
+});
+
 test('Prompt 029-032 exposes share and moderation channels', () => {
   assert.deepEqual(getShareChannels(), ['feed','story','dm','whatsapp','sms','email','external','copy_link']);
   assert.ok(getModerationReasons().includes('misinformation'));

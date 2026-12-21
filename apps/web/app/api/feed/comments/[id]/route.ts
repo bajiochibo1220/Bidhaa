@@ -68,7 +68,7 @@ export async function DELETE(request: Request, context: { params: Promise<{ id: 
       await transaction.socialFeedCommentEngagement.deleteMany({ where: { commentId: id } });
       await transaction.socialFeedComment.update({
         where: { id },
-        data: { content: '', deletedAt },
+        data: { content: '', mediaUrls: [], deletedAt },
         select: { id: true },
       });
       return { status: 200 as const, deletedAt };
