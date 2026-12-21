@@ -64,11 +64,15 @@ type FeedComment = {
   readonly userId: string;
   readonly content: string;
   readonly createdAt: string;
+  readonly updatedAt?: string;
+  readonly deletedAt?: string | null;
   readonly likeCount?: number;
   readonly viewerLiked?: boolean;
+  readonly viewerOwns?: boolean;
   readonly replies?: readonly FeedComment[];
   readonly pending?: boolean;
   readonly likePending?: boolean;
+  readonly actionPending?: boolean;
 };
 type FeedReactionSummary = {
   readonly counts: Record<SocialReaction, number>;
@@ -272,6 +276,9 @@ export default function HomePage() {
   const [commentText, setCommentText] = useState('');
   const [replyTo, setReplyTo] = useState<FeedComment | null>(null);
   const [commentError, setCommentError] = useState('');
+  const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
+  const [commentEditText, setCommentEditText] = useState('');
+  const [confirmDeleteCommentId, setConfirmDeleteCommentId] = useState<string | null>(null);
   const [similarItems, setSimilarItems] = useState<readonly FeedPost[]>([]);
   const [similarLoading, setSimilarLoading] = useState(false);
   const [similarError, setSimilarError] = useState('');
@@ -361,6 +368,64 @@ export default function HomePage() {
     } catch {
       apply(previousLiked, previousCount, false);
       setActionMessage('Your comment reaction could not be updated. Please try again.');
+    }
+  };
+
+  const saveCommentEdit = async (event: FormEvent<HTMLFormElement>, comment: FeedComment) => {
+    event.preventDefault();
+    const content = commentEditText.trim();
+    if (!content || comment.actionPending) return;
+    setCommentError('');
+    updateComment(comment.id, (item) => ({ ...item, content, actionPending: true }));
+    try {
+      const response = await fetch(`/api/feed/comments/${encodeURIComponent(comment.id)}`, {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ content }),
+      });
+      if (response.status === 401) {
+        updateComment(comment.id, (item) => ({ ...item, content: comment.content, actionPending: false }));
+        window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+        return;
+      }
+      const result = await response.json().catch(() => ({})) as { comment?: { content?: unknown; updatedAt?: unknown }; error?: string };
+      const updatedContent = result.comment?.content;
+      const updatedAt = result.comment?.updatedAt;
+      if (!response.ok || typeof updatedContent !== 'string' || typeof updatedAt !== 'string') {
+        throw new Error(result.error ?? 'Comment could not be updated.');
+      }
+      updateComment(comment.id, (item) => ({ ...item, content: updatedContent, updatedAt, actionPending: false }));
+      setEditingCommentId(null);
+      setCommentEditText('');
+    } catch (cause) {
+      updateComment(comment.id, (item) => ({ ...item, content: comment.content, actionPending: false }));
+      setCommentError(cause instanceof Error ? cause.message : 'Comment could not be updated. Please try again.');
+    }
+  };
+
+  const deleteComment = async (comment: FeedComment) => {
+    if (comment.actionPending) return;
+    setCommentError('');
+    setConfirmDeleteCommentId(null);
+    setEditingCommentId(null);
+    const deletedAt = new Date().toISOString();
+    updateComment(comment.id, (item) => ({ ...item, content: '', deletedAt, viewerOwns: false, viewerLiked: false, likeCount: 0, actionPending: true }));
+    try {
+      const response = await fetch(`/api/feed/comments/${encodeURIComponent(comment.id)}`, { method: 'DELETE' });
+      if (response.status === 401) {
+        updateComment(comment.id, () => ({ ...comment, actionPending: false }));
+        window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+        return;
+      }
+      const result = await response.json().catch(() => ({})) as { deleted?: unknown; deletedAt?: unknown; error?: string };
+      const confirmedDeletedAt = result.deletedAt;
+      if (!response.ok || result.deleted !== true || typeof confirmedDeletedAt !== 'string') {
+        throw new Error(result.error ?? 'Comment could not be deleted.');
+      }
+      updateComment(comment.id, (item) => ({ ...item, deletedAt: confirmedDeletedAt, actionPending: false }));
+    } catch (cause) {
+      updateComment(comment.id, () => ({ ...comment, actionPending: false }));
+      setCommentError(cause instanceof Error ? cause.message : 'Comment could not be deleted. Please try again.');
     }
   };
 
@@ -591,7 +656,7 @@ export default function HomePage() {
     const targetPost = selectedPost;
     const targetComment = replyTo;
     const pendingId = `pending-${crypto.randomUUID()}`;
-    const pendingComment: FeedComment = { id: pendingId, userId: 'current-user', content, createdAt: new Date().toISOString(), likeCount: 0, viewerLiked: false, pending: true };
+    const pendingComment: FeedComment = { id: pendingId, userId: 'current-user', content, createdAt: new Date().toISOString(), likeCount: 0, viewerLiked: false, viewerOwns: true, pending: true };
     const appendReply = (items: readonly FeedComment[], parentId: string): readonly FeedComment[] => items.map((item) => item.id === parentId
       ? { ...item, replies: [...(item.replies ?? []), pendingComment] }
       : { ...item, ...(item.replies ? { replies: appendReply(item.replies, parentId) } : {}) });
@@ -611,7 +676,7 @@ export default function HomePage() {
       }
       const result = await response.json() as { comment?: { id: string; userId: string; content: string; createdAt: string }; error?: string };
       if (!response.ok || !result.comment) throw new Error(result.error ?? 'Your comment could not be posted.');
-      const savedComment: FeedComment = { ...result.comment, likeCount: 0, viewerLiked: false };
+      const savedComment: FeedComment = { ...result.comment, likeCount: 0, viewerLiked: false, viewerOwns: true };
       setComments((current) => settlePending(current, savedComment));
       setReplyTo(null);
     } catch (cause) {
@@ -808,12 +873,27 @@ export default function HomePage() {
         <span className="feed-comment-avatar" aria-hidden="true">{comment.userId === 'unknown' ? 'B' : 'M'}</span>
         <div>
           <strong>{comment.userId === 'unknown' ? 'BidhaaLink member' : 'Member'}</strong>
-          <p>{comment.content}</p>
+          {editingCommentId === comment.id ? (
+            <form className="feed-comment-edit" onSubmit={(event) => void saveCommentEdit(event, comment)}>
+              <label><span className="sr-only">Edit comment</span><textarea value={commentEditText} onChange={(event) => setCommentEditText(event.target.value)} maxLength={2000} required /></label>
+              <div><button type="button" disabled={comment.actionPending} onClick={() => { setEditingCommentId(null); setCommentEditText(''); }}>Cancel</button><button type="submit" className="auth-primary" disabled={comment.actionPending || !commentEditText.trim()}>Save</button></div>
+            </form>
+          ) : <p>{comment.deletedAt ? 'This comment was deleted.' : comment.content}</p>}
           <footer>
-            <time>{comment.pending ? 'Sending…' : formatPostTime(comment.createdAt)}</time>
-            {typeof comment.likeCount === 'number' && <button className="feed-comment-like" type="button" aria-label={comment.viewerLiked ? 'Unlike comment' : 'Like comment'} aria-pressed={Boolean(comment.viewerLiked)} disabled={comment.pending || comment.likePending} onClick={() => void likeComment(comment)}><FeedIcon name="heart"/>{new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(comment.likeCount)}</button>}
-            {depth < 2 && <button type="button" disabled={comment.pending} onClick={() => { setReplyTo(comment); setCommentText(''); }}>Reply</button>}
+            <time>{comment.pending ? 'Sending…' : comment.deletedAt ? `Deleted ${formatPostTime(comment.deletedAt)}` : `${formatPostTime(comment.createdAt)}${comment.updatedAt && comment.updatedAt !== comment.createdAt ? ' · Edited' : ''}`}</time>
+            {!comment.deletedAt && typeof comment.likeCount === 'number' && <button className="feed-comment-like" type="button" aria-label={comment.viewerLiked ? 'Unlike comment' : 'Like comment'} aria-pressed={Boolean(comment.viewerLiked)} disabled={comment.pending || comment.likePending || comment.actionPending} onClick={() => void likeComment(comment)}><FeedIcon name="heart"/>{new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(comment.likeCount)}</button>}
+            {!comment.deletedAt && depth < 2 && <button type="button" disabled={comment.pending || comment.actionPending} onClick={() => { setReplyTo(comment); setCommentText(''); }}>Reply</button>}
+            {comment.viewerOwns && !comment.deletedAt && !comment.pending && !comment.actionPending && editingCommentId !== comment.id && (
+              <details className="feed-comment-more">
+                <summary aria-label="Comment actions">More</summary>
+                <div role="group" aria-label="Comment actions">
+                  <button type="button" onClick={() => { setEditingCommentId(comment.id); setCommentEditText(comment.content); setCommentError(''); setConfirmDeleteCommentId(null); }}>Edit</button>
+                  <button type="button" onClick={() => setConfirmDeleteCommentId(comment.id)}>Delete</button>
+                </div>
+              </details>
+            )}
           </footer>
+          {confirmDeleteCommentId === comment.id && <div className="feed-comment-delete-confirm" role="group" aria-label="Confirm comment deletion"><span>Delete this comment?</span><button type="button" onClick={() => setConfirmDeleteCommentId(null)}>Cancel</button><button type="button" className="feed-comment-delete-button" disabled={comment.actionPending} onClick={() => void deleteComment(comment)}>Delete</button></div>}
         </div>
       </div>
       {comment.replies && comment.replies.length > 0 && (

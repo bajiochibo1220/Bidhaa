@@ -1563,6 +1563,8 @@ model SocialFeedComment {
   parentCommentId String?
   content   String
   createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  deletedAt DateTime?
   post      SocialFeedPost @relation(fields: [postId], references: [id], onDelete: Cascade)
   parent    SocialFeedComment? @relation("SocialFeedCommentReplies", fields: [parentCommentId], references: [id], onDelete: Cascade)
   replies   SocialFeedComment[] @relation("SocialFeedCommentReplies")

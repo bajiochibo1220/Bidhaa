@@ -37,6 +37,8 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
         readonly userId: string;
         readonly content: string;
         readonly createdAt: Date;
+        readonly updatedAt: Date;
+        readonly deletedAt: Date | null;
         readonly parentCommentId: string | null;
         readonly _count: { readonly engagements: number };
         readonly engagements: readonly { readonly id: string }[];
@@ -45,9 +47,12 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
         userId: comment.userId,
         content: comment.content,
         createdAt: comment.createdAt,
+        updatedAt: comment.updatedAt,
+        deletedAt: comment.deletedAt,
         parentCommentId: comment.parentCommentId,
         likeCount: comment._count.engagements,
         viewerLiked: comment.engagements.length > 0,
+        viewerOwns: actor?.userId === comment.userId,
       });
       return Response.json({
         comments: comments.map(({ replies, ...comment }) => ({
@@ -87,7 +92,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       }
       if (typeof body.parentCommentId === 'string') {
         const parent = await database.socialFeedComment.findFirst({
-          where: { id: body.parentCommentId, postId: id },
+          where: { id: body.parentCommentId, postId: id, deletedAt: null },
           select: { id: true, parentCommentId: true },
         });
         if (!parent) return Response.json({ error: 'The comment to reply to is no longer available.', code: 'NOT_FOUND' }, { status: 404 });

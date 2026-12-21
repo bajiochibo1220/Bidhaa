@@ -2051,6 +2051,15 @@ body:has(.feed-page) .chat-launcher { display: grid; }
   padding: 7px 0;
   border: 0;
 }
+.feed-comment-edit { gap: 7px; margin: 8px 0; }
+.feed-comment-edit > div { display: flex; justify-content: flex-end; gap: 8px; }
+.feed-comment-edit textarea { min-height: 76px; }
+.feed-comment-more { position: relative; }
+.feed-comment-more summary { cursor: pointer; color: #9fe5b2; font-size: 12px; font-weight: 700; }
+.feed-comment-more > div { position: absolute; z-index: 3; right: 0; display: grid; min-width: 100px; border: 1px solid #39443d; border-radius: 10px; background: #171c18; padding: 4px; box-shadow: 0 8px 20px #0008; }
+.feed-comment-more > div button { text-align: left; }
+.feed-comment-delete-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; font-size: 12px; }
+.feed-comment-delete-button { color: #ff9a9a !important; }
 .feed-comment-replies article > div {
   min-width: 0;
 }
