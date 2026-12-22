@@ -4,7 +4,7 @@ import { useState, type FormEvent } from 'react';
 
 type AccountMode = 'customer' | 'business';
 
-export function AuthForm({ initialMode = 'customer', kind }: { readonly initialMode?: AccountMode; readonly kind: 'login' | 'register' }) {
+export function AuthForm({ initialMode = 'customer', kind, previewNoSmsEnabled = false }: { readonly initialMode?: AccountMode; readonly kind: 'login' | 'register'; readonly previewNoSmsEnabled?: boolean }) {
   const [mode, setMode] = useState<AccountMode>(initialMode);
   const [step, setStep] = useState<'details' | 'verify' | 'interests'>('details');
   const [challengeId, setChallengeId] = useState('');
@@ -17,6 +17,7 @@ export function AuthForm({ initialMode = 'customer', kind }: { readonly initialM
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const [previewNoSmsUsed, setPreviewNoSmsUsed] = useState(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -33,8 +34,13 @@ export function AuthForm({ initialMode = 'customer', kind }: { readonly initialM
       }
       if (kind === 'register') {
         const response = await fetch('/api/auth/register', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ fullName: name, phone: identifier, email: email || undefined, password, consent, consentVersion: 'ke-2026-01' }) });
-        const result = await response.json() as { error?: string; message?: string; challengeId?: string };
+        const result = await response.json() as { error?: string; message?: string; challengeId?: string; previewNoSms?: boolean };
         if (!response.ok) throw new Error(result.error ?? 'Registration failed. Try again.');
+        if (result.previewNoSms) {
+          setPreviewNoSmsUsed(true);
+          setStep('interests');
+          return;
+        }
         if (!result.challengeId) throw new Error(result.message ?? 'A verification code could not be sent.');
         setChallengeId(result.challengeId);
         setStep('verify');
@@ -56,7 +62,7 @@ export function AuthForm({ initialMode = 'customer', kind }: { readonly initialM
   if (step === 'interests') return (
     <section className="auth-card" aria-labelledby="auth-title">
       <span className="auth-eyebrow">You’re all set</span><h1 id="auth-title">Make your feed yours</h1>
-      <p>Your account is ready. You can choose interests and location later from your profile.</p>
+      <p>{previewNoSmsUsed ? 'Your preview account is ready without phone verification. Use this account for testing only; production accounts still require verification.' : 'Your account is ready. You can choose interests and location later from your profile.'}</p>
       <button className="auth-primary" type="button" onClick={() => window.location.assign('/')}>Continue to the feed</button>
     </section>
   );
@@ -67,6 +73,7 @@ export function AuthForm({ initialMode = 'customer', kind }: { readonly initialM
       <span className="auth-eyebrow">BidhaaLink</span>
       <h1 id="auth-title">{step === 'verify' ? 'Verify your phone' : kind === 'login' ? 'Welcome back' : 'Join the community'}</h1>
       <p>{step === 'verify' ? 'Enter the six-digit code sent to your phone.' : kind === 'login' ? 'Sign in to continue to your feed and businesses.' : 'A few details are all you need to get started.'}</p>
+      {kind === 'register' && previewNoSmsEnabled && step === 'details' && <p className="auth-message" role="status">Preview testing: phone verification is disabled here. Production still requires phone verification.</p>}
       {kind === 'login' && step === 'details' && <div className="auth-tabs" role="tablist" aria-label="Account type">
         {(['customer', 'business'] as const).map((item) => <button key={item} type="button" role="tab" aria-selected={mode === item} onClick={() => setMode(item)}>{item === 'customer' ? 'Customer' : 'Business'}</button>)}
       </div>}
