@@ -1,10 +1,11 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
+import { safeNextPath } from './auth-navigation';
 
 type AccountMode = 'customer' | 'business';
 
-export function AuthForm({ initialMode = 'customer', kind, previewNoSmsEnabled = false }: { readonly initialMode?: AccountMode; readonly kind: 'login' | 'register'; readonly previewNoSmsEnabled?: boolean }) {
+export function AuthForm({ initialMode = 'customer', kind, testNoSmsEnabled = false }: { readonly initialMode?: AccountMode; readonly kind: 'login' | 'register'; readonly testNoSmsEnabled?: boolean }) {
   const [mode, setMode] = useState<AccountMode>(initialMode);
   const [step, setStep] = useState<'details' | 'verify' | 'interests'>('details');
   const [challengeId, setChallengeId] = useState('');
@@ -17,7 +18,7 @@ export function AuthForm({ initialMode = 'customer', kind, previewNoSmsEnabled =
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
-  const [previewNoSmsUsed, setPreviewNoSmsUsed] = useState(false);
+  const [testNoSmsUsed, setTestNoSmsUsed] = useState(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -33,11 +34,11 @@ export function AuthForm({ initialMode = 'customer', kind, previewNoSmsEnabled =
         return;
       }
       if (kind === 'register') {
-        const response = await fetch('/api/auth/register', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ fullName: name, phone: identifier, email: email || undefined, password, consent, consentVersion: 'ke-2026-01' }) });
-        const result = await response.json() as { error?: string; message?: string; challengeId?: string; previewNoSms?: boolean };
+        const response = await fetch('/api/auth/register', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ fullName: name, phone: identifier, email: email || undefined, password, consent, consentVersion: 'customer-account-data-notice-v1' }) });
+        const result = await response.json() as { error?: string; message?: string; challengeId?: string; testNoSms?: boolean };
         if (!response.ok) throw new Error(result.error ?? 'Registration failed. Try again.');
-        if (result.previewNoSms) {
-          setPreviewNoSmsUsed(true);
+        if (result.testNoSms) {
+          setTestNoSmsUsed(true);
           setStep('interests');
           return;
         }
@@ -49,8 +50,7 @@ export function AuthForm({ initialMode = 'customer', kind, previewNoSmsEnabled =
         const result = await response.json() as { error?: string };
         if (!response.ok) throw new Error(result.error ?? 'Sign-in failed. Try again.');
         const requested = new URLSearchParams(window.location.search).get('next');
-        const safeNext = requested?.startsWith('/') && !requested.startsWith('//') ? requested : null;
-        window.location.assign(safeNext ?? (mode === 'business' ? '/dashboard' : '/'));
+        window.location.assign(safeNextPath(requested, window.location.origin, mode === 'business' ? '/dashboard' : '/'));
       }
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Something went wrong. Please try again.');
@@ -62,8 +62,11 @@ export function AuthForm({ initialMode = 'customer', kind, previewNoSmsEnabled =
   if (step === 'interests') return (
     <section className="auth-card" aria-labelledby="auth-title">
       <span className="auth-eyebrow">You’re all set</span><h1 id="auth-title">Make your feed yours</h1>
-      <p>{previewNoSmsUsed ? 'Your preview account is ready without phone verification. Use this account for testing only; production accounts still require verification.' : 'Your account is ready. You can choose interests and location later from your profile.'}</p>
-      <button className="auth-primary" type="button" onClick={() => window.location.assign('/')}>Continue to the feed</button>
+      <p>{testNoSmsUsed ? 'Your test account is ready without phone verification. Use this account for testing only; production accounts still require verification.' : 'Your account is ready. You can choose interests and location later from your profile.'}</p>
+      <button className="auth-primary" type="button" onClick={() => {
+        const requested = new URLSearchParams(window.location.search).get('next');
+        window.location.assign(safeNextPath(requested, window.location.origin));
+      }}>Continue</button>
     </section>
   );
 
@@ -73,7 +76,7 @@ export function AuthForm({ initialMode = 'customer', kind, previewNoSmsEnabled =
       <span className="auth-eyebrow">BidhaaLink</span>
       <h1 id="auth-title">{step === 'verify' ? 'Verify your phone' : kind === 'login' ? 'Welcome back' : 'Join the community'}</h1>
       <p>{step === 'verify' ? 'Enter the six-digit code sent to your phone.' : kind === 'login' ? 'Sign in to continue to your feed and businesses.' : 'A few details are all you need to get started.'}</p>
-      {kind === 'register' && previewNoSmsEnabled && step === 'details' && <p className="auth-message" role="status">Preview testing: phone verification is disabled here. Production still requires phone verification.</p>}
+      {kind === 'register' && testNoSmsEnabled && step === 'details' && <p className="auth-message" role="status">Test mode: phone verification is disabled here. Production still requires phone verification.</p>}
       {kind === 'login' && step === 'details' && <div className="auth-tabs" role="tablist" aria-label="Account type">
         {(['customer', 'business'] as const).map((item) => <button key={item} type="button" role="tab" aria-selected={mode === item} onClick={() => setMode(item)}>{item === 'customer' ? 'Customer' : 'Business'}</button>)}
       </div>}
@@ -84,7 +87,7 @@ export function AuthForm({ initialMode = 'customer', kind, previewNoSmsEnabled =
           {kind === 'register' && <label>Email <span className="auth-optional">optional</span><input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} /></label>}
           <label>Password<input type="password" autoComplete={kind === 'login' ? 'current-password' : 'new-password'} minLength={12} maxLength={128} required value={password} onChange={(event) => setPassword(event.target.value)} /></label>
           {kind === 'login' && <fieldset className="auth-session-choice"><legend>Keep me signed in</legend>{([{ value: 0, label: 'This browser session' }, { value: 30, label: '30 days' }, { value: 60, label: '60 days' }] as const).map((choice) => <label key={choice.value}><input type="radio" name="session-days" checked={sessionDays === choice.value} onChange={() => setSessionDays(choice.value)} />{choice.label}</label>)}</fieldset>}
-          {kind === 'register' && <label className="auth-consent"><input type="checkbox" required checked={consent} onChange={(event) => setConsent(event.target.checked)} /><span>I accept the <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>, and confirm I am at least 18.</span></label>}
+          {kind === 'register' && <label className="auth-consent"><input type="checkbox" required checked={consent} onChange={(event) => setConsent(event.target.checked)} /><span>I agree to create an account. My name and contact details are used for account access; my username is public, while my email and phone stay private unless I opt in to sharing them. I confirm I am at least 18. <a href="/safety-privacy">Read the current data-handling notes</a>.</span></label>}
         </>}
         {message && <p className="auth-message" role="alert">{message}</p>}
         <button className="auth-primary" type="submit" disabled={busy}>{busy ? 'Please wait…' : step === 'verify' ? 'Verify and continue' : kind === 'login' ? 'Sign in' : 'Create account'}</button>

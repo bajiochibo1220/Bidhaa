@@ -2,11 +2,6 @@
 
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import Picker, { type PickerOption } from '../Picker';
-import { DEFAULT_CATEGORIES } from '../../../../packages/shared-kernel/src/category-registry/index.ts';
-
-const categories = [...DEFAULT_CATEGORIES].sort((a, b) => a.name.localeCompare(b.name));
-const categoryOptions: readonly PickerOption[] = categories.map(({ slug, name }) => ({ value: slug, label: name }));
-const formatOptions: readonly PickerOption[] = [{ value: 'text', label: 'Text post' }, { value: 'photo', label: 'Photo' }, { value: 'video', label: 'Video' }, { value: 'article', label: 'Article' }];
 const MAX_IMAGES = 10;
 const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
 
@@ -39,20 +34,13 @@ function videoDuration(file: File): Promise<number> {
 
 export default function CreatePostPage() {
   const [body, setBody] = useState('');
-  const [category, setCategory] = useState('health');
   const [format, setFormat] = useState('text');
   const [title, setTitle] = useState('');
-  const [cardType, setCardType] = useState('user-post');
-  const [price, setPrice] = useState('');
-  const [eventAt, setEventAt] = useState('');
-  const [locationLabel, setLocationLabel] = useState('');
   const [privacy, setPrivacy] = useState('public');
   const [allowComments, setAllowComments] = useState(true);
   const [allowShares, setAllowShares] = useState(true);
   const [allowSaves, setAllowSaves] = useState(true);
   const [mediaUrls, setMediaUrls] = useState<readonly string[]>([]);
-  const [publishMode, setPublishMode] = useState('publish');
-  const [scheduledFor, setScheduledFor] = useState('');
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -63,14 +51,18 @@ export default function CreatePostPage() {
     const saved = window.localStorage.getItem('bidhaalink-post-draft');
     if (!saved) return;
     try {
-      const draft = JSON.parse(saved) as { body?: string; category?: string; format?: string; title?: string; cardType?: string; price?: string; eventAt?: string; locationLabel?: string; mediaUrls?: string[] };
-      setBody(draft.body ?? ''); setCategory(draft.category ?? 'health'); setFormat(draft.format ?? 'text'); setTitle(draft.title ?? ''); setCardType(draft.cardType ?? 'user-post'); setPrice(draft.price ?? ''); setEventAt(draft.eventAt ?? ''); setLocationLabel(draft.locationLabel ?? ''); setMediaUrls(Array.isArray(draft.mediaUrls) ? draft.mediaUrls.slice(0, MAX_IMAGES) : []);
+      const draft = JSON.parse(saved) as { body?: string; format?: string; title?: string; mediaUrls?: string[] };
+      const restoredMedia = Array.isArray(draft.mediaUrls) ? draft.mediaUrls.slice(0, MAX_IMAGES) : [];
+      setBody(draft.body ?? '');
+      setTitle(draft.title ?? '');
+      setMediaUrls(restoredMedia);
+      setFormat(restoredMedia.length ? draft.format === 'video' ? 'video' : 'photo' : 'text');
     } catch { window.localStorage.removeItem('bidhaalink-post-draft'); }
   }, []);
 
   useEffect(() => {
-    if (body || title || mediaUrls.length || price || eventAt || locationLabel) window.localStorage.setItem('bidhaalink-post-draft', JSON.stringify({ body, category, format, title, cardType, price, eventAt, locationLabel, mediaUrls }));
-  }, [body, category, format, title, cardType, price, eventAt, locationLabel, mediaUrls]);
+    if (body || title || mediaUrls.length) window.localStorage.setItem('bidhaalink-post-draft', JSON.stringify({ body, format, title, mediaUrls }));
+  }, [body, format, title, mediaUrls]);
 
   async function uploadFiles(event: ChangeEvent<HTMLInputElement>) {
     const files = Array.from(event.target.files ?? []);
@@ -78,9 +70,12 @@ export default function CreatePostPage() {
     if (!files.length) return;
     setStatus(''); setUploading(true);
     try {
-      const isVideo = format === 'video';
-      if (format === 'text') throw new Error('Choose a photo, video or article post type first.');
+      const firstIsVideo = files[0]?.type.startsWith('video/') ?? false;
+      if (files.some((file) => file.type.startsWith('video/') !== firstIsVideo)) throw new Error('Add photos or a video, not both in one post.');
+      const isVideo = firstIsVideo;
       if (isVideo && (files.length !== 1 || mediaUrls.length > 0)) throw new Error('Add one video per post.');
+      if (format === 'video' && !isVideo) throw new Error('Remove the video before adding photos.');
+      if (format === 'photo' && isVideo) throw new Error('Remove the photos before adding a video.');
       if (!isVideo && mediaUrls.length + files.length > MAX_IMAGES) throw new Error('You can add up to 10 images to a post.');
       const uploaded: string[] = [];
       for (let index = 0; index < files.length; index += 1) {
@@ -112,6 +107,7 @@ export default function CreatePostPage() {
         uploaded.push(confirmed.mediaUrl);
       }
       setMediaUrls((current) => [...current, ...uploaded]);
+      setFormat(isVideo ? 'video' : 'photo');
       setStatus(`${uploaded.length} ${isVideo ? 'video' : uploaded.length === 1 ? 'image' : 'images'} attached.`);
     } catch (error) { setStatus(error instanceof Error ? error.message : 'Media could not be uploaded.'); }
     finally { setUploading(false); setUploadProgress(''); }
@@ -120,34 +116,31 @@ export default function CreatePostPage() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setStatus('');
     try {
-      const response = await fetch('/api/feed/posts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ body, title, category, cardType, format, mediaUrls, privacy, allowComments, allowShares, allowSaves, ...(price ? { price } : {}), ...(eventAt ? { eventAt } : {}), ...(locationLabel.trim() ? { locationLabel: locationLabel.trim() } : {}), publish: publishMode, ...(publishMode === 'schedule' ? { scheduledAt: new Date(scheduledFor).toISOString() } : {}) }) });
-      const payload = await response.json() as { error?: string; event?: string };
+      const response = await fetch('/api/feed/posts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ body, title, format, mediaUrls, privacy, allowComments, allowShares, allowSaves }) });
+      const payload = await response.json() as { error?: string };
       if (response.status === 401) { window.location.assign('/login?next=%2Fcreate'); return; }
       if (!response.ok) throw new Error(payload.error ?? 'Post could not be published.');
-      if (publishMode === 'schedule') { setStatus('Post scheduled. It will appear in the feed at the selected time.'); return; }
       window.localStorage.removeItem('bidhaalink-post-draft'); window.location.assign('/');
     } catch (error) { setStatus(error instanceof Error ? error.message : 'Post could not be published.'); }
     finally { setBusy(false); }
   }
 
-  const accept = format === 'video' ? 'video/mp4,video/webm' : 'image/jpeg,image/png,image/webp';
+  function removeMedia(url: string) {
+    const remaining = mediaUrls.filter((item) => item !== url);
+    setMediaUrls(remaining);
+    if (!remaining.length) setFormat('text');
+  }
+
   return <section className="composer-page" aria-labelledby="composer-title">
     <header><p className="eyebrow">Share with your community</p><h1 id="composer-title">Create a post</h1></header>
     <form className="composer-form" onSubmit={(event) => void submit(event)}>
-      <label>What would you like to share?<textarea value={body} onChange={(event) => setBody(event.target.value)} maxLength={5000} required placeholder="Share something useful with your community" /></label>
+      <label>What would you like to share?<textarea value={body} onChange={(event) => setBody(event.target.value)} maxLength={5000} required={mediaUrls.length === 0} placeholder="Write a caption or share something useful" /></label>
       <label>Title <span className="auth-optional">optional</span><input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={180} /></label>
-      <div className="composer-picker-row"><label>Category<Picker label="Category" value={category} options={categoryOptions} onChange={setCategory}/></label><label>Post format<Picker label="Post format" value={format} options={formatOptions} onChange={(value) => { setFormat(value); if (value === 'text') setMediaUrls([]); }}/></label></div>
-      <label>Post type<Picker label="Post type" value={cardType} options={[{ value: 'user-post', label: 'Community post' }, { value: 'product', label: 'Product listing' }, { value: 'service', label: 'Service' }, { value: 'job', label: 'Job' }, { value: 'event', label: 'Event' }, { value: 'article', label: 'Article' }]} onChange={setCardType}/></label>
-      {(cardType === 'product' || cardType === 'service') && <label>Price in KSh <span className="auth-optional">{cardType === 'service' ? 'optional' : 'required'}</span><input type="number" min="0" max="10000000000" inputMode="decimal" value={price} onChange={(event) => setPrice(event.target.value)} required={cardType === 'product'} /></label>}
-      {cardType === 'event' && <label>Event date and time<input type="datetime-local" required value={eventAt} onChange={(event) => setEventAt(event.target.value)} /></label>}
-      <label>Location <span className="auth-optional">optional</span><input value={locationLabel} onChange={(event) => setLocationLabel(event.target.value)} maxLength={120} placeholder="Town or county" /></label>
       <label>Privacy<Picker label="Privacy" value={privacy} options={[{ value: 'public', label: 'Public' }, { value: 'followers', label: 'Followers' }, { value: 'friends', label: 'Friends' }, { value: 'private', label: 'Only me' }]} onChange={(value) => setPrivacy(value ?? 'public')}/></label>
       <fieldset className="composer-interactions"><legend>Interactions</legend><label><input type="checkbox" checked={allowComments} onChange={(event) => setAllowComments(event.target.checked)} />Allow comments</label><label><input type="checkbox" checked={allowShares} onChange={(event) => setAllowShares(event.target.checked)} />Allow shares</label><label><input type="checkbox" checked={allowSaves} onChange={(event) => setAllowSaves(event.target.checked)} />Allow saves</label></fieldset>
-      {format !== 'text' && <div className="composer-upload"><label htmlFor="post-media">Add {format === 'video' ? 'a video' : 'photos'}<input id="post-media" ref={fileRef} type="file" accept={accept} multiple={format !== 'video'} onChange={(event) => void uploadFiles(event)} disabled={uploading || busy}/></label><small>{format === 'video' ? 'One MP4 or WebM video · up to 50 MB · 90 seconds maximum.' : 'Up to 10 JPEG, PNG or WebP images · up to 10 MB each after compression.'}</small>{uploadProgress && <p role="status">{uploadProgress}</p>}{mediaUrls.length > 0 && <ul aria-label="Attached media">{mediaUrls.map((url, index) => <li key={url}><span>Media {index + 1} attached</span><button type="button" onClick={() => setMediaUrls((current) => current.filter((item) => item !== url))} aria-label={`Remove media ${index + 1}`}>Remove</button></li>)}</ul>}</div>}
-      <label>Publish timing<Picker label="Publish timing" value={publishMode} options={[{ value: 'publish', label: 'Publish now' }, { value: 'schedule', label: 'Schedule for later' }]} onChange={(value) => setPublishMode(value ?? 'publish')}/></label>
-      {publishMode === 'schedule' && <label>Publish date and time<input type="datetime-local" required value={scheduledFor} onChange={(event) => setScheduledFor(event.target.value)} /></label>}
-      {status && <p role={status.includes('attached') || status.includes('scheduled') ? 'status' : 'alert'} className="auth-message">{status}</p>}
-      <div className="composer-actions"><button type="submit" disabled={busy || uploading}>{busy ? (publishMode === 'schedule' ? 'Scheduling…' : 'Publishing…') : (publishMode === 'schedule' ? 'Schedule post' : 'Publish to the feed')}</button><a href="/">Cancel</a></div>
+      <div className="composer-upload"><label htmlFor="post-media">Add photos or a video<input id="post-media" ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" multiple onChange={(event) => void uploadFiles(event)} disabled={uploading || busy}/></label><small>Photos: up to 10 JPEG, PNG or WebP images, 10 MB each. Video: one MP4 or WebM, up to 50 MB and 90 seconds.</small>{uploadProgress && <p role="status">{uploadProgress}</p>}{mediaUrls.length > 0 && <ul aria-label="Attached media">{mediaUrls.map((url, index) => <li key={url}><span>Media {index + 1} attached</span><button type="button" onClick={() => removeMedia(url)} aria-label={`Remove media ${index + 1}`}>Remove</button></li>)}</ul>}</div>
+      {status && <p role={status.includes('attached') ? 'status' : 'alert'} className="auth-message">{status}</p>}
+      <div className="composer-actions"><button type="submit" disabled={busy || uploading}>{busy ? 'Publishing…' : 'Publish to the feed'}</button><a href="/">Cancel</a></div>
     </form>
   </section>;
 }

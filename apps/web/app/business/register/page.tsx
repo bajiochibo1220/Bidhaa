@@ -108,7 +108,7 @@ export default function BusinessRegistrationPage() {
     finally { setBusy(false); }
   }
 
-  if (!signedIn) return <section className="business-wizard"><span className="auth-eyebrow">Businesses</span><h1>Register your business</h1><p>Sign in to save your application and keep it linked to your account.</p><a className="auth-primary" href="/login?next=%2Fbusiness%2Fregister">Sign in to continue</a></section>;
+  if (!signedIn) return <section className="business-wizard"><span className="auth-eyebrow">Businesses</span><h1>Register your business</h1><p>Business applications are saved to an owner account. Create your short customer account first, then continue to the category-specific application.</p><div className="business-registration-options"><a className="auth-primary" href="/register/customer?next=%2Fbusiness%2Fregister">Create an owner account</a><a href="/login?next=%2Fbusiness%2Fregister">Already have an account? Sign in</a></div></section>;
   if (success) return <section className="business-wizard"><span className="auth-eyebrow">Application received</span><h1>Business registered</h1><p>{success.status === 'pending_review' ? 'Your details are saved and awaiting verification.' : 'Your business profile is now available to customers as an unverified listing.'}</p><p><strong>{success.answers.businessName}</strong> · {success.category}</p><a className="auth-primary" href="/dashboard">Go to your business dashboard</a></section>;
 
   const steps = ['Category', 'Type', 'Details', 'Documents', 'Review'];

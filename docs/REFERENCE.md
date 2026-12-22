@@ -2,7 +2,7 @@
 
 ## Evidence and limitations
 
-The supplied PDF says the reference is `https://bidhaa-link-duj6.vercel.app/marketplace` and must only be inspected read-only. The available browser tool could not open that URL, and Playwright is not installed in this workspace. The exact live CSS, behavior and computed values therefore remain unverified. The PDF's detailed screenshot descriptions and the six JPEGs attached by the owner are the current visual source. Do not claim a live-site comparison from this document.
+The supplied PDF says the reference is `https://bidhaa-link-duj6.vercel.app/marketplace` and must only be inspected read-only. The live page loaded during review; the marketplace and login/register dialogs were inspected, including the business-registration option. No credentials were entered and no registration, login or post was submitted. Exact source CSS and computed values were not captured, so the precise tokens below remain screenshot-derived estimates; do not claim pixel parity.
 
 The PDF describes eleven screenshots. Six JPEG files were accessible in the workspace and are preserved in `docs/reference/owner-screenshots/01.jpg`–`06.jpg`. Five screenshots are not available as local files. The screenshots that were directly supplied in the chat also include desktop views; use those visible references during review, but do not fabricate local proof files for them.
 

@@ -9,8 +9,12 @@ datasource db {
 model PlatformAccount {
   id                    String                   @id
   fullName              String
+  username              String                   @unique
+  bio                   String                   @default("") @db.Text
   email                 String?                  @unique
   phoneE164             String?                  @unique
+  showEmail             Boolean                  @default(false)
+  showPhone             Boolean                  @default(false)
   emailVerifiedAt       DateTime?
   phoneVerifiedAt       DateTime?
   preferredLanguage     String                   @default("en")

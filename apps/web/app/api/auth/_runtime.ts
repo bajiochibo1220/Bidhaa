@@ -1,8 +1,8 @@
-import { createHmac, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
 import { createDatabaseClient } from '@bidhaalink/database';
 
 type DatabaseClient = ReturnType<typeof createDatabaseClient>;
-type AuthGlobal = typeof globalThis & { bidhaaLinkAuthDatabase?: DatabaseClient };
+type AuthGlobal = typeof globalThis & { bidhaaLinkAuthDatabase?: DatabaseClient; bidhaaLinkDevelopmentAuthSecret?: string };
 const runtime = globalThis as AuthGlobal;
 
 export function authDatabase(): DatabaseClient {
@@ -17,8 +17,12 @@ export function authJson(value: unknown, status = 200, headers?: HeadersInit): R
 
 export function authSecret(): string {
   const value = process.env.AUTH_SECRET?.trim();
-  if (!value || value.length < 32) throw new Error('AUTH_UNCONFIGURED');
-  return value;
+  if (value && value.length >= 32) return value;
+  if (process.env.NODE_ENV === 'development' && process.env.AUTH_PREVIEW_NO_SMS === 'true' && !process.env.VERCEL_ENV) {
+    runtime.bidhaaLinkDevelopmentAuthSecret ??= randomBytes(32).toString('base64url');
+    return runtime.bidhaaLinkDevelopmentAuthSecret;
+  }
+  throw new Error('AUTH_UNCONFIGURED');
 }
 
 export function createVerificationCode(): string {

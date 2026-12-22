@@ -1,8 +1,51 @@
-export function GET(request: Request, context: { params: Promise<{ username: string }> }): Promise<Response> {
-  return context.params.then(({ username }) => Response.json({
-    profile: null,
-    username,
-    status: 'unconfigured',
-    message: 'Live user profile provider is not configured.',
-  }, { status: 503 }));
+import { createDatabaseClient } from '@bidhaalink/database';
+import { resolveFeedActor } from '../../../feed/_auth';
+
+export async function GET(request: Request, context: { params: Promise<{ username: string }> }): Promise<Response> {
+  const { username: requestedName } = await context.params;
+  if (!requestedName || requestedName.length > 100) return Response.json({ error: 'Profile not found.' }, { status: 404 });
+  if (!process.env.DATABASE_URL) return Response.json({ error: 'Profile storage is not configured.' }, { status: 503 });
+
+  try {
+    const database = createDatabaseClient();
+    const account = await database.platformAccount.findFirst({
+      where: {
+        status: 'active',
+        roles: { has: 'public' },
+        OR: [{ username: requestedName.toLowerCase() }, { id: requestedName }],
+      },
+      select: { id: true, username: true, bio: true, email: true, phoneE164: true, showEmail: true, showPhone: true },
+    });
+    if (!account) return Response.json({ error: 'Profile not found.' }, { status: 404 });
+
+    const [posts, postCount, viewer] = await Promise.all([
+      database.socialFeedPost.findMany({
+        where: { authorId: account.id, authorKind: 'user', status: 'published', visibility: 'public', isDemo: false },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        take: 30,
+        select: { id: true, cardType: true, format: true, title: true, body: true, mediaUrl: true, mediaUrls: true, mediaAlt: true, createdAt: true },
+      }),
+      database.socialFeedPost.count({
+        where: { authorId: account.id, authorKind: 'user', status: 'published', visibility: 'public', isDemo: false },
+      }),
+      resolveFeedActor(request),
+    ]);
+
+    return Response.json({
+      profile: {
+        username: account.username,
+        bio: account.bio,
+        email: account.showEmail ? account.email : null,
+        phone: account.showPhone ? account.phoneE164 : null,
+        viewerOwns: viewer?.userId === account.id,
+        postCount,
+      },
+      posts: posts.map((post) => ({
+        ...post,
+        createdAt: post.createdAt.toISOString(),
+      })),
+    }, { headers: { 'cache-control': 'private, no-store' } });
+  } catch {
+    return Response.json({ error: 'Profile could not be loaded. Please retry.' }, { status: 500 });
+  }
 }

@@ -1,12 +1,14 @@
 # BidhaaLink build progress
 
-## Current milestone: shared kernel, Social feed and Health
+## Current milestone: Social customer accounts and feed verification (in progress; Health paused)
 
 ### Implemented in the workspace
 
 - Shared signed-session/password/MFA primitives and customer/business registration and login routes; business owners must have an approved application, while authorized Health staff use facility membership. Super-admin creation is a server-side seed command, not a public form.
 - Shared role/permission contracts, 20-category configuration and database seed command. Health is first in registry order.
 - Social home feed with ten-item cursor pagination, view/category/type/location filters, unified search tabs, optimistic like/save/favourite, comments, business chat with post context, server-validated cart pricing, media controls and mobile snap layout.
+- Added a distinct short customer-registration entry, generated public usernames, customer profile/privacy settings, and a public profile that hides email/phone unless the owner opts in. Customer posts no longer require category, format, or location choices; title is optional and media format is inferred from uploaded media. Structured customer location and full end-to-end verification remain unfinished.
+- Updated the customer consent prompt to describe the account data actually collected and link to the current safety/privacy notes; it no longer asks users to accept unpublished Terms or links to a missing `/privacy` route.
 - Hardened Social engagement interactions: like/save network failures now surface errors and roll back optimistic state, and follow failures are surfaced. Comments appear optimistically, restore the draft and count after a failed request, support up to three nested levels, and have explicit loading/empty/error states. Added SMS/email share destinations and a user-triggered download for same-origin or Cloudinary media, capped at 50 MiB. Fixed the mobile comment/share sheet being covered by the fixed bottom navigation.
 - Added viewer follow state to feed responses and optimistic follow/unfollow using the existing POST/DELETE endpoint. Added Facebook and Twitter share choices and accepted channels; provider handoff remains unverified.
 - Added Social post reactions (`like`, `love`, `support`, `celebrate`, `insightful`, `curious`) with a press-and-hold and ArrowDown-accessible picker, optimistic selection/count changes, transactional persistence, one reaction per user/post, and feed reaction counts. Verified the picker and counts in a mocked local browser at mobile and desktop sizes; production persistence remains unverified.
@@ -27,6 +29,9 @@
 
 ### Local verification
 
+- Latest customer-account increment: Social domain tests pass (51/51); web account tests pass (4/4); web typecheck, production build (134 pages generated), and root workspace validators pass. An earlier standalone runtime-validation run passed 5/5 assertions; a later replay timed out during dependency setup, and its no-setup retry found the interrupted install incomplete. Dependencies were restored and the direct checks above passed. No new browser recording or screenshots were produced.
+- Migrations `20261222000100_customer_profiles` and `20261222000200_customer_username_length` are applied. A database check confirmed both migration records and no usernames longer than the 30-character settings limit. `prisma migrate status` intermittently returned P1001 after deployment, so its status output was not used as the sole proof. An authenticated local API journey passed for preview customer signup/session, private-by-default contact fields, explicit opt-in/out visibility, text post/feed, like, favourite add/remove, and comment creation/read. The disposable account and its authored post/comment/session were removed after the test; no test post remains.
+- Local development explicitly enables `AUTH_PREVIEW_NO_SMS=true` in the ignored `apps/web/.env.local`; if `AUTH_SECRET` is empty, development uses a process-scoped random secret (sessions end when the server process restarts). Production never uses this bypass. Vercel Preview still needs `AUTH_SECRET` (at least 32 characters), `AUTH_PREVIEW_NO_SMS=true`, and `VERCEL_ENV=preview`.
 - Web, shared-kernel and security TypeScript checks pass.
 - Prisma schema validation and client generation passed. The pending migration `20261220000100_shared_kernel_health_workflows` was applied successfully to the configured database; Prisma reported all migrations successfully applied.
 - Production build passed: 119 routes/pages generated. Local HTTP smoke checks returned 200 for `/`, `/businesses/health`, `/health/admin`, `/health/book/nonexistent` and `/health/facility/nonexistent`; these are route response checks only. The root `.env.local` had a configured database URL, while `apps/web/.env.local` was blank; the configured value has been copied into the ignored app-local file without printing it. Post-migration direct API checks returned HTTP 200 for Social feed and public Health directory (both currently return zero public records); Health admin access returned 401 without a signed-in session. A follow-up Prisma migration status check hit a schema-engine connectivity error after the deploy succeeded.
@@ -69,7 +74,7 @@
 - Scheduled posts are implemented in the local app. Vercel Hobby accepts the once-daily cron schedule, but posts can be delayed nearly 24 hours; production publication remains unverified until `CRON_SECRET` is configured and the deployed Cron run is observed.
 - Account deletion is not yet connected to a complete production data-rights workflow. Confirm existing data-governance request APIs before treating deletion as available.
 - All 20 categories have source-defined configs and their DB rows have been seeded. Config-driven registration and dashboard foundations exist, but category-specific module workflows for the remaining 19 categories have not been built. Do not start Education until this milestone's verification gate is accepted.
-- Live reference CSS cannot be inspected from this environment; design values based on the six local screenshots remain estimates.
+- The live reference was inspected read-only, but exact CSS/computed values and pixel parity were not measured; design-token values based on the six local screenshots remain estimates. The local browser recorder timed out, so this increment has no new 390x844 or 1366x768 screenshots.
 
 ## Earlier project foundation
 

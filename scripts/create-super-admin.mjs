@@ -18,9 +18,10 @@ try {
   const existing = await database.platformAccount.findFirst({ where: { OR: [{ email }, { phoneE164: phone }] }, select: { id: true } });
   if (existing) throw new Error('An account already uses this email or phone. Provision a dedicated administrator identity.');
   const now = new Date();
+  const accountId = randomUUID();
   await database.platformAccount.create({
     data: {
-      id: randomUUID(), fullName: process.env.SUPER_ADMIN_NAME.trim(), email, phoneE164: phone,
+      id: accountId, fullName: process.env.SUPER_ADMIN_NAME.trim(), username: `admin_${accountId.replaceAll('-', '').slice(0, 12)}`, email, phoneE164: phone,
       emailVerifiedAt: now, phoneVerifiedAt: now, roles: ['admin'], status: 'active',
       consentVersion: 'admin-provisioned', consentedAt: now,
       totpSecretEnc: encryptTotpSecret(process.env.SUPER_ADMIN_TOTP_SECRET.trim(), process.env.AUTH_SECRET),

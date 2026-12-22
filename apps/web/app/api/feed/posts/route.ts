@@ -36,6 +36,20 @@ async function verifyOwnedMedia(urls: readonly string[], ownerId: string, format
   return true;
 }
 
+function inferUserPostFormat(urls: readonly string[]): 'text' | 'photo' | 'video' | null {
+  if (!urls.length) return 'text';
+  const resourceTypes = urls.map((value) => {
+    try {
+      return new URL(value).pathname.match(/^\/[^/]+\/(image|video)\/upload\//u)?.[1] ?? null;
+    } catch {
+      return null;
+    }
+  });
+  if (resourceTypes.some((type) => type === null) || new Set(resourceTypes).size !== 1) return null;
+  if (resourceTypes[0] === 'video') return urls.length === 1 ? 'video' : null;
+  return resourceTypes[0] === 'image' ? 'photo' : null;
+}
+
 export async function POST(request: Request): Promise<Response> {
   const sessionActor = await resolveFeedActor(request);
   const actor = sessionActor ? { id: sessionActor.userId, role: sessionActor.role } : null;
@@ -45,8 +59,6 @@ export async function POST(request: Request): Promise<Response> {
   try { const value: unknown = await request.json(); if (typeof value !== 'object' || value === null || Array.isArray(value)) throw new TypeError(); body = value as Record<string, unknown>; }
   catch { return Response.json({ error: 'Request body must be valid JSON.', code: 'VALIDATION' }, { status: 400 }); }
   const text = typeof body.body === 'string' ? body.body.trim() : '';
-  const category = typeof body.category === 'string' ? body.category : '';
-  const format = typeof body.format === 'string' ? body.format : 'text';
   const privacy = typeof body.privacy === 'string' ? body.privacy : 'public';
   const allowComments = typeof body.allowComments === 'boolean' ? body.allowComments : true;
   const allowShares = typeof body.allowShares === 'boolean' ? body.allowShares : true;
@@ -54,17 +66,22 @@ export async function POST(request: Request): Promise<Response> {
   const publish = typeof body.publish === 'string' ? body.publish : 'publish';
   const cardTypeInput = typeof body.cardType === 'string' ? body.cardType.replaceAll('-', '_') : 'user_post';
   const cardTypes = ['user_post', 'product', 'service', 'job', 'event', 'article', 'reel', 'live', 'story', 'scholarship', 'course', 'property', 'produce', 'equipment'];
-  const cardType = cardTypes.includes(cardTypeInput) ? cardTypeInput : '';
   const mediaUrls = secureMediaList(body.mediaUrls);
-  if (!text || text.length > 5000 || !DEFAULT_CATEGORIES.some((item) => item.slug === category) || !['text', 'photo', 'video', 'article'].includes(format) || !cardType || !mediaUrls) return Response.json({ error: 'Check the post text, category, format and attached media. Add up to 10 secure HTTPS media links.', code: 'VALIDATION' }, { status: 400 });
-  if (actor.role === 'public' && cardType !== 'user_post') return Response.json({ error: 'Only a business account can publish listings for a business.', code: 'FORBIDDEN' }, { status: 403 });
-  try { validateUserPostDraft({ body: text, category, privacy, format }); }
+  if (!mediaUrls) return Response.json({ error: 'Attached media must use secure HTTPS links.', code: 'VALIDATION' }, { status: 400 });
+  const isCustomer = actor.role === 'public';
+  const inferredFormat = isCustomer ? inferUserPostFormat(mediaUrls) : null;
+  const category = isCustomer ? '' : typeof body.category === 'string' ? body.category : '';
+  const format = isCustomer ? inferredFormat ?? '' : typeof body.format === 'string' ? body.format : 'text';
+  const cardType = isCustomer ? 'user_post' : cardTypes.includes(cardTypeInput) ? cardTypeInput : '';
+  if (text.length > 5000 || (!isCustomer && !DEFAULT_CATEGORIES.some((item) => item.slug === category)) || !['text', 'photo', 'video', 'article'].includes(format) || !cardType) return Response.json({ error: 'Check the post text, category, format and attached media.', code: 'VALIDATION' }, { status: 400 });
+  if (isCustomer && body.cardType !== undefined && !['user_post', 'user-post'].includes(String(body.cardType))) return Response.json({ error: 'Customer accounts can only publish community posts.', code: 'FORBIDDEN' }, { status: 403 });
+  try { validateUserPostDraft({ body: text, category, privacy, format, mediaCount: mediaUrls.length }); }
   catch (cause) { return Response.json({ error: cause instanceof Error ? cause.message : 'Check your post details.', code: 'VALIDATION' }, { status: 400 }); }
   if (['photo', 'video'].includes(format) && mediaUrls.length === 0) return Response.json({ error: 'Add media for this post type.', code: 'VALIDATION' }, { status: 400 });
   if (mediaUrls.length > 0 && !(await verifyOwnedMedia(mediaUrls, actor.id, format))) return Response.json({ error: 'Attached media must be a verified upload from your account and meet the post media limits.', code: 'MEDIA_INVALID' }, { status: 400 });
-  const price = body.price === undefined || body.price === null || body.price === '' ? undefined : Number(body.price);
+  const price = isCustomer || body.price === undefined || body.price === null || body.price === '' ? undefined : Number(body.price);
   if ((cardType === 'product' && (price === undefined || !Number.isFinite(price) || price < 0 || price > 10_000_000_000)) || (price !== undefined && (!Number.isFinite(price) || price < 0))) return Response.json({ error: 'Enter a valid product price.', code: 'VALIDATION' }, { status: 400 });
-  const eventAt = typeof body.eventAt === 'string' ? new Date(body.eventAt) : undefined;
+  const eventAt = !isCustomer && typeof body.eventAt === 'string' ? new Date(body.eventAt) : undefined;
   if (cardType === 'event' && (!eventAt || Number.isNaN(eventAt.getTime()))) return Response.json({ error: 'Add the event date and time.', code: 'VALIDATION' }, { status: 400 });
   let status: 'draft' | 'scheduled' | 'published';
   try { status = normalizeComposerPublishState(publish); }
@@ -77,9 +94,9 @@ export async function POST(request: Request): Promise<Response> {
   if (actor.role === 'provider' && !requestedBusinessId) return Response.json({ error: 'Choose an approved business workspace to publish for.', code: 'VALIDATION' }, { status: 400 });
   try {
     const database = createDatabaseClient();
-    const author = await database.platformAccount.findUnique({ where: { id: actor.id }, select: { fullName: true, status: true } });
+    const author = await database.platformAccount.findUnique({ where: { id: actor.id }, select: { fullName: true, username: true, status: true } });
     if (!author || author.status !== 'active') return Response.json({ error: 'An active account is required to publish.', code: 'UNAUTHORIZED' }, { status: 401 });
-    let authorName = author.fullName;
+    let authorName = isCustomer ? author.username : author.fullName;
     let authorKind: 'user' | 'business' = 'user';
     let authorVerified = false;
     let businessId: string | undefined;
@@ -105,7 +122,7 @@ export async function POST(request: Request): Promise<Response> {
       allowComments,
       allowShares,
       allowSaves,
-      ...(body.locationLabel && typeof body.locationLabel === 'string' ? { locationLabel: body.locationLabel.trim().slice(0, 120) } : {}),
+      ...(!isCustomer && body.locationLabel && typeof body.locationLabel === 'string' ? { locationLabel: body.locationLabel.trim().slice(0, 120) } : {}),
     } });
     return Response.json({ post, event: status === 'draft' ? 'feed.post.drafted' : status === 'scheduled' ? 'feed.post.scheduled' : 'feed.post.created' }, { status: 201 });
   } catch { return Response.json({ error: 'Post could not be created. Please try again.', code: 'FEED_UNAVAILABLE' }, { status: 500 }); }

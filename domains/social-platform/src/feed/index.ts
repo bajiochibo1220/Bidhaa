@@ -311,9 +311,13 @@ export function validateUserPostDraft(input: {
   readonly category: string;
   readonly privacy: string;
   readonly format: string;
+  readonly mediaCount?: number;
 }): void {
-  if (!input.body.trim()) throw new TypeError('Post body is required');
-  if (!input.category.trim()) throw new TypeError('Post category is required');
+  const mediaCount = input.mediaCount ?? 0;
+  if (!Number.isSafeInteger(mediaCount) || mediaCount < 0 || mediaCount > 10) {
+    throw new TypeError('Post media must include up to ten files');
+  }
+  if (!input.body.trim() && mediaCount === 0) throw new TypeError('Post text or media is required');
   if (!['public', 'followers', 'friends', 'private'].includes(input.privacy)) {
     throw new TypeError('Invalid post privacy');
   }

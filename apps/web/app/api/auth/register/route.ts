@@ -4,7 +4,13 @@ import {
   AUTH_SESSION_HOURS, authDatabase, authJson, authSecret, consumeAuthAttempt, createVerificationCode,
   deliverVerification, hashVerificationCode, normalizeEmail, normalizeKenyanPhone,
 } from '../_runtime';
-import { isPreviewSignupWithoutSmsEnabled } from '../_signup-mode';
+import { isTestNoSmsSignupEnabled } from '../_signup-mode';
+
+function createInitialUsername(fullName: string, accountId: string): string {
+  const namePart = fullName.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/gu, '')
+    .replace(/[^a-z0-9]+/gu, '_').replace(/^_+|_+$/gu, '').slice(0, 13) || 'member';
+  return `${namePart}_${accountId.replaceAll('-', '').slice(0, 16)}`;
+}
 
 export async function POST(request: Request): Promise<Response> {
   try {
@@ -16,7 +22,7 @@ export async function POST(request: Request): Promise<Response> {
     const email = normalizeEmail(data.email);
     const password = typeof data.password === 'string' ? data.password : '';
     if (fullName.length < 2 || fullName.length > 100 || !phone || !password || (typeof data.email === 'string' && data.email.trim() && !email)) return authJson({ error: 'Enter your name, a valid Kenyan phone number, a valid email if you add one, and a password.' }, 400);
-    if (data.consent !== true || typeof data.consentVersion !== 'string' || data.consentVersion.length > 40) return authJson({ error: 'Accept the terms and privacy notice to create your account.' }, 400);
+    if (data.consent !== true || typeof data.consentVersion !== 'string' || data.consentVersion.length > 40) return authJson({ error: 'Agree to the account data notice to create your account.' }, 400);
     const consentVersion = data.consentVersion;
     const passwordError = validatePassword(password);
     if (passwordError) return authJson({ error: passwordError }, 400);
@@ -25,10 +31,11 @@ export async function POST(request: Request): Promise<Response> {
 
     const database = authDatabase();
     const accountId = randomUUID();
+    const username = createInitialUsername(fullName, accountId);
     // Do not reveal whether an account already exists.
     const existing = await database.platformAccount.findFirst({ where: { OR: [{ phoneE164: phone }, ...(email ? [{ email }] : [])] }, select: { id: true } });
     if (existing) return authJson({ message: 'If these details can be used, a verification code will be sent shortly.' }, 202);
-    if (isPreviewSignupWithoutSmsEnabled()) {
+    if (isTestNoSmsSignupEnabled()) {
       const passwordHash = await hashPassword(password);
       const now = new Date();
       const expiresAt = new Date(now.getTime() + AUTH_SESSION_HOURS * 60 * 60_000);
@@ -37,16 +44,16 @@ export async function POST(request: Request): Promise<Response> {
       const account = await database.$transaction(async (transaction) => {
         const created = await transaction.platformAccount.create({
           data: {
-            id: accountId, fullName, phoneE164: phone, ...(email ? { email } : {}),
+            id: accountId, fullName, username, phoneE164: phone, ...(email ? { email } : {}),
             roles: ['public'], status: 'active', consentVersion,
             consentedAt: now, passwordCredential: { create: { passwordHash } },
           },
-          select: { id: true, fullName: true, email: true, phoneE164: true },
+          select: { id: true, fullName: true, username: true, email: true, phoneE164: true },
         });
         await transaction.authSession.create({ data: { id: sessionId, accountId, role: 'public', expiresAt } });
         return created;
       });
-      const response = authJson({ user: account, previewNoSms: true });
+      const response = authJson({ user: account, testNoSms: true });
       response.headers.append('set-cookie', serializeSessionCookie(token, { secure: process.env.NODE_ENV === 'production', maxAgeSeconds: AUTH_SESSION_HOURS * 3600 }));
       return response;
     }
@@ -60,7 +67,7 @@ export async function POST(request: Request): Promise<Response> {
     const passwordHash = await hashPassword(password);
     await database.platformAccount.create({
       data: {
-        id: accountId, fullName, phoneE164: phone, ...(email ? { email } : {}),
+        id: accountId, fullName, username, phoneE164: phone, ...(email ? { email } : {}),
         roles: ['public'], status: 'pending_verification', consentVersion,
         consentedAt: new Date(), passwordCredential: { create: { passwordHash } },
         verificationChallenges: { create: {
@@ -77,6 +84,10 @@ export async function POST(request: Request): Promise<Response> {
     return authJson({ message: 'Check your phone for a verification code.', challengeId }, 202);
   } catch (error) {
     const message = error instanceof Error ? error.message : '';
+    const code = typeof error === 'object' && error !== null && 'code' in error && typeof error.code === 'string'
+      ? error.code
+      : message.includes('UNCONFIGURED') ? 'UNCONFIGURED' : 'UNEXPECTED';
+    console.error('Customer registration failed', { code });
     const status = message.includes('UNCONFIGURED') ? 503 : 500;
     return authJson({ error: status === 503 ? 'Account services are not configured yet.' : 'We could not create your account. Please try again.' }, status);
   }

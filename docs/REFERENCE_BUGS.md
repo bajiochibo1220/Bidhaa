@@ -46,9 +46,9 @@ This list is transcribed from the owner's fixing-prompts PDF, supplemented only 
 
 ## Current repository limitations confirmed in this audit
 
-- There are no `/businesses`, business profile, login, register, jobs, dashboard or `/admin` pages in the current web route tree.
-- `/inbox` and `/terms` were recently added as transparent unconfigured/placeholder pages; they are not complete messaging or legal systems.
-- Feed API currently returns published public DB records and an empty list when there are no posts; trusted post author authentication is unconfigured.
-- Social feed design is not the full-screen reference layout, and the PDF's snapping, cursor pagination, action counts, media gating and performance targets are not evidenced.
+- The app has routes for Social, Businesses/category profiles, customer and business registration, login, Jobs, profiles/settings, and `/admin`; route presence is not evidence of complete user journeys.
+- `/inbox` states that secure sign-in and the inbox service are not connected. `/terms` states that Terms of Service are not published; messaging and legal systems remain incomplete.
+- Social APIs use database-backed records and signed-session checks. The customer-profile migration and authenticated local API journey passed; the temporary account and its Social content were removed. Browser-level and deployed journeys remain unverified.
+- Full reference parity, all Social prompt requirements, authenticated persistence, media gating, and performance targets remain unverified. Social is still partial.
 - Shared-kernel source modules do not establish provider wiring or durable production behavior.
-- The reference URL could not be loaded by the available browser tool, and no Playwright/browser screenshot evidence exists in this workspace.
+- The reference URL was reachable for read-only inspection, but exact CSS/computed styles and pixel-level parity were not measured.
