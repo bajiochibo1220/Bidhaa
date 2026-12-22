@@ -42,7 +42,12 @@ export async function POST(request: Request): Promise<Response> {
     response.headers.append('set-cookie', serializeSessionCookie(token, { secure: process.env.NODE_ENV === 'production', maxAgeSeconds }));
     return response;
   } catch (error) {
-    const unavailable = error instanceof Error && error.message.includes('UNCONFIGURED');
-    return authJson({ error: unavailable ? 'Account services are not configured yet.' : 'Sign-in is temporarily unavailable. Please try again.' }, unavailable ? 503 : 500);
+    if (error instanceof Error && error.message === 'AUTH_DATABASE_UNCONFIGURED') {
+      return authJson({ error: 'Account database is not configured yet.', code: 'AUTH_DATABASE_UNCONFIGURED' }, 503);
+    }
+    if (error instanceof Error && error.message === 'AUTH_UNCONFIGURED') {
+      return authJson({ error: 'Account signing is not configured yet.', code: 'AUTH_SECRET_UNCONFIGURED' }, 503);
+    }
+    return authJson({ error: 'Sign-in is temporarily unavailable. Please try again.' }, 500);
   }
 }

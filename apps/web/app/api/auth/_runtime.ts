@@ -25,6 +25,24 @@ export function authSecret(): string {
   throw new Error('AUTH_UNCONFIGURED');
 }
 
+export function authRuntimeStatus(): {
+  readonly databaseConfigured: boolean;
+  readonly authSecretConfigured: boolean;
+  readonly noSmsTestEnabled: boolean;
+  readonly previewEnvironment: boolean;
+} {
+  const configuredSecret = process.env.AUTH_SECRET?.trim();
+  return {
+    databaseConfigured: Boolean(process.env.DATABASE_URL?.trim()),
+    authSecretConfigured: Boolean(configuredSecret && configuredSecret.length >= 32),
+    noSmsTestEnabled: process.env.AUTH_PREVIEW_NO_SMS === 'true' && (
+      process.env.VERCEL_ENV === 'preview'
+      || (process.env.NODE_ENV === 'development' && !process.env.VERCEL_ENV)
+    ),
+    previewEnvironment: process.env.VERCEL_ENV === 'preview',
+  };
+}
+
 export function createVerificationCode(): string {
   return String(randomInt(0, 1_000_000)).padStart(6, '0');
 }

@@ -93,7 +93,12 @@ export async function POST(request: Request): Promise<Response> {
       ? error.code
       : message.includes('UNCONFIGURED') ? 'UNCONFIGURED' : 'UNEXPECTED';
     console.error('Customer registration failed', { code });
-    const status = message.includes('UNCONFIGURED') ? 503 : 500;
-    return authJson({ error: status === 503 ? 'Account services are not configured yet.' : 'We could not create your account. Please try again.' }, status);
+    if (message === 'AUTH_DATABASE_UNCONFIGURED') {
+      return authJson({ error: 'Account database is not configured yet.', code: 'AUTH_DATABASE_UNCONFIGURED' }, 503);
+    }
+    if (message === 'AUTH_UNCONFIGURED') {
+      return authJson({ error: 'Account signing is not configured yet.', code: 'AUTH_SECRET_UNCONFIGURED' }, 503);
+    }
+    return authJson({ error: 'We could not create your account. Please try again.' }, 500);
   }
 }
