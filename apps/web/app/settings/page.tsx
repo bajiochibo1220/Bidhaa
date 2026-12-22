@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
+import { customerLocationFields, emptyCustomerLocation, type CustomerLocation } from '../customer-location';
 
 type AccountProfile = {
   readonly username: string;
@@ -9,6 +10,8 @@ type AccountProfile = {
   readonly phoneE164: string | null;
   readonly showEmail: boolean;
   readonly showPhone: boolean;
+  readonly location: CustomerLocation;
+  readonly showLocation: boolean;
 };
 
 export default function SettingsPage() {
@@ -17,6 +20,8 @@ export default function SettingsPage() {
   const [bio, setBio] = useState('');
   const [showEmail, setShowEmail] = useState(false);
   const [showPhone, setShowPhone] = useState(false);
+  const [location, setLocation] = useState<CustomerLocation>(emptyCustomerLocation);
+  const [showLocation, setShowLocation] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
@@ -38,6 +43,8 @@ export default function SettingsPage() {
       setBio(result.profile.bio);
       setShowEmail(result.profile.showEmail);
       setShowPhone(result.profile.showPhone);
+      setLocation(result.profile.location);
+      setShowLocation(result.profile.showLocation);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Account settings could not be loaded.');
     } finally {
@@ -57,7 +64,7 @@ export default function SettingsPage() {
       const response = await fetch('/api/account/profile', {
         method: 'PATCH',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ username, bio, showEmail, showPhone }),
+        body: JSON.stringify({ username, bio, showEmail, showPhone, location, showLocation }),
       });
       const result = await response.json() as { profile?: AccountProfile; error?: string };
       if (!response.ok || !result.profile) throw new Error(result.error ?? 'Account settings could not be saved.');
@@ -66,6 +73,8 @@ export default function SettingsPage() {
       setBio(result.profile.bio);
       setShowEmail(result.profile.showEmail);
       setShowPhone(result.profile.showPhone);
+      setLocation(result.profile.location);
+      setShowLocation(result.profile.showLocation);
       setMessage('Your profile and privacy settings are saved.');
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Account settings could not be saved.');
@@ -79,7 +88,12 @@ export default function SettingsPage() {
     {loading ? <p role="status">Loading your settings…</p> : error && !profile ? <div><p className="auth-message" role="alert">{error}</p><button className="feed-return" type="button" onClick={() => void loadProfile()}>Try again</button></div> : profile ? <form className="account-settings-form" onSubmit={(event) => void save(event)}>
       <section><h2>Public profile</h2><label>Username<input autoComplete="username" minLength={3} maxLength={30} pattern="[A-Za-z0-9_]+" required value={username} onChange={(event) => setUsername(event.target.value.toLowerCase())} aria-describedby="username-help" /></label><small id="username-help">Your username is always public. Use 3–30 letters, numbers, or underscores.</small><label>Bio <span className="auth-optional">optional</span><textarea maxLength={240} value={bio} onChange={(event) => setBio(event.target.value)} /></label><small>{bio.length}/240 characters</small><a href={`/u/${encodeURIComponent(profile.username)}`}>View your public profile</a></section>
       <section><h2>Contact privacy</h2><p>Email and phone are private unless you turn on the matching option.</p><p className="account-private-contact">Email: {profile.email ?? 'Not added'}<br />Phone: {profile.phoneE164 ?? 'Not added'}</p><label className="account-privacy-toggle"><input type="checkbox" checked={showEmail} disabled={!profile.email} onChange={(event) => setShowEmail(event.target.checked)} />Show my email on my public profile</label><label className="account-privacy-toggle"><input type="checkbox" checked={showPhone} disabled={!profile.phoneE164} onChange={(event) => setShowPhone(event.target.checked)} />Show my phone number on my public profile</label></section>
-      <section><h2>Location privacy</h2><p>No location is collected for customer profiles yet. Your location will remain private until structured location choices are available.</p></section>
+      <section><h2>Location and privacy</h2><p>Add broad location details to help find nearby posts. Your location is private unless you turn on sharing.</p>
+        <div className="customer-location-fields">{customerLocationFields.map(({ key, label, placeholder }) => (
+          <label key={key}>{label} <span className="auth-optional">optional</span><input autoComplete="off" maxLength={100} value={location[key]} placeholder={placeholder} onChange={(event) => setLocation((current) => ({ ...current, [key]: event.target.value }))} /></label>
+        ))}</div>
+        <label className="account-privacy-toggle"><input type="checkbox" checked={showLocation} onChange={(event) => setShowLocation(event.target.checked)} />Show my location on my public profile</label>
+      </section>
       {error && <p role="alert" className="auth-message">{error}</p>}{message && <p role="status" className="account-settings-success">{message}</p>}
       <footer><button className="auth-primary" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save settings'}</button></footer>
     </form> : null}

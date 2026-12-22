@@ -1,5 +1,6 @@
 import { createDatabaseClient } from '@bidhaalink/database';
 import { resolveFeedActor } from '../../../feed/_auth';
+import { publicCustomerLocation } from '../../../../customer-location';
 
 export async function GET(request: Request, context: { params: Promise<{ username: string }> }): Promise<Response> {
   const { username: requestedName } = await context.params;
@@ -14,7 +15,10 @@ export async function GET(request: Request, context: { params: Promise<{ usernam
         roles: { has: 'public' },
         OR: [{ username: requestedName.toLowerCase() }, { id: requestedName }],
       },
-      select: { id: true, username: true, bio: true, email: true, phoneE164: true, showEmail: true, showPhone: true },
+      select: {
+        id: true, username: true, bio: true, email: true, phoneE164: true, showEmail: true, showPhone: true, showLocation: true,
+        continent: true, region: true, country: true, countryRegion: true, county: true, subCounty: true, ward: true,
+      },
     });
     if (!account) return Response.json({ error: 'Profile not found.' }, { status: 404 });
 
@@ -37,6 +41,7 @@ export async function GET(request: Request, context: { params: Promise<{ usernam
         bio: account.bio,
         email: account.showEmail ? account.email : null,
         phone: account.showPhone ? account.phoneE164 : null,
+        location: publicCustomerLocation(account, account.showLocation),
         viewerOwns: viewer?.userId === account.id,
         postCount,
       },

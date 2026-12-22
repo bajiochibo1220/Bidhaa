@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from 'react';
 import { safeNextPath } from './auth-navigation';
+import { customerLocationFields, emptyCustomerLocation, parseCustomerLocation, type CustomerLocation } from './customer-location';
 
 type AccountMode = 'customer' | 'business';
 
@@ -19,6 +20,38 @@ export function AuthForm({ initialMode = 'customer', kind, testNoSmsEnabled = fa
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [testNoSmsUsed, setTestNoSmsUsed] = useState(false);
+  const [location, setLocation] = useState<CustomerLocation>(emptyCustomerLocation);
+  const [locationBusy, setLocationBusy] = useState(false);
+  const [locationError, setLocationError] = useState('');
+
+  async function continueToFeed(locationToSave: CustomerLocation = location) {
+    if (locationBusy) return;
+    setLocationError('');
+    const parsedLocation = parseCustomerLocation(locationToSave);
+    if (!parsedLocation.ok) {
+      setLocationError(parsedLocation.error);
+      return;
+    }
+    if (parsedLocation.location) {
+      setLocationBusy(true);
+      try {
+        const response = await fetch('/api/account/profile', {
+          method: 'PATCH',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ location: parsedLocation.location, showLocation: false }),
+        });
+        const result = await response.json() as { error?: string };
+        if (!response.ok) throw new Error(result.error ?? 'Your location could not be saved. Please try again.');
+      } catch (error) {
+        setLocationError(error instanceof Error ? error.message : 'Your location could not be saved. Please try again.');
+        return;
+      } finally {
+        setLocationBusy(false);
+      }
+    }
+    const requested = new URLSearchParams(window.location.search).get('next');
+    window.location.assign(safeNextPath(requested, window.location.origin));
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -62,11 +95,15 @@ export function AuthForm({ initialMode = 'customer', kind, testNoSmsEnabled = fa
   if (step === 'interests') return (
     <section className="auth-card" aria-labelledby="auth-title">
       <span className="auth-eyebrow">You’re all set</span><h1 id="auth-title">Make your feed yours</h1>
-      <p>{testNoSmsUsed ? 'Your test account is ready without phone verification. Use this account for testing only; production accounts still require verification.' : 'Your account is ready. You can choose interests and location later from your profile.'}</p>
-      <button className="auth-primary" type="button" onClick={() => {
-        const requested = new URLSearchParams(window.location.search).get('next');
-        window.location.assign(safeNextPath(requested, window.location.origin));
-      }}>Continue</button>
+      <p>{testNoSmsUsed ? 'Your test account is ready without phone verification. Use this account for testing only; production accounts still require verification.' : 'Add a location to discover nearby posts. It stays private unless you choose to share it.'}</p>
+      <div className="customer-location-fields">{customerLocationFields.map(({ key, label, placeholder }) => (
+        <label key={key}>{label} <span className="auth-optional">optional</span><input autoComplete="off" maxLength={100} value={location[key]} placeholder={placeholder} onChange={(event) => setLocation((current) => ({ ...current, [key]: event.target.value }))} /></label>
+      ))}</div>
+      {locationError && <p className="auth-message" role="alert">{locationError}</p>}
+      <button className="auth-primary" type="button" onClick={() => void continueToFeed()} disabled={locationBusy}>{locationBusy ? 'Saving location…' : 'Continue to Social'}</button>
+      <button className="customer-location-skip" type="button" onClick={() => {
+        void continueToFeed(emptyCustomerLocation());
+      }} disabled={locationBusy}>Skip for now</button>
     </section>
   );
 

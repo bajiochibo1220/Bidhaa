@@ -18,6 +18,7 @@ type PublicProfile = {
   readonly bio: string;
   readonly email: string | null;
   readonly phone: string | null;
+  readonly location: string | null;
   readonly viewerOwns: boolean;
   readonly postCount: number;
 };
@@ -66,6 +67,7 @@ export default function ProfilePage({ params }: { params: Promise<{ id: string }
         {profile.profile.email && <a href={`mailto:${profile.profile.email}`}>Email</a>}
         {profile.profile.phone && <a href={`tel:${profile.profile.phone}`}>Phone</a>}
       </div>}
+      {profile.profile.location && <p className="customer-profile-location">{profile.profile.location}</p>}
     </header>
     <div className="customer-profile-posts-heading"><h2>Posts</h2><span>{profile.profile.postCount}</span></div>
     {profile.posts.length ? <div className="customer-profile-posts">{profile.posts.map((post) => {

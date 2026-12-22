@@ -15,6 +15,14 @@ model PlatformAccount {
   phoneE164             String?                  @unique
   showEmail             Boolean                  @default(false)
   showPhone             Boolean                  @default(false)
+  continent             String?
+  region                String?
+  country               String?
+  countryRegion         String?
+  county                String?
+  subCounty             String?
+  ward                  String?
+  showLocation          Boolean                  @default(false)
   emailVerifiedAt       DateTime?
   phoneVerifiedAt       DateTime?
   preferredLanguage     String                   @default("en")

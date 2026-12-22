@@ -5,6 +5,7 @@ import {
   deliverVerification, hashVerificationCode, normalizeEmail, normalizeKenyanPhone,
 } from '../_runtime';
 import { isTestNoSmsSignupEnabled } from '../_signup-mode';
+import { parseCustomerLocation } from '../../../customer-location';
 
 function createInitialUsername(fullName: string, accountId: string): string {
   const namePart = fullName.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/gu, '')
@@ -24,6 +25,8 @@ export async function POST(request: Request): Promise<Response> {
     if (fullName.length < 2 || fullName.length > 100 || !phone || !password || (typeof data.email === 'string' && data.email.trim() && !email)) return authJson({ error: 'Enter your name, a valid Kenyan phone number, a valid email if you add one, and a password.' }, 400);
     if (data.consent !== true || typeof data.consentVersion !== 'string' || data.consentVersion.length > 40) return authJson({ error: 'Agree to the account data notice to create your account.' }, 400);
     const consentVersion = data.consentVersion;
+    const parsedLocation = data.location === undefined ? { ok: true as const, location: null } : parseCustomerLocation(data.location);
+    if (!parsedLocation.ok) return authJson({ error: parsedLocation.error }, 400);
     const passwordError = validatePassword(password);
     if (passwordError) return authJson({ error: passwordError }, 400);
     const limited = await consumeAuthAttempt(request, phone);
@@ -45,6 +48,7 @@ export async function POST(request: Request): Promise<Response> {
         const created = await transaction.platformAccount.create({
           data: {
             id: accountId, fullName, username, phoneE164: phone, ...(email ? { email } : {}),
+            ...(parsedLocation.location ? parsedLocation.location : {}),
             roles: ['public'], status: 'active', consentVersion,
             consentedAt: now, passwordCredential: { create: { passwordHash } },
           },
@@ -68,6 +72,7 @@ export async function POST(request: Request): Promise<Response> {
     await database.platformAccount.create({
       data: {
         id: accountId, fullName, username, phoneE164: phone, ...(email ? { email } : {}),
+        ...(parsedLocation.location ? parsedLocation.location : {}),
         roles: ['public'], status: 'pending_verification', consentVersion,
         consentedAt: new Date(), passwordCredential: { create: { passwordHash } },
         verificationChallenges: { create: {
