@@ -2487,3 +2487,61 @@ body:has(.feed-page) .chat-launcher { display: grid; }
 .content-column:has(.businesses-page) main > .businesses-page { width: 100%; max-width: none; margin-right: 0; margin-left: 0; }
 .content-column:has(.feed-page) main { background: #050706; }
 .content-column:has(.businesses-page) main { background-color: #eadcb8; }
+@media (min-width: 1024px) {
+  .top-bar { height: 56px; min-height: 56px; gap: 12px; padding-inline: 20px; }
+  .top-bar .brand { font-size: 16px; }
+  .top-bar .brand-mark { width: 32px; height: 32px; border-radius: 10px; }
+  .header-shortcuts { gap: 2px; }
+  .header-shortcuts > a, .guest-actions > a { min-height: 34px; gap: 6px; padding-inline: 8px; font-size: 11px; }
+  .header-shortcuts svg, .guest-actions svg { width: 17px; height: 17px; }
+  .account-menu { font-size: 11px; }
+  .account-menu > summary svg { width: 18px; height: 18px; }
+  .primary-nav { display: none; }
+  body:has(.feed-page) .feed-tabs {
+    position: fixed; z-index: 101; top: 7px; left: clamp(190px, 17vw, 300px); right: 510px;
+    height: 42px; display: flex; align-items: center; justify-content: flex-start; gap: clamp(8px, 1.5vw, 24px);
+    overflow: hidden; margin: 0; border: 0; background: transparent;
+  }
+  body:has(.feed-page) .feed-tabs button { min-height: 36px; flex: 0 0 auto; border-radius: 9px; padding-inline: 9px; font-size: 12px; }
+  body:has(.feed-page) .feed-tabs button[aria-pressed='true']::after { bottom: -1px; }
+  .content-column:has(.feed-page) main { height: calc(100dvh - 56px - 50px); }
+  .feed-page { height: 100%; min-height: 0; padding: 0; }
+  .feed-layout, .feed-main-column { height: 100%; min-height: 0; }
+  .feed-controls-card { padding: 5px 12px; border: 0; border-bottom: 1px solid #2a302c; border-radius: 0; background: #101411; }
+  .feed-category-row .feed-toolbar { margin: 0; }
+  .feed-category-menu > summary, .feed-search-label, .feed-refresh-button, .feed-filter-details summary { min-height: 36px; }
+  .feed-search-label { height: 36px; }
+  .feed-search-label input { font-size: 13px; }
+  .feed-category-menu > summary { padding-block: 4px; }
+  .feed-stream { flex: 1 1 0; width: 100%; min-height: 0; }
+  .feed-card, .feed-post-seller, .feed-card-actions { background: #050706; }
+  .feed-card { grid-template-columns: minmax(180px, 22vw) minmax(0, 1fr) 58px; gap: 12px; }
+  .feed-post-seller { padding: 14px 4px 16px 16px; }
+  .feed-card-actions { gap: 7px; padding: 4px; }
+  .bottom-nav {
+    position: fixed; z-index: 110; right: 0; bottom: 0; left: 0; height: 50px; display: flex; align-items: center; justify-content: center; gap: 12px;
+    border-top: 1px solid #27422e; background: #08120b; padding: 3px 12px;
+  }
+  .bottom-nav > a { width: 54px; height: 40px; display: grid; place-items: center; border-radius: 11px; color: #62d27f; text-decoration: none; }
+  .bottom-nav > a[aria-current='page'] { background: #163b20; color: #9af0ad; }
+  .bottom-nav > button { display: none; }
+  .bottom-nav svg { width: 21px; height: 21px; }
+  .content-column:has(.businesses-page) main { min-height: calc(100dvh - 56px - 50px); padding-bottom: 50px; }
+  .businesses-page.businesses-home { min-height: calc(100dvh - 56px - 50px); padding-top: 18px; }
+}
+@media (min-width: 1024px) and (max-width: 1250px) {
+  body:has(.feed-page) .feed-tabs { left: 190px; right: 445px; gap: 4px; }
+  body:has(.feed-page) .feed-tabs button { padding-inline: 6px; font-size: 11px; }
+  .header-shortcuts > a { gap: 4px; padding-inline: 5px; font-size: 10px; }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  body:has(.feed-page) .feed-tabs { position: static; height: auto; display: flex; justify-content: flex-start; overflow-x: auto; margin: 0; }
+  .feed-controls-card { padding: 3px 8px; }
+  .feed-post-seller, .feed-card-actions, .feed-card { background: #050706; }
+}
+@media (max-width: 1023px) {
+  .top-bar { height: 56px; min-height: 56px; }
+  .bottom-nav { height: calc(54px + env(safe-area-inset-bottom)); }
+  .content-column:has(.feed-page) main { height: calc(100dvh - 56px - 54px - env(safe-area-inset-bottom)); }
+  .content-column:has(.businesses-page) main { min-height: calc(100dvh - 56px - 54px - env(safe-area-inset-bottom)); }
+}

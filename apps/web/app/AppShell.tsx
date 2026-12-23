@@ -2,13 +2,11 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 import ChatPanel from './ChatPanel';
-import { DEFAULT_CATEGORIES } from '../../../packages/shared-kernel/src/category-registry/index.ts';
 
 interface AppShellProps {
   children: ReactNode;
 }
 
-const businessCategories = [...DEFAULT_CATEGORIES].sort((a, b) => a.order - b.order);
 const kernelRouteLinks = [
   { href: '/calendar', label: 'Calendar' },
   { href: '/emergency', label: 'Emergency' },
@@ -84,25 +82,6 @@ export default function AppShell({ children }: AppShellProps) {
       <a className="skip-link" href="#main-content">Skip to content</a>
       <header className="top-bar">
         <a className="brand" href="/" aria-label="BidhaaLink social feed"><BrandMark /><span>BidhaaLink</span></a>
-
-        <nav className="primary-nav" aria-label="Primary navigation">
-          <a href="/" aria-current={pathname === '/' ? 'page' : undefined}><Icon name="social" /><span>Social</span></a>
-          <details className="business-switcher">
-            <summary aria-label="Browse Businesses"><Icon name="business" /><span>Businesses</span><Icon className="business-switcher-chevron" name="chevron" /></summary>
-            <div className="business-menu">
-              <div className="business-menu-heading"><strong>Businesses</strong><span>Explore by category</span></div>
-              <a className="business-all-link" href="/businesses">All businesses <Icon name="business" /></a>
-              <nav aria-label="Business categories">
-                {businessCategories.map((category) => (
-                  <a href={`/businesses/${encodeURIComponent(category.slug)}`} key={category.id}>
-                    <span className="business-category-glyph"><Icon name={category.icon} /></span>
-                    <span>{category.name}</span>
-                  </a>
-                ))}
-              </nav>
-            </div>
-          </details>
-        </nav>
 
         <nav className="header-shortcuts" aria-label="Community links">
           <a href="/jobs" aria-label="Jobs"><Icon name="jobs" /><span>Jobs</span></a>
