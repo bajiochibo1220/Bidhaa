@@ -1172,18 +1172,13 @@ export default function HomePage() {
                 </button>
               ))}
             </nav>
-            <nav className="feed-category-tabs" aria-label="Feed categories">
-              {categoryOptions.map((option) => (
-                <button
-                  type="button"
-                  key={option.value}
-                  aria-pressed={category === option.value}
-                  onClick={() => setCategory(option.value)}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </nav>
+            <div className="feed-category-row">
+              <details className="feed-category-menu">
+                <summary><FeedIcon name="filter"/><span>{categoryOptions.find((option) => option.value === category)?.label ?? 'All categories'}</span></summary>
+                <div role="group" aria-label="Feed categories">
+                  {categoryOptions.map((option) => <button type="button" key={option.value} aria-pressed={category === option.value} onClick={() => { setCategory(option.value); const menu = document.querySelector('.feed-category-menu'); if (menu instanceof HTMLDetailsElement) menu.open = false; }}>{option.label}</button>)}
+                </div>
+              </details>
             <div className="feed-toolbar">
               <form className="feed-search-form" onSubmit={(event) => void submitSearch(event)}><label className="feed-search-label"><span className="sr-only">Search products or services</span><FeedIcon name="search" className="feed-search-icon"/><input value={query} onChange={(event) => { setQuery(event.target.value); setSearchResults(null); }} placeholder="Search products or services" /></label><button className="feed-search-submit" type="submit" disabled={searching}>Search</button><button className="feed-refresh-button" type="button" aria-label="Refresh feed" onClick={() => { setQuery(''); setSearchResults(null); setRetryToken((value) => value + 1); }}><FeedIcon name="refresh"/></button></form>
               <details className="feed-filter-details">
@@ -1195,6 +1190,7 @@ export default function HomePage() {
                   <fieldset><legend>Product price (KSh)</legend><label>Minimum<input type="number" min="0" max="10000000000" inputMode="numeric" value={minPrice} onChange={(event) => setMinPrice(event.target.value)}/></label><label>Maximum<input type="number" min="0" max="10000000000" inputMode="numeric" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)}/></label></fieldset>
                 </div>
               </details>
+            </div>
             </div>
           </div>
 
@@ -1316,12 +1312,6 @@ export default function HomePage() {
           </form>
         </aside>}
       </div>
-      <footer className="community-footer">
-        <a href="/terms">Terms</a><span aria-hidden="true">·</span>
-        <a href="/safety-privacy">Privacy &amp; safety</a><span aria-hidden="true">·</span>
-        <a href="/safety-privacy">Help &amp; safety</a><span aria-hidden="true">·</span>
-        <span>© {new Date().getFullYear()} BidhaaLink</span>
-      </footer>
     </section>
   );
 }

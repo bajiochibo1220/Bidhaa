@@ -129,3 +129,5 @@
 - Added support for photos, videos, audio, and common document formats (PDF, text, office documents, and spreadsheets) in Social posts, including server-side type, size, and duration checks.
 - Added audio and file post formats to the database enum; applied and recorded migration `20261223000200_social_media_attachments` in the configured Neon database.
 - Local web typecheck, focused social media tests, database schema validation, and production build pass. Live deployment and browser upload/post verification are pending.
+
+- Social feed layout refinement: removed the mobile feed footer card, changed the category strip into a compact dropdown beside feed search, tightened header and bottom navigation sizing, and expanded the media stream to use the viewport remaining below the shell. Feed actions now have stronger contrast. Web TypeScript check passes. Desktop and mobile screenshot proof, deployed preview, and visual review against a populated feed are not yet captured.
