@@ -3471,6 +3471,95 @@ body:has(.feed-page) .feed-card-actions {
   .chat-panel.chat-panel-expanded { width: min(max(var(--chat-panel-width, 400px), 560px), calc(100vw - 16px)); height: min(max(var(--chat-panel-height, 540px), 650px), calc(100dvh - 120px - env(safe-area-inset-bottom))); }
 }
 
+/* Small readability increase without enlarging the controls or cards. */
+.feed-tabs button { font-size: 13px; }
+.feed-category-menu > summary { font-size: 13px; }
+.feed-search-label input { font-size: 14px; }
+.feed-search-icon, .feed-filter-details summary svg, .feed-refresh-button svg { width: 20px; height: 20px; }
+.feed-card-actions button svg { width: 25px; height: 25px; }
+.feed-card-actions .feed-action-label, .feed-card-actions .feed-action-count { font-size: 11px; }
+.bottom-nav svg { width: 25px; height: 25px; }
+
+@media (min-width: 1024px) {
+  .header-shortcuts > a, .guest-actions > a { font-size: 12px; }
+  .header-shortcuts svg, .guest-actions svg, .account-menu > summary svg { width: 19px; height: 19px; }
+  .top-bar .feed-create-trigger { position: static; z-index: auto; width: auto; height: 34px; min-height: 34px; justify-content: center; margin-left: -4px; padding: 0 11px; font-size: 12px; }
+  .top-bar .feed-create-trigger svg { width: 20px; height: 20px; }
+  .feed-post-seller { padding-top: 7px; }
+  .feed-card-author { gap: 3px 9px; }
+}
+
+@media (max-width: 1023px) {
+  .top-bar { height: 50px; min-height: 50px; border: 0; background: #050706; box-shadow: none; padding-inline: 10px; }
+  .top-bar .brand-mark { width: 34px; height: 34px; }
+  .header-shortcuts { gap: 0; }
+  .header-shortcuts > a, .guest-actions > a { width: 32px; min-width: 32px; min-height: 32px; height: 32px; padding: 0; color: #35c962; }
+  .header-shortcuts svg, .guest-actions svg, .account-menu > summary svg { width: 21px; height: 21px; }
+  .account-menu > summary { width: 32px; height: 32px; justify-content: center; color: #35c962; }
+  .account-menu > summary span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .guest-actions { margin-left: 0; }
+  .top-bar .feed-create-trigger { position: static; z-index: auto; width: 32px; min-width: 32px; height: 32px; min-height: 32px; flex: 0 0 32px; justify-content: center; margin: 0; border-radius: 10px; padding: 0; box-shadow: none; }
+  .top-bar .feed-create-trigger svg { width: 22px; height: 22px; }
+  .top-bar .feed-create-trigger span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .feed-controls-card { min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: #050706; box-shadow: none; }
+  .feed-category-row { display: grid; grid-template-columns: minmax(0, 1fr) 96px 36px; grid-template-areas: 'views category filters' 'search search search'; gap: 2px 6px; min-height: 0; padding: 3px 8px 5px; border: 0; background: #050706; }
+  body:has(.feed-page) .feed-category-row > nav.feed-tabs { position: static; inset: auto; z-index: auto; grid-area: views; width: 100%; min-width: 0; height: 38px; display: flex; align-items: center; justify-content: flex-start; gap: clamp(7px, 2.8vw, 15px); overflow-x: auto; margin: 0; border: 0; background: transparent; scrollbar-width: none; }
+  .feed-category-row > nav.feed-tabs::-webkit-scrollbar { display: none; }
+  .feed-category-row > .feed-tabs button { min-height: 34px; flex: 0 0 auto; padding-inline: 4px; font-size: 13px; }
+  .feed-category-row > .feed-category-menu { grid-area: category; width: 96px; min-width: 0; }
+  .feed-category-menu > summary { width: 100%; min-width: 0; min-height: 34px; justify-content: center; gap: 5px; padding: 4px 6px; font-size: 11px; }
+  .feed-category-menu > summary svg { width: 17px; height: 17px; flex: 0 0 17px; }
+  .feed-category-menu > summary span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .feed-category-row > .feed-filter-details { grid-area: filters; width: 36px; min-width: 36px; }
+  .feed-category-row > .feed-filter-details > summary { width: 36px; min-width: 36px; min-height: 34px; justify-content: center; padding: 0; }
+  .feed-category-row .feed-filter-label { display: none; }
+  .feed-category-row > .feed-toolbar { grid-area: search; width: 100%; min-width: 0; display: flex; margin: 0; padding: 0; }
+  .feed-category-row .feed-search-form { width: 100%; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) 38px; gap: 6px; }
+  .feed-category-row .feed-search-label { width: 100%; min-width: 0; height: 38px; gap: 7px; border-color: #33503a; background: #080b09; padding-inline: 9px; }
+  .feed-category-row .feed-search-icon { width: 19px; height: 19px; flex: 0 0 19px; }
+  .feed-category-row .feed-search-label input { min-width: 0; font-size: 14px; }
+  .feed-category-row .feed-search-submit { display: none; }
+  .feed-category-row .feed-refresh-button { width: 38px; min-width: 38px; min-height: 38px; flex: 0 0 38px; }
+  .feed-category-row .feed-refresh-button svg { width: 21px; height: 21px; }
+  .feed-page { padding: 0; }
+  .feed-page > .feed-heading { display: none; }
+  .feed-card { border: 0; }
+  .feed-card-author { min-height: 60px; padding: 7px 10px; }
+  .feed-card-author .feed-avatar { width: 38px; height: 38px; }
+  .feed-card-author > .feed-author-meta { min-width: 0; align-content: center; }
+  .feed-author-link { max-width: 100%; min-height: 27px; overflow: hidden; padding: 1px 0; text-overflow: ellipsis; white-space: nowrap; }
+  .feed-author-link strong { font-size: 14px; }
+  .feed-post-time { font-size: 11px; }
+  .feed-follow-button { min-height: 32px; font-size: 12px; padding: 3px 8px; }
+  .feed-media-frame { background: #050706; }
+  .feed-media-frame > img, .feed-media-frame > video { object-fit: cover; object-position: center; }
+  .feed-card-actions { width: 56px; gap: 7px; margin-right: 2px; padding: 5px 0; background: transparent; }
+  .feed-card-actions button { width: 52px; min-height: 44px; gap: 2px; padding: 2px; color: #f2fff4; text-shadow: 0 1px 3px #000; }
+  .feed-card-actions button svg { width: 27px; height: 27px; }
+  .feed-card-actions .feed-action-label { color: #f1fff4; font-size: 10px; }
+  .feed-card-actions .feed-action-count { color: #d8f5df; font-size: 10px; }
+  .bottom-nav { height: calc(54px + env(safe-area-inset-bottom)); border-top: 0; background: #07110a; box-shadow: none; }
+  .bottom-nav > a, .bottom-nav > button { min-height: 44px; }
+  .bottom-nav svg { width: 26px; height: 26px; }
+}
+
+@media (max-width: 767px) {
+  .top-bar { gap: 5px; padding-inline: 8px; }
+  .top-bar .brand { width: 36px; min-width: 36px; }
+  .header-shortcuts { margin-left: auto; }
+  .content-column:has(.feed-page) main,
+  .content-column:has(.feed-page) main > .feed-page { height: calc(100dvh - 50px - 54px - env(safe-area-inset-bottom)); min-height: 0; }
+  .feed-layout, .feed-main-column, .feed-stream { min-height: 0; }
+  .feed-card { display: block; }
+  .feed-post-seller { position: absolute; inset: 0 60px 0 0; }
+  .feed-media-frame { position: absolute; z-index: 0; inset: 0; width: 100%; height: 100%; min-height: 0; }
+  .feed-media-frame > img, .feed-media-frame > video { width: 100%; height: 100%; object-fit: cover; object-position: center; }
+  .feed-card-actions { position: absolute; z-index: 3; top: 50%; right: 0; bottom: auto; width: 60px; transform: translateY(-50%); align-self: auto; justify-self: auto; gap: 6px; margin: 0; padding: 4px 2px; }
+  .feed-card-actions button { width: 54px; min-height: 46px; }
+  .feed-card-actions .feed-action-label { display: block; color: #f1fff4; font-size: 10px; }
+  .feed-card-actions .feed-action-count { color: #d8f5df; font-size: 10px; }
+}
+
 @media (max-width: 1023px) {
   .feed-filter-popover { position: fixed; top: 108px; right: 10px; z-index: 150; width: min(360px, calc(100vw - 20px)); max-height: calc(100dvh - 124px); overflow-y: auto; gap: 11px; border-color: #31503a; border-radius: 14px; background: #101712; color: #ecf5ee; padding: 12px; box-shadow: 0 18px 42px #000a; }
   .feed-filter-popover > header { min-height: 28px; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: -2px 0 1px; color: #e9f5eb; font-size: 13px; }

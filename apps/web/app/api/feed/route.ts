@@ -88,7 +88,19 @@ export async function GET(request: Request): Promise<Response> {
       if (hiddenPosts.length) and.push({ id: { notIn: hiddenPosts } });
     }
     if (location) and.push({ OR: [{ landmark: { contains: location, mode: 'insensitive' } }, { locationLabel: { contains: location, mode: 'insensitive' } }] });
-    if (query) and.push({ OR: [{ title: { contains: query, mode: 'insensitive' } }, { body: { contains: query, mode: 'insensitive' } }, { authorName: { contains: query, mode: 'insensitive' } }] });
+    if (query) {
+      const matchingAuthors = await database.platformAccount.findMany({
+        where: { OR: [{ username: { contains: query, mode: 'insensitive' } }, { fullName: { contains: query, mode: 'insensitive' } }] },
+        select: { id: true },
+        take: 100,
+      });
+      and.push({ OR: [
+        { title: { contains: query, mode: 'insensitive' } },
+        { body: { contains: query, mode: 'insensitive' } },
+        { authorName: { contains: query, mode: 'insensitive' } },
+        ...(matchingAuthors.length ? [{ authorId: { in: matchingAuthors.map(({ id }) => id) } }] : []),
+      ] });
+    }
     if (dateFrom) and.push({ createdAt: { gte: dateFrom } });
     if (minPrice !== undefined || maxPrice !== undefined) and.push({ cardType: 'product', price: { ...(minPrice !== undefined ? { gte: minPrice } : {}), ...(maxPrice !== undefined ? { lte: maxPrice } : {}) } });
     if (view === 'trending') and.push({ createdAt: { gte: new Date(Date.now() - 48 * 60 * 60_000) } });
@@ -150,6 +162,11 @@ export async function GET(request: Request): Promise<Response> {
     const hasMore = rows.length > limit;
     const page = hasMore ? rows.slice(0, limit) : rows;
     const pageIds = page.map(({ id }) => id);
+    const userAuthorIds = [...new Set(page.filter(({ authorKind }) => authorKind === 'user').map(({ authorId }) => authorId))];
+    const userAuthorNames = userAuthorIds.length
+      ? await database.platformAccount.findMany({ where: { id: { in: userAuthorIds } }, select: { id: true, fullName: true }, take: userAuthorIds.length })
+      : [];
+    const userAuthorNameById = new Map(userAuthorNames.map(({ id, fullName }) => [id, fullName.trim()]));
     const followedAuthorIds = actorId && page.length
       ? new Set((await database.socialFollow.findMany({
         where: { followerId: actorId, followingId: { in: [...new Set(page.map(({ authorId }) => authorId))] } },
@@ -162,7 +179,7 @@ export async function GET(request: Request): Promise<Response> {
       id: record.id,
       authorId: record.authorId,
       authorKind: record.authorKind,
-      authorName: record.authorName,
+      authorName: record.authorKind === 'user' ? userAuthorNameById.get(record.authorId) || record.authorName : record.authorName,
       authorVerified: record.authorVerified,
       cardType: record.cardType,
       format: record.format,

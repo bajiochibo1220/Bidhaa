@@ -105,7 +105,7 @@ export async function POST(request: Request): Promise<Response> {
     const database = createDatabaseClient();
     const author = await database.platformAccount.findUnique({ where: { id: actor.id }, select: { fullName: true, username: true, status: true } });
     if (!author || author.status !== 'active') return Response.json({ error: 'An active account is required to publish.', code: 'UNAUTHORIZED' }, { status: 401 });
-    let authorName = isCustomer ? author.username : author.fullName;
+    let authorName = author.fullName;
     let authorKind: 'user' | 'business' = 'user';
     let authorVerified = false;
     let businessId: string | undefined;

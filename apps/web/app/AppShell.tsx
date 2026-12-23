@@ -62,11 +62,11 @@ function BrandMark() {
 export default function AppShell({ children }: AppShellProps) {
   const [chatOpen, setChatOpen] = useState(false);
   const [pathname, setPathname] = useState('/');
-  const [currentUser, setCurrentUser] = useState<{ id: string; username: string; role: string } | null>(null);
+  const [currentUser, setCurrentUser] = useState<{ id: string; fullName: string; username: string; role: string } | null>(null);
 
   useEffect(() => {
     setPathname(window.location.pathname);
-    void fetch('/api/auth/session', { cache: 'no-store' }).then((response) => response.ok ? response.json() : null).then((data: { user?: { id: string; username: string; role: string } | null } | null) => setCurrentUser(data?.user ?? null)).catch(() => setCurrentUser(null));
+    void fetch('/api/auth/session', { cache: 'no-store' }).then((response) => response.ok ? response.json() : null).then((data: { user?: { id: string; fullName: string; username: string; role: string } | null } | null) => setCurrentUser(data?.user ?? null)).catch(() => setCurrentUser(null));
     const saveScroll = () => window.sessionStorage.setItem('bidhaalink-scroll-y', String(window.scrollY));
     window.addEventListener('scroll', saveScroll, { passive: true });
     const savedPosition = Number(window.sessionStorage.getItem('bidhaalink-scroll-y') ?? '0');
@@ -87,7 +87,8 @@ export default function AppShell({ children }: AppShellProps) {
           <a href="/inbox" aria-label="Messages"><Icon name="messages" /><span>Messages</span></a>
           <a href="/notifications" aria-label="Notifications"><Icon name="notifications" /><span>Notifications</span></a>
         </nav>
-        {currentUser ? <details className="account-menu"><summary aria-label={`Account: @${currentUser.username}`}><Icon name="user" /><span>@{currentUser.username}</span></summary><div><a href={`/u/${encodeURIComponent(currentUser.username)}`}>Profile</a><a href="/settings">Settings</a><a href="/favourites">Favourites</a><a href="/cart">Cart</a>{kernelRouteLinks.filter((link) => link.href !== '/saved').map((link) => <a key={link.href} href={link.href}>{link.label}</a>)}<a href="/saved">Saved</a>{currentUser.role === 'provider' && <a href="/dashboard">My business</a>}<button type="button" onClick={async () => { await fetch('/api/auth/logout', { method: 'POST' }); window.location.assign('/'); }}>Sign out</button></div></details> : <div className="guest-actions" aria-label="Account"><a href="/login" aria-label="Login"><Icon name="login" /><span>Login</span></a><a href="/register" className="register-link" aria-label="Register"><Icon name="register" /><span>Register</span></a></div>}
+        {currentUser ? <details className="account-menu"><summary aria-label={`Account: ${currentUser.fullName}`}><Icon name="user" /><span>{currentUser.fullName}</span></summary><div><a href={`/u/${encodeURIComponent(currentUser.username)}`}>Profile</a><a href="/settings">Settings</a><a href="/favourites">Favourites</a><a href="/cart">Cart</a>{kernelRouteLinks.filter((link) => link.href !== '/saved').map((link) => <a key={link.href} href={link.href}>{link.label}</a>)}<a href="/saved">Saved</a>{currentUser.role === 'provider' && <a href="/dashboard">My business</a>}<button type="button" onClick={async () => { await fetch('/api/auth/logout', { method: 'POST' }); window.location.assign('/'); }}>Sign out</button></div></details> : <div className="guest-actions" aria-label="Account"><a href="/login" aria-label="Login"><Icon name="login" /><span>Login</span></a><a href="/register" className="register-link" aria-label="Register"><Icon name="register" /><span>Register</span></a></div>}
+        {pathname === '/' && currentUser && <a className="feed-create-trigger" href="/create" aria-label="Create a post"><Icon name="plus"/><span>Create</span></a>}
       </header>
 
       {isCommunityPage && (
@@ -95,8 +96,6 @@ export default function AppShell({ children }: AppShellProps) {
           <Icon name="wand" /><span>Ask BidhaaLink</span><span className="assistant-online-dot" aria-label="Assistant ready" />
         </button>
       )}
-      {pathname === '/' && currentUser && <a className="feed-create-trigger" href="/create" aria-label="Create a post"><Icon name="plus"/><span>Create</span></a>}
-
       <div className={pathname === '/' ? 'content-column home-content-column' : 'content-column'}>
         <main id="main-content">{children}</main>
       </div>
