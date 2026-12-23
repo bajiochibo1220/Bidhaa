@@ -1,0 +1,75 @@
+{
+  "projectType": "webapp",
+  "setup": [],
+  "assertions": [
+    {
+      "name": "repository-lint",
+      "kind": "process",
+      "command": "npm",
+      "args": ["run", "lint"],
+      "cwd": "C:\\Users\\Khalyne\\Downloads\\BidhaaLink",
+      "verificationMethod": "exit-code",
+      "expected": "0",
+      "timeoutSeconds": 180
+    },
+    {
+      "name": "web-typecheck",
+      "kind": "process",
+      "command": "npm",
+      "args": ["run", "typecheck", "--workspace", "@bidhaalink/web"],
+      "cwd": "C:\\Users\\Khalyne\\Downloads\\BidhaaLink",
+      "verificationMethod": "exit-code",
+      "expected": "0",
+      "timeoutSeconds": 180
+    },
+    {
+      "name": "tests-pass",
+      "kind": "process",
+      "command": "npm",
+      "args": ["test", "--workspace", "@bidhaalink/web"],
+      "cwd": "C:\\Users\\Khalyne\\Downloads\\BidhaaLink",
+      "verificationMethod": "test-results",
+      "expected": "0",
+      "timeoutSeconds": 300
+    },
+    {
+      "name": "web-production-build",
+      "kind": "process",
+      "command": "npm",
+      "args": ["run", "build", "--workspace", "@bidhaalink/web"],
+      "cwd": "C:\\Users\\Khalyne\\Downloads\\BidhaaLink",
+      "env": {
+        "DATABASE_URL": "postgresql://fixture:fixture@127.0.0.1:1/fixture?schema=public",
+        "NEXT_TELEMETRY_DISABLED": "1"
+      },
+      "verificationMethod": "exit-code",
+      "expected": "0",
+      "timeoutSeconds": 300
+    },
+    {
+      "name": "home-route-200",
+      "kind": "http-probe",
+      "startCommand": "npm",
+      "startArgs": [
+        "run",
+        "dev",
+        "--workspace",
+        "@bidhaalink/web",
+        "--",
+        "--hostname",
+        "127.0.0.1",
+        "--port",
+        "3102"
+      ],
+      "cwd": "C:\\Users\\Khalyne\\Downloads\\BidhaaLink",
+      "env": {
+        "DATABASE_URL": "postgresql://fixture:fixture@127.0.0.1:1/fixture?schema=public",
+        "NEXT_TELEMETRY_DISABLED": "1"
+      },
+      "url": "http://127.0.0.1:3102/",
+      "verificationMethod": "http-status",
+      "expected": "200",
+      "timeoutSeconds": 120
+    }
+  ]
+}

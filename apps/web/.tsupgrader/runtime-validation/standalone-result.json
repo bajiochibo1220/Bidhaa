@@ -1,0 +1,224 @@
+{
+  "planHash": "b73e358f924ad508893fd79c638eebc30fe675030a40f3fcab4b6891fa36f584",
+  "phase": "standalone",
+  "recordedAtUtc": "2026-12-23T13:51:00.6175125Z",
+  "retryCount": 0,
+  "resetBaseline": false,
+  "complete": true,
+  "result": {
+    "setupSucceeded": true,
+    "setupDurationMs": 0,
+    "setupFailureOutput": null,
+    "assertions": [
+      {
+        "name": "repository-lint",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "npm warn Unknown env config \u0022scripts-prepend-node-path\u0022. This will stop working in the next major version of npm. See \u0060npm help npmrc\u0060 for supported config options.\r\n\r\n\u003E lint\r\n\u003E node scripts/validate-workspace.mjs \u0026\u0026 node scripts/validate-config.mjs \u0026\u0026 node scripts/validate-mobile-boundaries.mjs \u0026\u0026 node scripts/validate-package-boundaries.mjs\r\n\r\nWorkspace validation passed\r\nWorkspace patterns: apps/*, packages/*, domains/*\r\nRoot configuration validation passed (36 environment placeholders)\r\nMobile boundary validation passed\r\nPackage boundary validation passed (7 explicit packages)\r\n",
+        "durationMs": 1868
+      },
+      {
+        "name": "web-typecheck",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "npm warn Unknown env config \u0022scripts-prepend-node-path\u0022. This will stop working in the next major version of npm. See \u0060npm help npmrc\u0060 for supported config options.\r\n\r\n\u003E typecheck\r\n\u003E tsc --noEmit\r\n\r\n",
+        "durationMs": 2330
+      },
+      {
+        "name": "tests-pass",
+        "kind": "process",
+        "verificationMethod": "test-results",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "npm warn Unknown env config \u0022scripts-prepend-node-path\u0022. This will stop working in the next major version of npm. See \u0060npm help npmrc\u0060 for supported config options.\r\n\r\n\u003E test\r\n\u003E node --experimental-strip-types --test test/*.test.mjs\r\n\r\n(node:54764) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/Khalyne/Downloads/BidhaaLink/apps/web/app/auth-navigation.ts is not specified and it doesn\u0027t parse as CommonJS.\r\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\r\nTo eliminate this warning, add \u0022type\u0022: \u0022module\u0022 to \\\\?\\C:\\Users\\Khalyne\\Downloads\\BidhaaLink\\apps\\web\\package.json.\r\n(Use \u0060node --trace-warnings ...\u0060 to show where the warning was created)\r\n\u2714 keeps a same-origin continuation path and its query (1.0574ms)\r\n\u2714 rejects external and malformed continuation destinations (0.2859ms)\r\n(node:54920) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/Khalyne/Downloads/BidhaaLink/apps/web/app/api/auth/_signup-mode.ts is not specified and it doesn\u0027t parse as CommonJS.\r\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\r\nTo eliminate this warning, add \u0022type\u0022: \u0022module\u0022 to \\\\?\\C:\\Users\\Khalyne\\Downloads\\BidhaaLink\\apps\\web\\package.json.\r\n(Use \u0060node --trace-warnings ...\u0060 to show where the warning was created)\r\n\u2714 no-SMS signup requires an explicit opt-in in Preview, Production, or local development (1.2132ms)\r\n\u2714 local no-SMS development uses a process-scoped random auth secret only outside production (4.4755ms)\r\n\u2714 auth runtime status reports configuration without exposing secret values (0.6212ms)\r\n(node:54956) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/Khalyne/Downloads/BidhaaLink/apps/web/app/customer-location.ts is not specified and it doesn\u0027t parse as CommonJS.\r\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\r\nTo eliminate this warning, add \u0022type\u0022: \u0022module\u0022 to \\\\?\\C:\\Users\\Khalyne\\Downloads\\BidhaaLink\\apps\\web\\package.json.\r\n(Use \u0060node --trace-warnings ...\u0060 to show where the warning was created)\r\n\u2714 customer location trims values and accepts the full geographic hierarchy (5.6708ms)\r\n\u2714 customer location rejects child levels without their parent and oversized values (1.1145ms)\r\n\u2714 empty location is optional and public disclosure requires explicit opt-in (0.2403ms)\r\n\u2714 classifies supported social upload extensions by Cloudinary resource type (1.5479ms)\r\n\u2714 customer post validation accepts audio and document attachment formats (0.4513ms)\r\n\u2139 tests 10\r\n\u2139 suites 0\r\n\u2139 pass 10\r\n\u2139 fail 0\r\n\u2139 cancelled 0\r\n\u2139 skipped 0\r\n\u2139 todo 0\r\n\u2139 duration_ms 981.2713\r\n",
+        "durationMs": 2098,
+        "testResults": {
+          "testFramework": "unknown",
+          "runnerDetectedFrom": "none",
+          "testsTotal": 0,
+          "testsPassed": 0,
+          "testsFailed": 0,
+          "testsSkipped": 0,
+          "parseFailed": true
+        }
+      },
+      {
+        "name": "web-production-build",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "npm warn Unknown env config \u0022scripts-prepend-node-path\u0022. This will stop working in the next major version of npm. See \u0060npm help npmrc\u0060 for supported config options.\r\n\r\n\u003E prebuild\r\n\u003E npm run db:generate --prefix ../../packages/database\r\n\r\nnpm warn Unknown env config \u0022scripts-prepend-node-path\u0022. This will stop working in the next major version of npm. See \u0060npm help npmrc\u0060 for supported config options.\r\n\r\n\u003E @bidhaalink/database@0.0.0 db:generate\r\n\u003E prisma generate --schema prisma/schema.prisma\r\n\r\nLoaded Prisma config from prisma.config.ts.\r\n\r\nPrisma schema loaded from prisma\\schema.prisma.\r\n\r\n\u2714 Generated Prisma Client (v7.10.1) to .\\..\\..\\node_modules\\@prisma\\client in 1.07s\r\n\r\nStart by importing your Prisma Client (See: https://pris.ly/d/importing-client)\r\n\r\n\r\n\r\n\u003E build\r\n\u003E next build\r\n\r\n\u25B2 Next.js 16.5.1 (Turbopack)\r\n- Environments: .env.local\r\n\u2713 Running next.config.ts took 221ms\r\n\r\n  Creating an optimized production build ...\r\n\u2713 Compiled successfully in 6.0s\r\n  Running TypeScript ...\r\n  Finished TypeScript in 2.2s ...\r\n  Collecting page data using 3 workers ...\r\n  Generating static pages using 3 workers (0/134) ...\r\n  Generating static pages using 3 workers (33/134) \r\n  Generating static pages using 3 workers (66/134) \r\n  Generating static pages using 3 workers (100/134) \r\n\u2713 Generating static pages using 3 workers (134/134) in 1743ms\r\n  Finalizing page optimization ...\r\n\r\nRoute (app)\r\n\u250C \u25CB /\r\n\u251C \u25CB /_not-found\r\n\u251C \u25CB /admin\r\n\u251C \u0192 /api/account/profile\r\n\u251C \u0192 /api/admin/applications\r\n\u251C \u0192 /api/admin/applications/[id]/documents\r\n\u251C \u0192 /api/admin/auth/login\r\n\u251C \u0192 /api/admin/categories\r\n\u251C \u0192 /api/admin/reports\r\n\u251C \u0192 /api/aggregation/[category]\r\n\u251C \u0192 /api/aggregation/[category]/best-of\r\n\u251C \u0192 /api/aggregation/best-of\r\n\u251C \u0192 /api/aggregation/compare\r\n\u251C \u0192 /api/ai/chat\r\n\u251C \u0192 /api/ai/chats\r\n\u251C \u0192 /api/ai/chats/[id]\r\n\u251C \u0192 /api/ai/chats/[id]/export\r\n\u251C \u0192 /api/ai/chats/[id]/rename\r\n\u251C \u0192 /api/anchor\r\n\u251C \u0192 /api/audit/admin\r\n\u251C \u0192 /api/audit/compliance\r\n\u251C \u0192 /api/audit/export\r\n\u251C \u0192 /api/audit/me\r\n\u251C \u0192 /api/auth/forgot-password\r\n\u251C \u0192 /api/auth/login\r\n\u251C \u0192 /api/auth/logout\r\n\u251C \u0192 /api/auth/register\r\n\u251C \u0192 /api/auth/reset-password\r\n\u251C \u0192 /api/auth/session\r\n\u251C \u0192 /api/auth/status\r\n\u251C \u0192 /api/auth/verify\r\n\u251C \u0192 /api/business-applications\r\n\u251C \u0192 /api/business-applications/documents/confirm\r\n\u251C \u0192 /api/business-applications/documents/sign\r\n\u251C \u0192 /api/directory\r\n\u251C \u0192 /api/directory/compare\r\n\u251C \u0192 /api/favourites\r\n\u251C \u0192 /api/favourites/[id]\r\n\u251C \u0192 /api/favourites/[id]/folder\r\n\u251C \u0192 /api/favourites/folders\r\n\u251C \u0192 /api/feed\r\n\u251C \u0192 /api/feed/[id]\r\n\u251C \u0192 /api/feed/apply\r\n\u251C \u0192 /api/feed/block\r\n\u251C \u0192 /api/feed/book\r\n\u251C \u0192 /api/feed/business/boost/[postId]\r\n\u251C \u0192 /api/feed/business/pin/[postId]\r\n\u251C \u0192 /api/feed/buy-ticket\r\n\u251C \u0192 /api/feed/cart\r\n\u251C \u0192 /api/feed/cart/add\r\n\u251C \u0192 /api/feed/cart/checkout\r\n\u251C \u0192 /api/feed/comments/[id]\r\n\u251C \u0192 /api/feed/comments/[id]/like\r\n\u251C \u0192 /api/feed/dm/start\r\n\u251C \u0192 /api/feed/favourites\r\n\u251C \u0192 /api/feed/filter\r\n\u251C \u0192 /api/feed/follow\r\n\u251C \u0192 /api/feed/live/start\r\n\u251C \u0192 /api/feed/media/confirm\r\n\u251C \u0192 /api/feed/media/sign\r\n\u251C \u0192 /api/feed/mute\r\n\u251C \u0192 /api/feed/not-interested\r\n\u251C \u0192 /api/feed/posts\r\n\u251C \u0192 /api/feed/posts/[id]\r\n\u251C \u0192 /api/feed/posts/[id]/comment\r\n\u251C \u0192 /api/feed/posts/[id]/favourite\r\n\u251C \u0192 /api/feed/posts/[id]/like\r\n\u251C \u0192 /api/feed/posts/[id]/reaction\r\n\u251C \u0192 /api/feed/posts/[id]/reactions\r\n\u251C \u0192 /api/feed/posts/[id]/save\r\n\u251C \u0192 /api/feed/posts/[id]/share\r\n\u251C \u0192 /api/feed/posts/[id]/view\r\n\u251C \u0192 /api/feed/publish-scheduled\r\n\u251C \u0192 /api/feed/reels\r\n\u251C \u0192 /api/feed/report\r\n\u251C \u0192 /api/feed/save-collections\r\n\u251C \u0192 /api/feed/saved\r\n\u251C \u0192 /api/feed/search\r\n\u251C \u0192 /api/feed/stories\r\n\u251C \u0192 /api/feed/viewing-request\r\n\u251C \u0192 /api/handoffs/[id]\r\n\u251C \u0192 /api/handoffs/[id]/click\r\n\u251C \u0192 /api/handoffs/clicks/[id]\r\n\u251C \u0192 /api/handoffs/create\r\n\u251C \u0192 /api/handoffs/institution/[id]\r\n\u251C \u0192 /api/health\r\n\u251C \u0192 /api/health/admin/appointments\r\n\u251C \u0192 /api/health/admin/catalog\r\n\u251C \u0192 /api/health/admin/facilities\r\n\u251C \u0192 /api/health/admin/operations\r\n\u251C \u0192 /api/health/admin/profile\r\n\u251C \u0192 /api/health/admin/roles\r\n\u251C \u0192 /api/health/admin/staff\r\n\u251C \u0192 /api/health/anchor\r\n\u251C \u0192 /api/health/appointments\r\n\u251C \u0192 /api/health/cross-category\r\n\u251C \u0192 /api/health/emergency\r\n\u251C \u0192 /api/health/facilities\r\n\u251C \u0192 /api/health/faciliti\n\u2026[truncated]",
+        "durationMs": 26299
+      },
+      {
+        "name": "home-route-200",
+        "kind": "http-probe",
+        "verificationMethod": "http-status",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": null,
+        "outputSample": "HTTP 200\n\u003C!DOCTYPE html\u003E\u003Chtml lang=\u0022en\u0022\u003E\u003Chead\u003E\u003Cmeta charSet=\u0022utf-8\u0022/\u003E\u003Cmeta name=\u0022viewport\u0022 content=\u0022width=device-width, initial-scale=1\u0022/\u003E\u003Clink rel=\u0022stylesheet\u0022 href=\u0022/_next/static/chunks/apps_web_app_globals_1lkgh9-fi_qx-.css\u0022 data-precedence=\u0022next_static/chunks/apps_web_app_globals_1lkgh9-fi_qx-.css\u0022/\u003E\u003Clink rel=\u0022preload\u0022 as=\u0022script\u0022 fetchPriority=\u0022low\u0022 href=\u0022/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_0e27i7-3y4qvy._.js\u0022/\u003E\u003Cscript src=\u0022/_next/static/chunks/1daa_next_dist_compiled_react-dom_cjs_react-dom-client_development_0mp0cp_t-ezj9.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/1q96_modules_next_dist_compiled_react-dom_cjs_react-dom_development_1sqry0_53krp4.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1qbtdezxzgjrw._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/node_modules_next_dist_compiled_react-server-dom-turbopack_164kp-67asdr9._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/node_modules_next_dist_compiled_next-devtools_index_090k2jmam7qwg.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/node_modules_next_dist_compiled_0b8pxyeiy7d15._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/node_modules_next_dist_client_0eb3my-z57ggn._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/node_modules_next_dist_1pux2tz4e9ns4._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/node_modules_%40swc_helpers_cjs_1r9vbqwj2323d._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/apps_web_1anvha4rlo79g._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/turbopack-apps_web_0fchecvzksp84._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/apps_web_219uq1sj0q91c._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/apps_web_app_1mqz1gac48zz8._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/node_modules_next_dist_04ve8xy02cty0._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/_1rc-25hlpu0v3._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/node_modules_next_dist_build_polyfills_polyfill-nomodule.js\u0022 noModule=\u0022\u0022\u003E\u003C/script\u003E\u003C/head\u003E\u003Cbody\u003E\u003Cdiv hidden=\u0022\u0022\u003E\u003C!--$--\u003E\u003C!--/$--\u003E\u003C/div\u003E\u003Cdiv class=\u0022app-shell\u0022\u003E\u003Ca class=\u0022skip-link\u0022 href=\u0022#main-content\u0022\u003ESkip to content\u003C/a\u003E\u003Cheader class=\u0022top-bar\u0022\u003E\u003Ca class=\u0022brand\u0022 href=\u0022/\u0022 aria-label=\u0022BidhaaLink social feed\u0022\u003E\u003Cspan class=\u0022brand-mark\u0022 aria-hidden=\u0022true\u0022\u003E\u003Csvg aria-hidden=\u0022true\u0022 viewBox=\u00220 0 24 24\u0022 fill=\u0022none\u0022 stroke=\u0022currentColor\u0022 stroke-width=\u00221.8\u0022 stroke-linecap=\u0022round\u0022 stroke-linejoin=\u0022round\u0022\u003E\u003Cpath d=\u0022M3 10h18l-1.2-6H4.2z\u0022\u003E\u003C/path\u003E\u003Cpath d=\u0022M5 10v10h14V10M9 20v-6h6v6\u0022\u003E\u003C/path\u003E\u003Cpath d=\u0022M3 10a2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0\u0022\u003E\u003C/path\u003E\u003C/svg\u003E\u003C/span\u003E\u003Cspan\u003EBidhaaLink\u003C/span\u003E\u003C/a\u003E\u003Cnav class=\u0022feed-shell-tabs\u0022 aria-label=\u0022Feed view\u0022\u003E\u003Cbutton type=\u0022button\u0022 aria-pressed=\u0022true\u0022\u003EFor you\u003C/button\u003E\u003Cbutton type=\u0022button\u0022 aria-pressed=\u0022false\u0022\u003EFollowing\u003C/button\u003E\u003Cbutton type=\u0022button\u0022 aria-pressed=\u0022false\u0022\u003ENearby\u003C/button\u003E\u003Cbutton type=\u0022button\u0022 aria-pressed=\u0022false\u0022\u003ETrending\u003C/button\u003E\u003C/nav\u003E\u003Cnav class=\u0022header-shortcuts\u0022 aria-label=\u0022Community links\u0022\u003E\u003Ca href=\u0022/jobs\u0022 aria-label=\u0022Jobs\u0022\u003E\u003Csvg aria-hidden=\u0022true\u0022 viewBox=\u00220 0 24 24\u0022 fill=\u0022none\u0022 stroke=\u0022currentColor\u0022 stroke-width=\u00221.8\u0022 stroke-linecap=\u0022round\u0022 stroke-linejoin=\u0022round\u0022\u003E\u003Crect x=\u00223\u0022 y=\u00227\u0022 width=\u002218\u0022 height=\u002213\u0022 rx=\u00222\u0022\u003E\u003C/rect\u003E\u003Cpath d=\u0022M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18M10 12v2h4v-2\u0022\u003E\u003C/path\u003E\u003C/svg\u003E\u003Cspan\u003EJobs\u003C/span\u003E\u003C/a\u003E\u003Ca href=\u0022/inbox\u0022 aria-label=\u0022Messages\u0022\u003E\u003Csvg aria-hidden=\u0022true\u0022 viewBox=\u00220 0 24 24\u0022 fill=\u0022none\u0022 stroke=\u0022currentColor\u0022 stroke-width=\u00221.8\u0022 stroke-linecap=\u0022round\u0022 stroke-linejoin=\u0022round\u0022\u003E\u003Cpath d=\u0022M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-4.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 4H13a8.5 8.5 0 0 1 8 7.5\u0022\u003E\u003C/path\u003E\u003Cpath d=\u0022M8 10h8M8 14h5\u0022\u003E\u003C/path\u003E\u003C/svg\u003E\u003Cspan\u003EMessages\u003C/span\u003E\u003C/a\u003E\u003Ca href=\u0022/notifications\u0022 aria-label=\u0022Notifications\u0022\u003E\u003Csvg aria-hidden=\u0022true\u0022 viewBox=\u00220 0 24 24\u0022 fill=\u0022none\u0022 stroke=\u0022currentColor\u0022 stroke-width=\u00221.8\u0022 stroke-linecap=\u0022round\u0022 stroke-linejoin=\u0022round\u0022\u003E\u003Cpath d=\u0022M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4\u0022\u003E\u003C/path\u003E\u003C/\n\u2026[truncated]",
+        "durationMs": 6284
+      }
+    ],
+    "executions": [
+      {
+        "source": "repository-lint",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "args": [
+          "run",
+          "lint"
+        ],
+        "cwd": "C:\\Users\\Khalyne\\Downloads\\BidhaaLink",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": "C:\\Program Files\\nodejs\\node.EXE",
+        "nodeVersion": "v26.13.1",
+        "packageManager": "npm",
+        "packageManagerExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "packageManagerVersion": "11.20.0",
+        "cleanup": {
+          "RootProcessId": 44220,
+          "Completed": true,
+          "ProcessesObserved": 10,
+          "ProcessesTerminated": 1,
+          "Failure": null
+        }
+      },
+      {
+        "source": "web-typecheck",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "args": [
+          "run",
+          "typecheck",
+          "--workspace",
+          "@bidhaalink/web"
+        ],
+        "cwd": "C:\\Users\\Khalyne\\Downloads\\BidhaaLink",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": "C:\\Program Files\\nodejs\\node.EXE",
+        "nodeVersion": "v26.13.1",
+        "packageManager": "npm",
+        "packageManagerExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "packageManagerVersion": "11.20.0",
+        "cleanup": {
+          "RootProcessId": 51088,
+          "Completed": true,
+          "ProcessesObserved": 8,
+          "ProcessesTerminated": 1,
+          "Failure": null
+        }
+      },
+      {
+        "source": "tests-pass",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "args": [
+          "test",
+          "--workspace",
+          "@bidhaalink/web"
+        ],
+        "cwd": "C:\\Users\\Khalyne\\Downloads\\BidhaaLink",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": "C:\\Program Files\\nodejs\\node.EXE",
+        "nodeVersion": "v26.13.1",
+        "packageManager": "npm",
+        "packageManagerExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "packageManagerVersion": "11.20.0",
+        "cleanup": {
+          "RootProcessId": 54420,
+          "Completed": true,
+          "ProcessesObserved": 11,
+          "ProcessesTerminated": 1,
+          "Failure": null
+        }
+      },
+      {
+        "source": "web-production-build",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "args": [
+          "run",
+          "build",
+          "--workspace",
+          "@bidhaalink/web"
+        ],
+        "cwd": "C:\\Users\\Khalyne\\Downloads\\BidhaaLink",
+        "env": {
+          "DATABASE_URL": "postgresql://fixture:fixture@127.0.0.1:1/fixture?schema=public",
+          "NEXT_TELEMETRY_DISABLED": "1"
+        },
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": "C:\\Program Files\\nodejs\\node.EXE",
+        "nodeVersion": "v26.13.1",
+        "packageManager": "npm",
+        "packageManagerExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "packageManagerVersion": "11.20.0",
+        "cleanup": {
+          "RootProcessId": 55168,
+          "Completed": true,
+          "ProcessesObserved": 21,
+          "ProcessesTerminated": 1,
+          "Failure": null
+        }
+      },
+      {
+        "source": "home-route-200",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "args": [
+          "run",
+          "dev",
+          "--workspace",
+          "@bidhaalink/web",
+          "--",
+          "--hostname",
+          "127.0.0.1",
+          "--port",
+          "3102"
+        ],
+        "cwd": "C:\\Users\\Khalyne\\Downloads\\BidhaaLink",
+        "env": {
+          "DATABASE_URL": "postgresql://fixture:fixture@127.0.0.1:1/fixture?schema=public",
+          "NEXT_TELEMETRY_DISABLED": "1"
+        },
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": "C:\\Program Files\\nodejs\\node.EXE",
+        "nodeVersion": "v26.13.1",
+        "packageManager": "npm",
+        "packageManagerExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "packageManagerVersion": "11.20.0",
+        "cleanup": {
+          "RootProcessId": 54956,
+          "Completed": true,
+          "ProcessesObserved": 8,
+          "ProcessesTerminated": 6,
+          "Failure": null
+        }
+      }
+    ]
+  }
+}

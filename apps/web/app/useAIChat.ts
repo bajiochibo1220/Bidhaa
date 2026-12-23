@@ -76,7 +76,7 @@ export function useAIChat() {
     if (threadId) void openChat(threadId).catch((cause) => setError(cause instanceof Error ? cause.message : 'Could not open chat'));
   }, [threadId, openChat]);
 
-  const send = useCallback(async (content: string, attachments: readonly string[] = []) => {
+  const send = useCallback(async (content: string, attachments: readonly string[] = []): Promise<boolean> => {
     const normalized = content.trim();
     if (!normalized) throw new Error('Enter a message');
     setLoading(true);
@@ -123,8 +123,10 @@ export function useAIChat() {
       }
       if (donePayload?.threadId) await openChat(donePayload.threadId);
       await listChats();
+      return true;
     } catch (cause) {
       if ((cause as Error).name !== 'AbortError') setError(cause instanceof Error ? cause.message : 'Chat request failed');
+      return false;
     } finally {
       setLoading(false);
       setStreamText('');

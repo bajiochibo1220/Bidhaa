@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { useAIChat, type AIRichResponse } from './useAIChat';
+import FeedIcon from './FeedIcon';
+import { useAIChat, type AIChatMessage, type AIRichResponse } from './useAIChat';
 
 interface ChatPanelProps {
   readonly open: boolean;
@@ -12,11 +13,16 @@ interface SpeechRecognitionEventLike {
   readonly results: { readonly [index: number]: { readonly [index: number]: { readonly transcript: string } } };
 }
 
+interface SpeechRecognitionErrorEventLike {
+  readonly error?: string;
+}
+
 interface SpeechRecognitionLike {
   lang: string;
   continuous: boolean;
   interimResults: boolean;
   onresult: ((event: SpeechRecognitionEventLike) => void) | null;
+  onerror: ((event: SpeechRecognitionErrorEventLike) => void) | null;
   onend: (() => void) | null;
   start(): void;
   stop(): void;
@@ -33,6 +39,7 @@ export default function ChatPanel({ open, onClose }: ChatPanelProps) {
   const [voiceListening, setVoiceListening] = useState(false);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const chat = useAIChat();
+  const canSpeakLatest = Boolean(chat.streamText) || chat.messages.some((message) => message.role === 'assistant');
 
   useEffect(() => {
     const saved = window.sessionStorage.getItem('bidhaalink-chat-draft');
@@ -50,7 +57,21 @@ export default function ChatPanel({ open, onClose }: ChatPanelProps) {
     setDraft('');
     setAttachments([]);
     window.sessionStorage.removeItem('bidhaalink-chat-draft');
-    await chat.send(message, stagedAttachments);
+    const sent = await chat.send(message, stagedAttachments);
+    if (!sent) {
+      setDraft(message);
+      setAttachments(stagedAttachments);
+      window.sessionStorage.setItem('bidhaalink-chat-draft', message);
+    }
+  };
+
+  const runChatAction = async (action: () => Promise<unknown>) => {
+    setValidation('');
+    try {
+      await action();
+    } catch (cause) {
+      setValidation(cause instanceof Error ? cause.message : 'Chat action failed. Please retry.');
+    }
   };
 
   const toggleVoiceInput = () => {
@@ -64,8 +85,14 @@ export default function ChatPanel({ open, onClose }: ChatPanelProps) {
       return;
     }
     if (voiceListening) {
-      recognitionRef.current?.stop();
-      setVoiceListening(false);
+      try {
+        recognitionRef.current?.stop();
+      } catch {
+        setValidation('Voice input could not be stopped. Please try again.');
+      } finally {
+        recognitionRef.current = null;
+        setVoiceListening(false);
+      }
       return;
     }
     const recognition = new Recognition();
@@ -76,31 +103,61 @@ export default function ChatPanel({ open, onClose }: ChatPanelProps) {
       const transcript = event.results[0]?.[0]?.transcript;
       if (transcript) setDraft((previous) => `${previous}${previous ? ' ' : ''}${transcript}`);
     };
-    recognition.onend = () => setVoiceListening(false);
+    recognition.onerror = (event) => {
+      setVoiceListening(false);
+      setValidation(event.error === 'not-allowed' ? 'Allow microphone access to use voice input.' : 'Voice input stopped. Try again or type your message.');
+    };
+    recognition.onend = () => {
+      recognitionRef.current = null;
+      setVoiceListening(false);
+    };
     recognitionRef.current = recognition;
-    recognition.start();
-    setVoiceListening(true);
+    try {
+      recognition.start();
+      setVoiceListening(true);
+      setValidation('');
+    } catch {
+      recognitionRef.current = null;
+      setVoiceListening(false);
+      setValidation('Voice input could not start. Try again or type your message.');
+    }
   };
 
   const speakText = (text: string) => {
-    if (!('speechSynthesis' in window)) return;
-    window.speechSynthesis.cancel();
-    window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+    if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+      setValidation('Voice playback is unavailable in this browser.');
+      return;
+    }
+    try {
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+      setValidation('');
+    } catch {
+      setValidation('Voice playback could not start. Please try again.');
+    }
+  };
+
+  const speakMessage = (message: AIChatMessage) => {
+    const metadata = message.metadata.richResponse as AIRichResponse | undefined;
+    speakText(metadata?.kind === 'text' || metadata?.kind === 'rich' ? metadata.text : message.content);
   };
 
   const speakLatest = () => {
+    if (chat.streamText) {
+      speakText(chat.streamText);
+      return;
+    }
     const latest = [...chat.messages].reverse().find((message) => message.role === 'assistant');
     if (!latest) return;
-    const metadata = latest.metadata.richResponse as AIRichResponse | undefined;
-    speakText(metadata?.kind === 'text' ? metadata.text : latest.content);
+    speakMessage(latest);
   };
 
   return (
     <>
       {open && (
-        <section id="ai-chat-panel" className={expanded ? 'chat-panel chat-panel-expanded' : 'chat-panel'} aria-label="BidhaaLink AI chat">
+        <section id="ai-chat-panel" className={expanded ? 'chat-panel chat-panel-expanded' : 'chat-panel'} role="dialog" aria-modal="false" aria-labelledby="chat-panel-title">
           <header>
-            <h2>BidhaaLink AI</h2>
+            <h2 id="chat-panel-title">Ask BidhaaLink</h2>
             <div className="chat-header-actions">
               <button type="button" onClick={() => setHistoryOpen((value) => !value)} aria-expanded={historyOpen}>History</button>
               <button type="button" onClick={() => setExpanded((value) => !value)} aria-expanded={expanded}>{expanded ? 'Restore' : 'Expand'}</button>
@@ -112,13 +169,13 @@ export default function ChatPanel({ open, onClose }: ChatPanelProps) {
               <button type="button" onClick={chat.newChat}>New chat</button>
               {chat.threads.map((thread) => (
                 <div className="chat-history-row" key={thread.threadId}>
-                  <button type="button" onClick={() => void chat.openChat(thread.threadId)}>{thread.title}</button>
+                  <button type="button" onClick={() => void runChatAction(() => chat.openChat(thread.threadId))}>{thread.title}</button>
                   <button type="button" aria-label={`Rename ${thread.title}`} onClick={() => {
                     const title = window.prompt('Rename chat', thread.title);
-                    if (title) void chat.renameChat(thread.threadId, title);
+                    if (title?.trim()) void runChatAction(() => chat.renameChat(thread.threadId, title.trim()));
                   }}>Rename</button>
-                  <button type="button" aria-label={`Delete ${thread.title}`} onClick={() => void chat.deleteChat(thread.threadId)}>Delete</button>
-                  <button type="button" aria-label={`Export ${thread.title}`} onClick={() => void chat.exportChat(thread.threadId)}>Export</button>
+                  <button type="button" aria-label={`Delete ${thread.title}`} onClick={() => void runChatAction(() => chat.deleteChat(thread.threadId))}>Delete</button>
+                  <button type="button" aria-label={`Export ${thread.title}`} onClick={() => void runChatAction(() => chat.exportChat(thread.threadId))}>Export</button>
                 </div>
               ))}
               {chat.threads.length === 0 && <p>No previous chats.</p>}
@@ -160,7 +217,7 @@ export default function ChatPanel({ open, onClose }: ChatPanelProps) {
                 <article className="chat-message chat-message-assistant" key={message.messageId}>
                   <strong>BidhaaLink AI</strong>
                   <p>{richResponse?.kind === 'text' ? richResponse.text : message.content}</p>
-                  <button type="button" onClick={() => speakLatest()}>Speak</button>
+                  <button type="button" aria-label="Read this response aloud" onClick={() => speakMessage(message)}><FeedIcon name="volume"/><span>Read aloud</span></button>
                 </article>
               );
             })}
@@ -171,13 +228,16 @@ export default function ChatPanel({ open, onClose }: ChatPanelProps) {
               </article>
             )}
           </div>
-          {(validation || chat.error) && <p role={chat.error ? 'alert' : 'status'}>{chat.error ?? validation}</p>}
+          {chat.error && <p className="chat-status" role="alert">{chat.error}</p>}
+          {validation && <p className="chat-status" role="status">{validation}</p>}
           {chat.loading && <p role="status">AI provider is being checked…</p>}
           {attachments.length > 0 && <p className="chat-attachments">Staged attachments: {attachments.join(', ')}</p>}
           <form onSubmit={(event) => { event.preventDefault(); void submit(); }}>
-            <label htmlFor="chat-draft">Message</label>
+            <label className="chat-composer-label" htmlFor="chat-draft">Message</label>
             <textarea
               id="chat-draft"
+              rows={2}
+              placeholder="Ask BidhaaLink anything…"
               value={draft}
               onChange={(event) => {
                 setDraft(event.target.value);
@@ -186,16 +246,18 @@ export default function ChatPanel({ open, onClose }: ChatPanelProps) {
             />
             <div className="chat-composer-actions">
               <label className="chat-file">
-                <span>File</span>
+                <FeedIcon name="paperclip"/>
+                <span>Attach</span>
                 <input
                   type="file"
                   multiple
+                  aria-label="Attach files"
                   onChange={(event) => setAttachments(Array.from(event.target.files ?? []).map((file) => file.name))}
                 />
               </label>
-              <button type="button" onClick={toggleVoiceInput} aria-pressed={voiceListening}>{voiceListening ? 'Stop voice' : 'Voice input'}</button>
-              <button type="button" onClick={speakLatest}>Voice output</button>
-              <button type="submit" disabled={chat.loading}>Send</button>
+              <button className="chat-voice-input" type="button" onClick={toggleVoiceInput} aria-label={voiceListening ? 'Stop voice input' : 'Start voice input'} aria-pressed={voiceListening}><FeedIcon name="microphone"/><span>{voiceListening ? 'Stop' : 'Voice'}</span></button>
+              <button className="chat-voice-output" type="button" onClick={speakLatest} aria-label="Read latest response aloud" disabled={!canSpeakLatest}><FeedIcon name="volume"/><span>Read</span></button>
+              <button className="chat-send-button" type="submit" aria-label="Send message" disabled={chat.loading || !draft.trim()}><FeedIcon name="send"/><span className="sr-only">Send</span></button>
             </div>
           </form>
         </section>

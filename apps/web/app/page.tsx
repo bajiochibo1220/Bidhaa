@@ -1295,7 +1295,67 @@ export default function HomePage() {
         </div>
         {activePanel === 'reactions' && selectedPost && <aside className="feed-context-panel" role="dialog" aria-modal="false" aria-labelledby="feed-reactions-title"><header><div><p>People who reacted to</p><h2 id="feed-reactions-title">{selectedPost.title ?? selectedPost.authorName}</h2></div><button type="button" aria-label="Close reactions" onClick={() => setActivePanel(null)}>Close</button></header><div className="feed-comments-list">{reactionLoading && <p role="status">Loading reactions…</p>}{reactionError && <div role="alert"><p>{reactionError}</p><button type="button" onClick={() => void showReactions(selectedPost)}>Retry</button></div>}{reactionSummary && <><div className="feed-reaction-breakdown" aria-label="Reaction breakdown">{SOCIAL_REACTIONS.filter((reaction) => reactionSummary.counts[reaction] > 0).map((reaction) => <span key={reaction}><FeedIcon name={REACTION_PRESENTATION[reaction].icon}/>{REACTION_PRESENTATION[reaction].label} {reactionSummary.counts[reaction]}</span>)}</div>{reactionSummary.people.length === 0 ? <p>No active member reactions are available to show.</p> : <>{reactionSummary.total > reactionSummary.people.length && <p>Showing the {reactionSummary.people.length} most recent active members.</p>}{reactionSummary.people.map((person, index) => <article className="feed-reaction-person" key={`${person.displayName}-${index}`}><span className="feed-avatar" aria-hidden="true">{person.displayName.trim().slice(0, 1).toUpperCase() || 'B'}</span><strong>{person.displayName}</strong><span><FeedIcon name={REACTION_PRESENTATION[person.reaction].icon}/>{REACTION_PRESENTATION[person.reaction].label}</span></article>)}</>}</>}</div></aside>}
         {activePanel === 'similar' && selectedPost && <aside className="feed-context-panel" role="dialog" aria-modal="false" aria-labelledby="feed-similar-title"><header><div><p>More in {categories.find((item) => item.slug === selectedPost.category)?.name ?? selectedPost.category}</p><h2 id="feed-similar-title">Similar products</h2></div><button type="button" aria-label="Close similar products" onClick={() => setActivePanel(null)}>Close</button></header>{similarLoading && <p role="status">Loading similar products…</p>}{similarError && <p role="alert">{similarError}</p>}{!similarLoading && !similarError && similarItems.length === 0 && <p>No similar public products are available right now.</p>}<div className="feed-comments-list">{similarItems.map((item) => <article key={item.id}><h3>{item.title ?? item.authorName}</h3>{item.price !== undefined && item.currency === 'KES' && <strong>KSh {new Intl.NumberFormat('en-KE').format(item.price)}</strong>}<p>{item.body}</p><a href={`/feed/${encodeURIComponent(item.id)}`}>View product</a></article>)}</div></aside>}
-        {activePanel === 'comments' && selectedPost && <aside className="feed-context-panel" role="dialog" aria-modal="false" aria-labelledby="feed-comments-title"><header><div><p>Comments on</p><h2 id="feed-comments-title">{selectedPost.title ?? selectedPost.authorName}</h2></div><button type="button" aria-label="Close comments" onClick={() => setActivePanel(null)}>Close</button></header>{commentError && <p role="alert">{commentError}</p>}<div className="feed-comments-list" role="log" aria-live="polite">{commentsLoading ? <p role="status">Loading comments…</p> : comments.length === 0 ? <p>No comments yet. Start the conversation.</p> : comments.map((comment) => renderComment(comment))}</div><form onSubmit={(event) => void sendComment(event)}>{replyTo && <div className="feed-replying"><span>Replying to {replyTo.userId === 'unknown' ? 'BidhaaLink member' : 'Member'}</span><button type="button" onClick={() => setReplyTo(null)}>Cancel</button></div>}<label><span className="sr-only">{replyTo ? 'Write a reply' : 'Write a comment'}</span><textarea value={commentText} onChange={(event) => { const value = event.target.value; setCommentText(value); setCommentMentions((current) => current.filter((mention) => value.includes(`@${mention.name}`))); }} maxLength={2000} placeholder={replyTo ? 'Write a reply' : 'Write a comment'} /></label>{(mentionLoading || mentionSuggestions.length > 0) && <div className="feed-mention-suggestions" role="group" aria-label="Mention suggestions">{mentionLoading && <p role="status">Finding people…</p>}{mentionSuggestions.map((mention) => <button key={mention.id} type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => selectCommentMention(mention)} aria-label={`Mention ${mention.name}`}>@{mention.name}</button>)}</div>}{commentMentions.length > 0 && <p className="feed-mention-summary">Mentioning {commentMentions.map((mention) => `@${mention.name}`).join(', ')}</p>}<FeedMediaUpload format="photo" mediaUrls={commentMediaUrls} onChange={setCommentMediaUrls} onBusyChange={setCommentUploading} nextPath="/" purpose="comment" maxFiles={4}/><button type="submit" className="auth-primary" disabled={commentUploading || (!commentText.trim() && commentMediaUrls.length === 0)}>{replyTo ? 'Reply' : 'Comment'}</button></form></aside>}
+        {activePanel === 'comments' && selectedPost && (
+          <aside className="feed-context-panel" role="dialog" aria-modal="false" aria-labelledby="feed-comments-title">
+            <header>
+              <div>
+                <p>Comments on</p>
+                <h2 id="feed-comments-title">{selectedPost.title ?? selectedPost.authorName}</h2>
+              </div>
+              <button type="button" aria-label="Close comments" onClick={() => setActivePanel(null)}>Close</button>
+            </header>
+            {commentError && <p role="alert">{commentError}</p>}
+            <div className="feed-comments-list" role="log" aria-live="polite">
+              {commentsLoading ? <p role="status">Loading comments…</p> : comments.length === 0 ? <p>No comments yet. Start the conversation.</p> : comments.map((comment) => renderComment(comment))}
+            </div>
+            <form className="feed-comment-form" onSubmit={(event) => void sendComment(event)}>
+              {replyTo && (
+                <div className="feed-replying">
+                  <span>Replying to {replyTo.userId === 'unknown' ? 'BidhaaLink member' : 'Member'}</span>
+                  <button type="button" onClick={() => setReplyTo(null)}>Cancel</button>
+                </div>
+              )}
+              <div className="feed-comment-compose">
+                <label>
+                  <span className="sr-only">{replyTo ? 'Write a reply' : 'Write a comment'}</span>
+                  <textarea
+                    value={commentText}
+                    onChange={(event) => {
+                      const value = event.target.value;
+                      setCommentText(value);
+                      setCommentMentions((current) => current.filter((mention) => value.includes(`@${mention.name}`)));
+                    }}
+                    maxLength={2000}
+                    placeholder={replyTo ? 'Write a reply' : 'Write a comment'}
+                  />
+                </label>
+                <button
+                  type="submit"
+                  className="feed-comment-submit"
+                  aria-label={replyTo ? 'Post reply' : 'Post comment'}
+                  disabled={commentUploading || (!commentText.trim() && commentMediaUrls.length === 0)}
+                >
+                  <FeedIcon name="send"/>
+                  <span>{replyTo ? 'Reply' : 'Comment'}</span>
+                </button>
+              </div>
+              {(mentionLoading || mentionSuggestions.length > 0) && (
+                <div className="feed-mention-suggestions" role="group" aria-label="Mention suggestions">
+                  {mentionLoading && <p role="status">Finding people…</p>}
+                  {mentionSuggestions.map((mention) => (
+                    <button key={mention.id} type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => selectCommentMention(mention)} aria-label={`Mention ${mention.name}`}>
+                      @{mention.name}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {commentMentions.length > 0 && <p className="feed-mention-summary">Mentioning {commentMentions.map((mention) => `@${mention.name}`).join(', ')}</p>}
+              <div className="feed-comment-upload">
+                <FeedMediaUpload format="photo" mediaUrls={commentMediaUrls} onChange={setCommentMediaUrls} onBusyChange={setCommentUploading} nextPath="/" purpose="comment" maxFiles={4}/>
+              </div>
+            </form>
+          </aside>
+        )}
         {activePanel === 'share' && selectedPost && <aside className="feed-context-panel feed-share-panel" role="dialog" aria-modal="false" aria-labelledby="feed-share-title"><header><div><p>{selectedPost.authorName}</p><h2 id="feed-share-title">Share post</h2></div><button type="button" aria-label="Close share options" onClick={() => setActivePanel(null)}>Close</button></header><div className="feed-share-options" role="group" aria-label="Share destinations"><button type="button" onClick={() => void recordShare(selectedPost, 'copy_link')}><FeedIcon name="share"/><span>Copy link</span></button><button type="button" onClick={() => void recordShare(selectedPost, 'whatsapp')}><FeedIcon name="message"/><span>WhatsApp</span></button><button type="button" onClick={() => void recordShare(selectedPost, 'sms')}><FeedIcon name="message"/><span>SMS</span></button><button type="button" onClick={() => void recordShare(selectedPost, 'email')}><FeedIcon name="mail"/><span>Email</span></button><button type="button" onClick={() => void recordShare(selectedPost, 'facebook')}><FeedIcon name="share"/><span>Facebook</span></button><button type="button" onClick={() => void recordShare(selectedPost, 'twitter')}><FeedIcon name="share"/><span>Twitter</span></button>{typeof navigator !== 'undefined' && 'share' in navigator && <button type="button" onClick={() => void recordShare(selectedPost, 'external')}><FeedIcon name="share"/><span>More apps</span></button>}</div></aside>}
         {activePanel === 'report' && selectedPost && <aside className="feed-context-panel" role="dialog" aria-modal="false" aria-labelledby="feed-report-title"><header><div><p>Keep the community safe</p><h2 id="feed-report-title">Report this post</h2></div><button type="button" aria-label="Close report form" onClick={() => setActivePanel(null)}>Close</button></header><form onSubmit={(event) => void submitReport(event)}><label>Reason<Picker label="Report reason" value={reportReason} options={[{ value: 'spam', label: 'Spam' }, { value: 'harassment', label: 'Harassment' }, { value: 'misinformation', label: 'Misleading information' }, { value: 'violence', label: 'Violence' }, { value: 'nudity', label: 'Nudity' }, { value: 'hate', label: 'Hateful content' }, { value: 'other', label: 'Other' }]} onChange={(value) => setReportReason(value ?? 'other')}/></label><label>Additional details <span className="auth-optional">optional</span><textarea value={reportNotes} onChange={(event) => setReportNotes(event.target.value)} maxLength={1000}/></label><p>Reports are reviewed by BidhaaLink moderators. The post author will not see who sent this report.</p><button className="auth-primary" type="submit">Send report</button></form></aside>}
         {activePanel === 'save' && selectedPost && <aside className="feed-context-panel feed-save-panel" role="dialog" aria-modal="false" aria-labelledby="feed-save-title">
