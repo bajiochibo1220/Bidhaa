@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { isTestNoSmsSignupEnabled } from '../app/api/auth/_signup-mode.ts';
+import { canActivatePendingAccountForTest, isTestNoSmsSignupEnabled } from '../app/api/auth/_signup-mode.ts';
 import { authSecret, authRuntimeStatus } from '../app/api/auth/_runtime.ts';
 
 test('no-SMS signup requires an explicit opt-in in Preview, Production, or local development', () => {
@@ -11,6 +11,9 @@ test('no-SMS signup requires an explicit opt-in in Preview, Production, or local
   assert.equal(isTestNoSmsSignupEnabled({ AUTH_PREVIEW_NO_SMS: 'false', VERCEL_ENV: 'production' }), false);
   assert.equal(isTestNoSmsSignupEnabled({ AUTH_PREVIEW_NO_SMS: 'false', VERCEL_ENV: 'preview' }), false);
   assert.equal(isTestNoSmsSignupEnabled({ VERCEL_ENV: 'production' }), false);
+  assert.equal(canActivatePendingAccountForTest('pending_verification', { AUTH_PREVIEW_NO_SMS: 'true', VERCEL_ENV: 'production' }), true);
+  assert.equal(canActivatePendingAccountForTest('active', { AUTH_PREVIEW_NO_SMS: 'true', VERCEL_ENV: 'production' }), false);
+  assert.equal(canActivatePendingAccountForTest('pending_verification', { VERCEL_ENV: 'production' }), false);
 });
 
 test('local no-SMS development uses a process-scoped random auth secret only outside production', () => {
@@ -59,6 +62,12 @@ test('auth runtime status reports configuration without exposing secret values',
     assert.equal(status.authSecretConfigured, true);
     assert.equal(status.noSmsTestEnabled, true);
     assert.equal(status.previewEnvironment, false);
+
+    process.env.NODE_ENV = 'production';
+    process.env.VERCEL_ENV = 'production';
+    const productionStatus = authRuntimeStatus();
+    assert.equal(productionStatus.noSmsTestEnabled, true);
+    assert.equal(productionStatus.previewEnvironment, false);
   } finally {
     for (const [name, value] of Object.entries(original)) {
       if (value === undefined) delete process.env[name];

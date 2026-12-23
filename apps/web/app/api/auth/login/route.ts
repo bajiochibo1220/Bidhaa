@@ -4,6 +4,7 @@ import {
   AUTH_SESSION_HOURS, authDatabase, authJson, authSecret, consumeAuthAttempt,
   normalizeEmail, normalizeKenyanPhone,
 } from '../_runtime';
+import { canActivatePendingAccountForTest } from '../_signup-mode';
 
 export async function POST(request: Request): Promise<Response> {
   try {
@@ -23,7 +24,15 @@ export async function POST(request: Request): Promise<Response> {
       include: { passwordCredential: true },
     }) : null;
     const valid = Boolean(account?.passwordCredential && await verifyPassword(password, account.passwordCredential.passwordHash));
-    if (!valid || !account || account.status !== 'active') return authJson({ error: 'Those sign-in details could not be verified. Check them and try again.' }, 401);
+    if (!valid || !account) return authJson({ error: 'Those sign-in details could not be verified. Check them and try again.' }, 401);
+    if (account.status !== 'active') {
+      if (!canActivatePendingAccountForTest(account.status)) return authJson({ error: 'Those sign-in details could not be verified. Check them and try again.' }, 401);
+      const activation = await database.platformAccount.updateMany({ where: { id: account.id, status: 'pending_verification' }, data: { status: 'active' } });
+      if (activation.count !== 1) {
+        const current = await database.platformAccount.findUnique({ where: { id: account.id }, select: { status: true } });
+        if (current?.status !== 'active') return authJson({ error: 'Those sign-in details could not be verified. Check them and try again.' }, 401);
+      }
+    }
     if (account.roles.includes('admin')) return authJson({ error: 'Use the secure administrator sign-in page.' }, 403);
     if (accountType === 'business') {
       const membership = await database.businessApplication.findFirst({ where: { ownerAccountId: account.id, status: 'approved' }, select: { id: true } });

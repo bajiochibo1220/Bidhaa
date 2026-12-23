@@ -6,3 +6,10 @@ export function isTestNoSmsSignupEnabled(
     || environment.VERCEL_ENV === 'production'
     || (environment.NODE_ENV === 'development' && !environment.VERCEL_ENV);
 }
+
+export function canActivatePendingAccountForTest(
+  accountStatus: string | undefined,
+  environment: Readonly<Record<string, string | undefined>> = process.env,
+): boolean {
+  return accountStatus === 'pending_verification' && isTestNoSmsSignupEnabled(environment);
+}
