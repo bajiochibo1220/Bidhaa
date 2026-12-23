@@ -3,12 +3,14 @@ import test from 'node:test';
 import { isTestNoSmsSignupEnabled } from '../app/api/auth/_signup-mode.ts';
 import { authSecret, authRuntimeStatus } from '../app/api/auth/_runtime.ts';
 
-test('no-SMS signup requires explicit Preview or local-development configuration', () => {
+test('no-SMS signup requires an explicit opt-in in Preview, Production, or local development', () => {
   assert.equal(isTestNoSmsSignupEnabled({ AUTH_PREVIEW_NO_SMS: 'true', VERCEL_ENV: 'preview' }), true);
+  assert.equal(isTestNoSmsSignupEnabled({ AUTH_PREVIEW_NO_SMS: 'true', VERCEL_ENV: 'production' }), true);
   assert.equal(isTestNoSmsSignupEnabled({ AUTH_PREVIEW_NO_SMS: 'true', NODE_ENV: 'development' }), true);
-  assert.equal(isTestNoSmsSignupEnabled({ AUTH_PREVIEW_NO_SMS: 'true', VERCEL_ENV: 'production' }), false);
-  assert.equal(isTestNoSmsSignupEnabled({ AUTH_PREVIEW_NO_SMS: 'true', NODE_ENV: 'development', VERCEL_ENV: 'production' }), false);
+  assert.equal(isTestNoSmsSignupEnabled({ AUTH_PREVIEW_NO_SMS: 'true', NODE_ENV: 'development', VERCEL_ENV: 'production' }), true);
+  assert.equal(isTestNoSmsSignupEnabled({ AUTH_PREVIEW_NO_SMS: 'false', VERCEL_ENV: 'production' }), false);
   assert.equal(isTestNoSmsSignupEnabled({ AUTH_PREVIEW_NO_SMS: 'false', VERCEL_ENV: 'preview' }), false);
+  assert.equal(isTestNoSmsSignupEnabled({ VERCEL_ENV: 'production' }), false);
 });
 
 test('local no-SMS development uses a process-scoped random auth secret only outside production', () => {
