@@ -1168,7 +1168,7 @@ export default function HomePage() {
         </div>
       </header>
 
-      <div className="feed-layout">
+      <div className="feed-layout" data-panel-open={activePanel ? 'true' : undefined}>
         <div className="feed-main-column">
           <div className="feed-controls-card">
             <nav className="feed-tabs" aria-label="Feed view">
