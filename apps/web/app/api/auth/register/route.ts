@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { hashPassword, serializeSessionCookie, signSessionToken, validatePassword } from '@bidhaalink/security';
+import { hashPassword, serializeSessionCookie, signSessionToken, validatePassword, verifyPassword } from '@bidhaalink/security';
 import {
   AUTH_SESSION_HOURS, authDatabase, authJson, authSecret, consumeAuthAttempt, createVerificationCode,
   deliverVerification, hashVerificationCode, normalizeEmail, normalizeKenyanPhone,
 } from '../_runtime';
-import { isTestNoSmsSignupEnabled } from '../_signup-mode';
+import { canActivatePendingAccountForTest, isTestNoSmsSignupEnabled } from '../_signup-mode';
 import { parseCustomerLocation } from '../../../customer-location';
 
 function createInitialUsername(fullName: string, accountId: string): string {
@@ -36,8 +36,36 @@ export async function POST(request: Request): Promise<Response> {
     const accountId = randomUUID();
     const username = createInitialUsername(fullName, accountId);
     // Do not reveal whether an account already exists.
-    const existing = await database.platformAccount.findFirst({ where: { OR: [{ phoneE164: phone }, ...(email ? [{ email }] : [])] }, select: { id: true } });
-    if (existing) return authJson({ message: 'If these details can be used, a verification code will be sent shortly.' }, 202);
+    const existing = await database.platformAccount.findFirst({
+      where: { OR: [{ phoneE164: phone }, ...(email ? [{ email }] : [])] },
+      select: {
+        id: true, fullName: true, username: true, email: true, phoneE164: true,
+        status: true, roles: true,
+        passwordCredential: { select: { passwordHash: true } },
+      },
+    });
+    if (existing) {
+      const testMode = isTestNoSmsSignupEnabled();
+      const validExistingPassword = Boolean(testMode && existing.passwordCredential && await verifyPassword(password, existing.passwordCredential.passwordHash));
+      const eligibleStatus = existing.status === 'active' || canActivatePendingAccountForTest(existing.status);
+      if (testMode && validExistingPassword && eligibleStatus && !existing.roles.includes('admin')) {
+        if (existing.status === 'pending_verification') {
+          const activated = await database.platformAccount.updateMany({ where: { id: existing.id, status: 'pending_verification' }, data: { status: 'active' } });
+          if (activated.count !== 1) {
+            const current = await database.platformAccount.findUnique({ where: { id: existing.id }, select: { status: true } });
+            if (current?.status !== 'active') return authJson({ message: 'If these details can be used, a verification code will be sent shortly.' }, 202);
+          }
+        }
+        const expiresAt = new Date(Date.now() + AUTH_SESSION_HOURS * 60 * 60_000);
+        const sessionId = randomUUID();
+        await database.authSession.create({ data: { id: sessionId, accountId: existing.id, role: 'public', expiresAt } });
+        const token = await signSessionToken({ subjectId: existing.id, sessionId, role: 'public', expiresAt: expiresAt.getTime() }, authSecret());
+        const response = authJson({ user: { id: existing.id, fullName: existing.fullName, username: existing.username, email: existing.email, phoneE164: existing.phoneE164 }, testNoSms: true });
+        response.headers.append('set-cookie', serializeSessionCookie(token, { secure: process.env.NODE_ENV === 'production', maxAgeSeconds: AUTH_SESSION_HOURS * 3600 }));
+        return response;
+      }
+      return authJson({ message: 'If these details can be used, a verification code will be sent shortly.' }, 202);
+    }
     if (isTestNoSmsSignupEnabled()) {
       const passwordHash = await hashPassword(password);
       const now = new Date();
