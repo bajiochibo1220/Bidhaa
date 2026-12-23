@@ -13,7 +13,7 @@ export async function POST(request: Request): Promise<Response> {
   const resourceType = body.resourceType === 'image' || body.resourceType === 'video' || body.resourceType === 'raw' ? body.resourceType : null;
   if (!publicId || !resourceType || (body.purpose !== undefined && body.purpose !== 'comment')) return Response.json({ error: 'Uploaded media could not be verified.' }, { status: 400 });
   const isComment = body.purpose === 'comment';
-  if (isComment && resourceType !== 'image') return Response.json({ error: 'Comment attachments must be images.' }, { status: 400 });
+  if (isComment && resourceType === 'video') return Response.json({ error: 'Comment attachments must be images or documents.' }, { status: 400 });
   try {
     const limit = await consumeAuthAttempt(request, `social-media-confirm:${userId}`);
     if (!limit.allowed) return Response.json({ error: 'Too many upload confirmations. Please try again later.' }, { status: 429 });
@@ -26,7 +26,9 @@ export async function POST(request: Request): Promise<Response> {
         ? ([...SOCIAL_MEDIA_EXTENSIONS.video, ...audioFormats] as readonly string[]).includes(assetFormat)
         : (SOCIAL_MEDIA_EXTENSIONS.file as readonly string[]).includes(assetFormat);
     const isAudio = resourceType === 'video' && (audioFormats as readonly string[]).includes(assetFormat);
-    const maxBytes = isComment ? SOCIAL_MEDIA_LIMITS.commentImageBytes : resourceType === 'raw' ? SOCIAL_MEDIA_LIMITS.documentBytes : isAudio ? SOCIAL_MEDIA_LIMITS.audioBytes : resourceType === 'video' ? SOCIAL_MEDIA_LIMITS.videoBytes : SOCIAL_MEDIA_LIMITS.imageBytes;
+    const maxBytes = isComment && resourceType === 'image' ? SOCIAL_MEDIA_LIMITS.commentImageBytes
+      : isComment && resourceType === 'raw' ? SOCIAL_MEDIA_LIMITS.commentDocumentBytes
+        : resourceType === 'raw' ? SOCIAL_MEDIA_LIMITS.documentBytes : isAudio ? SOCIAL_MEDIA_LIMITS.audioBytes : resourceType === 'video' ? SOCIAL_MEDIA_LIMITS.videoBytes : SOCIAL_MEDIA_LIMITS.imageBytes;
     const maxDuration = isAudio ? 300 : 90;
     if (!asset) return Response.json({ error: 'The upload did not finish processing. Please retry the upload.' }, { status: 400 });
     if (asset.bytes < 1 || asset.bytes > maxBytes) return Response.json({ error: `The uploaded file is over the ${Math.floor(maxBytes / (1024 * 1024))} MB limit.` }, { status: 400 });

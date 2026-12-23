@@ -10,7 +10,8 @@ export const SOCIAL_MEDIA_LIMITS = Object.freeze({
   videoBytes: 100 * 1024 * 1024,
   audioBytes: 100 * 1024 * 1024,
   documentBytes: 50 * 1024 * 1024,
-  commentImageBytes: 5 * 1024 * 1024,
+  commentImageBytes: 20 * 1024 * 1024,
+  commentDocumentBytes: 50 * 1024 * 1024,
 });
 
 export type SocialMediaKind = keyof typeof SOCIAL_MEDIA_EXTENSIONS;

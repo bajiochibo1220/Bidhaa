@@ -1,5 +1,6 @@
 import { createDatabaseClient } from '@bidhaalink/database';
 import { validateComment, validateCommentMentions } from '../../../../../../../../domains/social-platform/src/feed/index.ts';
+import { SOCIAL_MEDIA_EXTENSIONS, SOCIAL_MEDIA_LIMITS } from '../../../../../../../../domains/social-platform/src/media/index.ts';
 import { resolveFeedActor } from '../../../_auth';
 import { verifySocialAsset } from '../../../media/_cloudinary';
 
@@ -16,7 +17,7 @@ function storedCommentMedia(input: readonly string[]): string[] {
       const url = new URL(mediaUrl);
       return url.protocol === 'https:'
         && (url.hostname === 'cloudinary.com' || url.hostname.endsWith('.cloudinary.com'))
-        && /^\/[^/]+\/image\/upload\/(?:v\d+\/)?bidhaalink\/social\/bidhaalink_social_[A-Za-z0-9_-]+\.(?:gif|jpg|jpeg|png|webp)$/iu.test(url.pathname);
+        && /^\/[^/]+\/(?:image|raw)\/upload\/(?:v\d+\/)?bidhaalink\/social\/bidhaalink_social_[A-Za-z0-9_-]+\.(?:gif|jpg|jpeg|png|webp|pdf|txt|csv|doc|docx|xls|xlsx|ppt|pptx|rtf)$/iu.test(url.pathname);
     } catch {
       return false;
     }
@@ -28,12 +29,18 @@ async function verifyCommentMedia(mediaUrls: readonly string[], ownerId: string)
     let url: URL;
     try { url = new URL(mediaUrl); } catch { return false; }
     if (url.protocol !== 'https:' || !(url.hostname === 'cloudinary.com' || url.hostname.endsWith('.cloudinary.com'))) return false;
-    const match = url.pathname.match(/^\/[^/]+\/image\/upload\/(?:v\d+\/)?bidhaalink\/social\/(bidhaalink_social_[A-Za-z0-9_-]+)\.(gif|jpg|jpeg|png|webp)$/iu);
-    const publicId = match?.[1];
-    if (!publicId) return false;
-    const asset = await verifySocialAsset(publicId, 'image', ownerId);
-    if (!asset || asset.secureUrl !== url.toString() || asset.bytes < 1 || asset.bytes > 5 * 1024 * 1024
-      || !['gif', 'jpg', 'jpeg', 'png', 'webp'].includes(asset.format)) return false;
+    const match = url.pathname.match(/^\/[^/]+\/(image|raw)\/upload\/(?:v\d+\/)?bidhaalink\/social\/(bidhaalink_social_[A-Za-z0-9_-]+)\.(gif|jpg|jpeg|png|webp|pdf|txt|csv|doc|docx|xls|xlsx|ppt|pptx|rtf)$/iu);
+    const publicId = match?.[2];
+    const resourceType = match?.[1] as 'image' | 'raw' | undefined;
+    const extension = match?.[3]?.toLowerCase();
+    if (!publicId || !resourceType || !extension) return false;
+    const asset = await verifySocialAsset(publicId, resourceType, ownerId);
+    const isImage = resourceType === 'image';
+    const allowed = isImage
+      ? (SOCIAL_MEDIA_EXTENSIONS.photo as readonly string[]).includes(asset?.format ?? '')
+      : (SOCIAL_MEDIA_EXTENSIONS.file as readonly string[]).includes(asset?.format ?? '');
+    const maxBytes = isImage ? SOCIAL_MEDIA_LIMITS.commentImageBytes : SOCIAL_MEDIA_LIMITS.commentDocumentBytes;
+    if (!asset || asset.secureUrl !== url.toString() || asset.bytes < 1 || asset.bytes > maxBytes || !allowed) return false;
   }
   return true;
 }
@@ -69,6 +76,9 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
         orderBy: { createdAt: 'asc' },
         take: 50,
       });
+      const authorIds = [...new Set(comments.flatMap((comment) => [comment.userId, ...comment.replies.flatMap((reply) => [reply.userId, ...reply.replies.map((nested) => nested.userId)])]))];
+      const accounts = authorIds.length ? await database.platformAccount.findMany({ where: { id: { in: authorIds } }, select: { id: true, fullName: true }, take: authorIds.length }) : [];
+      const authorNames = new Map(accounts.map(({ id, fullName }) => [id, fullName.trim()]));
       const projectComment = (comment: {
         readonly id: string;
         readonly userId: string;
@@ -83,6 +93,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
       }) => ({
         id: comment.id,
         userId: comment.userId,
+        authorName: authorNames.get(comment.userId) || 'BidhaaLink member',
         content: comment.content,
         mediaUrls: storedCommentMedia(comment.mediaUrls),
         createdAt: comment.createdAt,
@@ -106,9 +117,13 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     const post = await database.post.findFirst({ where: { id, status: 'published', privacy: 'public' }, select: { id: true } });
     if (!post) return Response.json({ error: 'Post not found', code: 'NOT_FOUND' }, { status: 404 });
     const comments = await database.postComment.findMany({ where: { postId: id, deletedAt: null }, orderBy: { createdAt: 'asc' }, take: 100 });
+    const authorIds = [...new Set(comments.map(({ userId }) => userId))];
+    const accounts = authorIds.length ? await database.platformAccount.findMany({ where: { id: { in: authorIds } }, select: { id: true, fullName: true }, take: authorIds.length }) : [];
+    const authorNames = new Map(accounts.map(({ id, fullName }) => [id, fullName.trim()]));
     return Response.json({ comments: comments.map((comment) => ({
       id: comment.id,
       userId: comment.userId,
+      authorName: authorNames.get(comment.userId) || 'BidhaaLink member',
       parentCommentId: comment.parentCommentId,
       content: comment.content,
       mediaUrls: storedCommentMedia(comment.media),
@@ -150,7 +165,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
         const activeAccounts = await database.platformAccount.findMany({ where: { id: { in: mentionedUserIds }, status: 'active' }, select: { id: true } });
         if (activeAccounts.length !== mentionedUserIds.length) return Response.json({ error: 'One or more mentioned accounts are no longer available.', code: 'MENTION_UNAVAILABLE' }, { status: 400 });
       }
-      if (!(await verifyCommentMedia(mediaUrls, userId))) return Response.json({ error: 'Comment images must be verified uploads from your account and under 5 MB each.', code: 'MEDIA_INVALID' }, { status: 400 });
+      if (!(await verifyCommentMedia(mediaUrls, userId))) return Response.json({ error: 'Comment attachments must be verified uploads from your account and meet the image or document size limits.', code: 'MEDIA_INVALID' }, { status: 400 });
       if (typeof body.parentCommentId === 'string') {
         const parent = await database.socialFeedComment.findFirst({
           where: { id: body.parentCommentId, postId: id, deletedAt: null },
@@ -168,7 +183,8 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
         }
       }
       const comment = await database.socialFeedComment.create({ data: { id: crypto.randomUUID(), postId: id, userId, content: body.content.trim(), mediaUrls, mentions: mentionedUserIds, ...(typeof body.parentCommentId === 'string' ? { parentCommentId: body.parentCommentId } : {}) } });
-      return Response.json({ comment: { id: comment.id, userId: comment.userId, content: comment.content, mediaUrls: comment.mediaUrls, createdAt: comment.createdAt }, event: 'feed.post.commented' }, { status: 201 });
+      const author = await database.platformAccount.findUnique({ where: { id: userId }, select: { fullName: true } });
+      return Response.json({ comment: { id: comment.id, userId: comment.userId, authorName: author?.fullName.trim() || 'You', content: comment.content, mediaUrls: comment.mediaUrls, createdAt: comment.createdAt }, event: 'feed.post.commented' }, { status: 201 });
     }
     const post = await database.post.findUnique({ where: { id } });
     if (!post || post.status !== 'published' || post.privacy !== 'public') return Response.json({ error: 'Post not found', code: 'NOT_FOUND' }, { status: 404 });
@@ -176,7 +192,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       const activeAccounts = await database.platformAccount.findMany({ where: { id: { in: mentionedUserIds }, status: 'active' }, select: { id: true } });
       if (activeAccounts.length !== mentionedUserIds.length) return Response.json({ error: 'One or more mentioned accounts are no longer available.', code: 'MENTION_UNAVAILABLE' }, { status: 400 });
     }
-    if (!(await verifyCommentMedia(mediaUrls, userId))) return Response.json({ error: 'Comment images must be verified uploads from your account and under 5 MB each.', code: 'MEDIA_INVALID' }, { status: 400 });
+    if (!(await verifyCommentMedia(mediaUrls, userId))) return Response.json({ error: 'Comment attachments must be verified uploads from your account and meet the image or document size limits.', code: 'MEDIA_INVALID' }, { status: 400 });
     const comment = await database.postComment.create({
       data: {
         id: crypto.randomUUID(),
@@ -188,7 +204,8 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
         ...(typeof body.parentCommentId === 'string' ? { parentCommentId: body.parentCommentId } : {}),
       },
     });
-    return Response.json({ comment: { id: comment.id, userId: comment.userId, content: comment.content, mediaUrls: comment.media, createdAt: comment.createdAt }, event: 'feed.post.commented' }, { status: 201 });
+    const author = await database.platformAccount.findUnique({ where: { id: userId }, select: { fullName: true } });
+    return Response.json({ comment: { id: comment.id, userId: comment.userId, authorName: author?.fullName.trim() || 'You', content: comment.content, mediaUrls: comment.media, createdAt: comment.createdAt }, event: 'feed.post.commented' }, { status: 201 });
   } catch {
     return Response.json({ error: 'Comment could not be created', code: 'FEED_UNAVAILABLE' }, { status: 500 });
   }

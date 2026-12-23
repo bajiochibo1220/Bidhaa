@@ -71,6 +71,7 @@ type MentionSuggestion = { readonly id: string; readonly name: string };
 type FeedComment = {
   readonly id: string;
   readonly userId: string;
+  readonly authorName?: string;
   readonly content: string;
   readonly mediaUrls?: readonly string[];
   readonly createdAt: string;
@@ -863,7 +864,7 @@ export default function HomePage() {
     const targetPost = selectedPost;
     const targetComment = replyTo;
     const pendingId = `pending-${crypto.randomUUID()}`;
-    const pendingComment: FeedComment = { id: pendingId, userId: 'current-user', content, mediaUrls, createdAt: new Date().toISOString(), likeCount: 0, viewerLiked: false, viewerOwns: true, pending: true };
+    const pendingComment: FeedComment = { id: pendingId, userId: 'current-user', authorName: 'You', content, mediaUrls, createdAt: new Date().toISOString(), likeCount: 0, viewerLiked: false, viewerOwns: true, pending: true };
     const appendReply = (items: readonly FeedComment[], parentId: string): readonly FeedComment[] => items.map((item) => item.id === parentId
       ? { ...item, replies: [...(item.replies ?? []), pendingComment] }
       : { ...item, ...(item.replies ? { replies: appendReply(item.replies, parentId) } : {}) });
@@ -881,9 +882,9 @@ export default function HomePage() {
         window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`);
         return;
       }
-      const result = await response.json() as { comment?: { id: string; userId: string; content: string; mediaUrls?: readonly string[]; createdAt: string }; error?: string };
+      const result = await response.json() as { comment?: { id: string; userId: string; authorName?: string; content: string; mediaUrls?: readonly string[]; createdAt: string }; error?: string };
       if (!response.ok || !result.comment) throw new Error(result.error ?? 'Your comment could not be posted.');
-      const savedComment: FeedComment = { ...result.comment, mediaUrls: result.comment.mediaUrls ?? mediaUrls, likeCount: 0, viewerLiked: false, viewerOwns: true };
+      const savedComment: FeedComment = { ...result.comment, authorName: result.comment.authorName ?? 'You', mediaUrls: result.comment.mediaUrls ?? mediaUrls, likeCount: 0, viewerLiked: false, viewerOwns: true };
       setComments((current) => settlePending(current, savedComment));
       setReplyTo(null); setCommentMediaUrls([]); setCommentMentions([]);
     } catch (cause) {
@@ -1139,18 +1140,18 @@ export default function HomePage() {
   }, [activePanel, commentMentions, commentText]);
 
   const renderComment = (comment: FeedComment, depth = 0) => (
-    <article key={comment.id} className={depth > 0 ? 'feed-comment-threaded' : undefined}>
+    <article key={comment.id} className={`feed-comment-node${depth > 0 ? ' feed-comment-threaded' : ''}`} data-depth={depth}>
       <div className="feed-comment-main">
-        <span className="feed-comment-avatar" aria-hidden="true">{comment.userId === 'unknown' ? 'B' : 'M'}</span>
+        <span className="feed-comment-avatar" aria-hidden="true">{(comment.authorName ?? 'BidhaaLink member').trim().slice(0, 1).toUpperCase() || 'B'}</span>
         <div>
-          <strong>{comment.userId === 'unknown' ? 'BidhaaLink member' : 'Member'}</strong>
+          <div className="feed-comment-heading"><strong>{comment.authorName ?? 'BidhaaLink member'}</strong>{depth > 0 && <span>Reply · {depth}</span>}</div>
           {editingCommentId === comment.id ? (
             <form className="feed-comment-edit" onSubmit={(event) => void saveCommentEdit(event, comment)}>
               <label><span className="sr-only">Edit comment</span><textarea value={commentEditText} onChange={(event) => setCommentEditText(event.target.value)} maxLength={2000} required /></label>
               <div><button type="button" disabled={comment.actionPending} onClick={() => { setEditingCommentId(null); setCommentEditText(''); }}>Cancel</button><button type="submit" className="auth-primary" disabled={comment.actionPending || !commentEditText.trim()}>Save</button></div>
             </form>
           ) : <p>{comment.deletedAt ? 'This comment was deleted.' : comment.content}</p>}
-          {!comment.deletedAt && comment.mediaUrls && comment.mediaUrls.length > 0 && <div className="feed-comment-media">{comment.mediaUrls.map((url, index) => <img key={url} src={url} alt={`Comment attachment ${index + 1}`} loading="lazy" decoding="async" />)}</div>}
+          {!comment.deletedAt && comment.mediaUrls && comment.mediaUrls.length > 0 && <div className="feed-comment-media" aria-label="Comment attachments">{comment.mediaUrls.map((url, index) => /\.(?:gif|jpe?g|png|webp)$/iu.test(url.split('?')[0] ?? '') ? <img key={url} src={url} alt={`Image attached by ${comment.authorName ?? 'member'}, ${index + 1}`} loading="lazy" decoding="async" /> : <a className="feed-comment-file" key={url} href={url} target="_blank" rel="noreferrer" aria-label={`Open document attachment ${index + 1}`}><FeedIcon name="paperclip"/><span>Document attachment {index + 1}</span><FeedIcon name="download"/></a>)}</div>}
           <footer>
             <time>{comment.pending ? 'Sending…' : comment.deletedAt ? `Deleted ${formatPostTime(comment.deletedAt)}` : `${formatPostTime(comment.createdAt)}${comment.updatedAt && comment.updatedAt !== comment.createdAt ? ' · Edited' : ''}`}</time>
             {!comment.deletedAt && typeof comment.likeCount === 'number' && <button className="feed-comment-like" type="button" aria-label={comment.viewerLiked ? 'Unlike comment' : 'Like comment'} aria-pressed={Boolean(comment.viewerLiked)} disabled={comment.pending || comment.likePending || comment.actionPending} onClick={() => void likeComment(comment)}><FeedIcon name="heart"/>{new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(comment.likeCount)}</button>}
@@ -1333,7 +1334,7 @@ export default function HomePage() {
           <aside className="feed-context-panel feed-comments-panel" role="dialog" aria-modal="false" aria-labelledby="feed-comments-title" data-window-side={commentPanelSide} data-window-vertical={commentPanelVertical}>
             <header>
               <div>
-                <p className="feed-thread-kicker"><FeedIcon name="comment"/> Conversation trail</p>
+                <p className="feed-thread-kicker"><FeedIcon name="comment"/><span>{comments.length === 0 ? 'Start the thread' : `Thread notes · ${comments.length}`}</span></p>
                 <h2 id="feed-comments-title">{selectedPost.title ?? selectedPost.authorName}</h2>
               </div>
               <PanelLayoutMenu side={commentPanelSide} vertical={commentPanelVertical} onWidthStep={(direction) => stepPanelDimension('width', direction)} onHeightStep={(direction) => stepPanelDimension('height', direction)} onSideChange={setCommentPanelSide} onVerticalChange={setCommentPanelVertical}/>
@@ -1346,8 +1347,8 @@ export default function HomePage() {
             <form className="feed-comment-form" onSubmit={(event) => void sendComment(event)}>
               {replyTo && (
                 <div className="feed-replying">
-                  <span>Replying to {replyTo.userId === 'unknown' ? 'BidhaaLink member' : 'Member'}</span>
-                  <button type="button" onClick={() => setReplyTo(null)}>Cancel</button>
+                  <span><FeedIcon name="message"/> Replying to <strong>{replyTo.authorName ?? 'BidhaaLink member'}</strong></span>
+                  <button type="button" aria-label="Cancel reply" onClick={() => setReplyTo(null)}><FeedIcon name="close"/></button>
                 </div>
               )}
               <div className="feed-comment-compose">
@@ -1364,6 +1365,10 @@ export default function HomePage() {
                     placeholder={replyTo ? 'Write a reply' : 'Write a comment'}
                   />
                 </label>
+                <div className="feed-comment-upload">
+                  <FeedMediaUpload format="photo" mediaUrls={commentMediaUrls} onChange={setCommentMediaUrls} onBusyChange={setCommentUploading} nextPath="/" purpose="comment" maxFiles={4} disabled={commentUploading}/>
+                  <FeedMediaUpload format="file" mediaUrls={commentMediaUrls} onChange={setCommentMediaUrls} onBusyChange={setCommentUploading} nextPath="/" purpose="comment" maxFiles={4} disabled={commentUploading} showAttachments={false}/>
+                </div>
                 <button
                   type="submit"
                   className="feed-comment-submit"
@@ -1385,9 +1390,6 @@ export default function HomePage() {
                 </div>
               )}
               {commentMentions.length > 0 && <p className="feed-mention-summary">Mentioning {commentMentions.map((mention) => `@${mention.name}`).join(', ')}</p>}
-              <div className="feed-comment-upload">
-                <FeedMediaUpload format="photo" mediaUrls={commentMediaUrls} onChange={setCommentMediaUrls} onBusyChange={setCommentUploading} nextPath="/" purpose="comment" maxFiles={4}/>
-              </div>
             </form>
           </aside>
         )}

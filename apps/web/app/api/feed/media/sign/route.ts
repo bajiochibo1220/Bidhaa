@@ -22,12 +22,14 @@ export async function POST(request: Request): Promise<Response> {
   const resourceType = (kind === 'photo' || (isComment && ['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(contentType))) && contentType.startsWith('image/') ? 'image'
     : !isComment && kind === 'video' && contentType.startsWith('video/') ? 'video'
       : !isComment && kind === 'audio' && contentType.startsWith('audio/') ? 'video'
-        : !isComment && kind === 'file' ? 'raw' : null;
-  const maxBytes = isComment ? SOCIAL_MEDIA_LIMITS.commentImageBytes : resourceType === 'raw' ? SOCIAL_MEDIA_LIMITS.documentBytes : kind === 'audio' ? SOCIAL_MEDIA_LIMITS.audioBytes : resourceType === 'video' ? SOCIAL_MEDIA_LIMITS.videoBytes : SOCIAL_MEDIA_LIMITS.imageBytes;
+        : kind === 'file' ? 'raw' : null;
+  const maxBytes = isComment && resourceType === 'image' ? SOCIAL_MEDIA_LIMITS.commentImageBytes
+    : isComment && resourceType === 'raw' ? SOCIAL_MEDIA_LIMITS.commentDocumentBytes
+      : resourceType === 'raw' ? SOCIAL_MEDIA_LIMITS.documentBytes : kind === 'audio' ? SOCIAL_MEDIA_LIMITS.audioBytes : resourceType === 'video' ? SOCIAL_MEDIA_LIMITS.videoBytes : SOCIAL_MEDIA_LIMITS.imageBytes;
   if (!resourceType) return Response.json({ error: 'This file type is not supported. Choose a supported photo, video, audio file or document.' }, { status: 400 });
   if (!Number.isSafeInteger(size) || size < 1 || size > maxBytes) {
     const maxMb = Math.floor(maxBytes / (1024 * 1024));
-    return Response.json({ error: `This ${kind === 'file' ? 'document' : kind} is larger than the ${maxMb} MB upload limit.` }, { status: 400 });
+    return Response.json({ error: `This ${kind === 'file' ? 'document' : kind ?? 'file'} is larger than the ${maxMb} MB upload limit.` }, { status: 400 });
   }
   const settings = cloudinarySettings();
   if (!settings) return Response.json({ error: 'Social media storage is not configured yet.', code: 'MEDIA_STORAGE_UNCONFIGURED' }, { status: 503 });
