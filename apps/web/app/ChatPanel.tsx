@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import FeedIcon from './FeedIcon';
+import PanelLayoutMenu from './PanelLayoutMenu';
 import { useAIChat, type AIChatMessage, type AIRichResponse } from './useAIChat';
 
 interface ChatPanelProps {
@@ -32,6 +33,10 @@ type SpeechRecognitionConstructor = new () => SpeechRecognitionLike;
 
 export default function ChatPanel({ open, onClose }: ChatPanelProps) {
   const [expanded, setExpanded] = useState(false);
+  const [panelSide, setPanelSide] = useState<'left' | 'right'>('right');
+  const [panelVertical, setPanelVertical] = useState<'top' | 'bottom'>('bottom');
+  const [panelWidth, setPanelWidth] = useState(400);
+  const [panelHeight, setPanelHeight] = useState(540);
   const [draft, setDraft] = useState('');
   const [attachments, setAttachments] = useState<readonly string[]>([]);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -40,6 +45,14 @@ export default function ChatPanel({ open, onClose }: ChatPanelProps) {
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const chat = useAIChat();
   const canSpeakLatest = Boolean(chat.streamText) || chat.messages.some((message) => message.role === 'assistant');
+
+  const stepPanelDimension = (axis: 'width' | 'height', direction: -1 | 1) => {
+    const limit = axis === 'width' ? window.innerWidth - 24 : window.innerHeight - 120;
+    const minimum = axis === 'width' ? 300 : 300;
+    const step = axis === 'width' ? 64 : 72;
+    const setter = axis === 'width' ? setPanelWidth : setPanelHeight;
+    setter((current) => Math.max(minimum, Math.min(limit, current + (step * direction))));
+  };
 
   useEffect(() => {
     const saved = window.sessionStorage.getItem('bidhaalink-chat-draft');
@@ -155,12 +168,13 @@ export default function ChatPanel({ open, onClose }: ChatPanelProps) {
   return (
     <>
       {open && (
-        <section id="ai-chat-panel" className={expanded ? 'chat-panel chat-panel-expanded' : 'chat-panel'} role="dialog" aria-modal="false" aria-labelledby="chat-panel-title">
+        <section id="ai-chat-panel" className={expanded ? 'chat-panel chat-panel-expanded' : 'chat-panel'} role="dialog" aria-modal="false" aria-labelledby="chat-panel-title" data-window-side={panelSide} data-window-vertical={panelVertical} style={{ '--chat-panel-width': `${panelWidth}px`, '--chat-panel-height': `${panelHeight}px` } as CSSProperties}>
           <header>
             <h2 id="chat-panel-title">Ask BidhaaLink</h2>
             <div className="chat-header-actions">
               <button type="button" onClick={() => setHistoryOpen((value) => !value)} aria-expanded={historyOpen}>History</button>
               <button type="button" onClick={() => setExpanded((value) => !value)} aria-expanded={expanded}>{expanded ? 'Restore' : 'Expand'}</button>
+              <PanelLayoutMenu side={panelSide} vertical={panelVertical} onWidthStep={(direction) => stepPanelDimension('width', direction)} onHeightStep={(direction) => stepPanelDimension('height', direction)} onSideChange={setPanelSide} onVerticalChange={setPanelVertical}/>
               <button type="button" onClick={onClose} aria-label="Close AI chat">Close</button>
             </div>
           </header>

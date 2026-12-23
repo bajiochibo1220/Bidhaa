@@ -15,13 +15,6 @@ const kernelRouteLinks = [
   { href: '/security-vault', label: 'Security vault' },
   { href: '/data-governance', label: 'Data governance' },
 ] as const;
-const feedViews = [
-  { id: 'for_you', label: 'For you' },
-  { id: 'following', label: 'Following' },
-  { id: 'nearby', label: 'Nearby' },
-  { id: 'trending', label: 'Trending' },
-] as const;
-
 const iconPaths: Readonly<Record<string, ReactNode>> = {
   social: <><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m10 9 5 3-5 3z"/></>,
   business: <><path d="M3 10h18l-1.2-6H4.2z"/><path d="M5 10v10h14V10M9 20v-6h6v6"/><path d="M3 10a2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0"/></>,
@@ -70,7 +63,6 @@ export default function AppShell({ children }: AppShellProps) {
   const [chatOpen, setChatOpen] = useState(false);
   const [pathname, setPathname] = useState('/');
   const [currentUser, setCurrentUser] = useState<{ id: string; username: string; role: string } | null>(null);
-  const [feedView, setFeedView] = useState<(typeof feedViews)[number]['id']>('for_you');
 
   useEffect(() => {
     setPathname(window.location.pathname);
@@ -89,8 +81,6 @@ export default function AppShell({ children }: AppShellProps) {
       <a className="skip-link" href="#main-content">Skip to content</a>
       <header className="top-bar">
         <a className="brand" href="/" aria-label="BidhaaLink social feed"><BrandMark /><span>BidhaaLink</span></a>
-
-        {pathname === '/' && <nav className="feed-shell-tabs" aria-label="Feed view">{feedViews.map((item) => <button type="button" key={item.id} aria-pressed={feedView === item.id} onClick={() => { setFeedView(item.id); window.dispatchEvent(new CustomEvent('bidhaalink-feed-view', { detail: item.id })); }}>{item.label}</button>)}</nav>}
 
         <nav className="header-shortcuts" aria-label="Community links">
           <a href="/jobs" aria-label="Jobs"><Icon name="jobs" /><span>Jobs</span></a>

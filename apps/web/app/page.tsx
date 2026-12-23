@@ -1,8 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent, type PointerEvent } from 'react';
 import FeedIcon from './FeedIcon';
 import FeedMediaUpload from './FeedMediaUpload';
+import PanelLayoutMenu from './PanelLayoutMenu';
 import Picker, { type PickerOption } from './Picker';
 import {
   createSocialFeedCardLinks,
@@ -317,14 +318,37 @@ export default function HomePage() {
   const [searchError, setSearchError] = useState('');
   const [productQuantities, setProductQuantities] = useState<Record<string, number>>({});
   const [followPending, setFollowPending] = useState<Record<string, boolean>>({});
+  const [commentPanelSide, setCommentPanelSide] = useState<'left' | 'right'>('right');
+  const [commentPanelVertical, setCommentPanelVertical] = useState<'top' | 'bottom'>('top');
+  const [commentPanelWidth, setCommentPanelWidth] = useState(460);
+  const [commentPanelHeight, setCommentPanelHeight] = useState(620);
   const loadMoreRef = useRef<HTMLDivElement>(null);
   const feedStreamRef = useRef<HTMLDivElement>(null);
   const feedFilterRef = useRef<HTMLDetailsElement>(null);
+  const feedCategoryRef = useRef<HTMLDetailsElement>(null);
   const loadingMoreRef = useRef(false);
   const closeFeedFilters = () => { if (feedFilterRef.current) feedFilterRef.current.open = false; };
+  const closeFeedCategory = () => { if (feedCategoryRef.current) feedCategoryRef.current.open = false; };
+  const stepPanelDimension = (axis: 'width' | 'height', direction: -1 | 1) => {
+    const limit = axis === 'width' ? window.innerWidth - 24 : window.innerHeight - 120;
+    const minimum = axis === 'width' ? 340 : 320;
+    const step = axis === 'width' ? 64 : 72;
+    const setter = axis === 'width' ? setCommentPanelWidth : setCommentPanelHeight;
+    setter((current) => Math.max(minimum, Math.min(limit, current + (step * direction))));
+  };
 
   useEffect(() => {
     const details = feedFilterRef.current;
+    if (!details) return;
+    const closeOutside = (event: globalThis.PointerEvent) => {
+      if (!details.contains(event.target as Node)) details.open = false;
+    };
+    document.addEventListener('pointerdown', closeOutside);
+    return () => document.removeEventListener('pointerdown', closeOutside);
+  }, []);
+
+  useEffect(() => {
+    const details = feedCategoryRef.current;
     if (!details) return;
     const closeOutside = (event: globalThis.PointerEvent) => {
       if (!details.contains(event.target as Node)) details.open = false;
@@ -967,25 +991,6 @@ export default function HomePage() {
     { value: 'all', label: 'All categories' }, ...categories.map((item) => ({ value: item.slug, label: item.name })),
   ];
 
-  useEffect(() => {
-    const receiveFeedView = (event: Event) => {
-      const view = (event as CustomEvent<unknown>).detail;
-      if (view !== 'for_you' && view !== 'following' && view !== 'nearby' && view !== 'trending') return;
-      if (view === 'nearby' && typeof navigator.geolocation !== 'undefined') {
-        navigator.geolocation.getCurrentPosition(
-          (position) => { setLatitude(position.coords.latitude); setLongitude(position.coords.longitude); setView(view); },
-          () => { setLocation('Nairobi'); setView(view); },
-          { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 },
-        );
-      } else {
-        if (view === 'nearby') setLocation('Nairobi');
-        setView(view);
-      }
-    };
-    window.addEventListener('bidhaalink-feed-view', receiveFeedView);
-    return () => window.removeEventListener('bidhaalink-feed-view', receiveFeedView);
-  }, []);
-
   const loadMore = useCallback(async () => {
     if (!nextCursor || loading || loadingMoreRef.current) return;
     loadingMoreRef.current = true; setLoadingMore(true);
@@ -1151,9 +1156,10 @@ export default function HomePage() {
             {!comment.deletedAt && typeof comment.likeCount === 'number' && <button className="feed-comment-like" type="button" aria-label={comment.viewerLiked ? 'Unlike comment' : 'Like comment'} aria-pressed={Boolean(comment.viewerLiked)} disabled={comment.pending || comment.likePending || comment.actionPending} onClick={() => void likeComment(comment)}><FeedIcon name="heart"/>{new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(comment.likeCount)}</button>}
             {!comment.deletedAt && depth < 2 && <button type="button" disabled={comment.pending || comment.actionPending} onClick={() => { setReplyTo(comment); setCommentText(''); }}>Reply</button>}
             {typeof comment.viewerOwns === 'boolean' && !comment.deletedAt && !comment.pending && !comment.actionPending && editingCommentId !== comment.id && (
-              <details className="feed-comment-more">
+              <details className="feed-comment-more" onClick={(event) => { if (event.target instanceof Element && event.target.closest('button')) event.currentTarget.open = false; }}>
                 <summary aria-label="Comment actions">More</summary>
                 <div role="group" aria-label="Comment actions">
+                  <header><strong>Comment actions</strong><button type="button" aria-label="Close comment actions"><FeedIcon name="close"/></button></header>
                   {comment.viewerOwns ? <>
                     <button type="button" onClick={() => { setEditingCommentId(comment.id); setCommentEditText(comment.content); setCommentError(''); setConfirmDeleteCommentId(null); }}>Edit</button>
                     <button type="button" onClick={() => setConfirmDeleteCommentId(comment.id)}>Delete</button>
@@ -1180,39 +1186,40 @@ export default function HomePage() {
         </div>
       </header>
 
-      <div className="feed-layout" data-panel-open={activePanel ? 'true' : undefined}>
+      <div className="feed-layout" data-panel-open={activePanel ? 'true' : undefined} data-panel-side={activePanel === 'comments' ? commentPanelSide : 'right'} data-panel-vertical={activePanel === 'comments' ? commentPanelVertical : 'top'} style={{ '--feed-panel-width': `${commentPanelWidth}px`, '--feed-panel-height': `${commentPanelHeight}px` } as CSSProperties}>
         <div className="feed-main-column">
           <div className="feed-controls-card">
-            <nav className="feed-tabs" aria-label="Feed view">
-              {(['for_you', 'following', 'nearby', 'trending'] as const).map((item) => (
-                <button type="button" key={item} aria-pressed={view === item} onClick={() => {
-                  if (item === 'nearby' && typeof navigator.geolocation === 'undefined') {
-                    setLocation('Nairobi');
-                    setView(item);
-                  } else if (item === 'nearby') {
-                    navigator.geolocation.getCurrentPosition(
-                      (position) => { setLatitude(position.coords.latitude); setLongitude(position.coords.longitude); setView(item); },
-                      () => { setLocation('Nairobi'); setView(item); },
-                      { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 },
-                    );
-                  } else {
-                    setView(item);
-                  }
-                }}>
-                  {item === 'for_you' ? 'For you' : item === 'nearby' ? 'Nearby' : item === 'following' ? 'Following' : 'Trending'}
-                </button>
-              ))}
-            </nav>
             <div className="feed-category-row">
-              <details className="feed-category-menu">
+              <nav className="feed-tabs" aria-label="Feed view">
+                {(['for_you', 'following', 'nearby', 'trending'] as const).map((item) => (
+                  <button type="button" key={item} aria-pressed={view === item} onClick={() => {
+                    if (item === 'nearby' && typeof navigator.geolocation === 'undefined') {
+                      setLocation('Nairobi');
+                      setView(item);
+                    } else if (item === 'nearby') {
+                      navigator.geolocation.getCurrentPosition(
+                        (position) => { setLatitude(position.coords.latitude); setLongitude(position.coords.longitude); setView(item); },
+                        () => { setLocation('Nairobi'); setView(item); },
+                        { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 },
+                      );
+                    } else {
+                      setView(item);
+                    }
+                  }}>
+                    {item === 'for_you' ? 'For you' : item === 'nearby' ? 'Nearby' : item === 'following' ? 'Following' : 'Trending'}
+                  </button>
+                ))}
+              </nav>
+              <details className="feed-category-menu" ref={feedCategoryRef} onKeyDown={(event) => { if (event.key === 'Escape') closeFeedCategory(); }}>
                 <summary><FeedIcon name="filter"/><span>{categoryOptions.find((option) => option.value === category)?.label ?? 'All categories'}</span></summary>
-                <div role="group" aria-label="Feed categories">
-                  {categoryOptions.map((option) => <button type="button" key={option.value} aria-pressed={category === option.value} onClick={() => { setCategory(option.value); const menu = document.querySelector('.feed-category-menu'); if (menu instanceof HTMLDetailsElement) menu.open = false; }}>{option.label}</button>)}
+                <div className="feed-category-popover" role="group" aria-label="Feed categories">
+                  <header><strong>Choose a category</strong><button type="button" aria-label="Close categories" onClick={closeFeedCategory}><FeedIcon name="close"/></button></header>
+                  <div className="feed-category-options">{categoryOptions.map((option) => <button type="button" key={option.value} aria-pressed={category === option.value} onClick={() => { setCategory(option.value); closeFeedCategory(); }}>{option.label}</button>)}</div>
                 </div>
               </details>
-            <div className="feed-toolbar">
-              <form className="feed-search-form" onSubmit={(event) => void submitSearch(event)}><label className="feed-search-label"><span className="sr-only">Search products or services</span><FeedIcon name="search" className="feed-search-icon"/><input value={query} onChange={(event) => { setQuery(event.target.value); setSearchResults(null); }} placeholder="Search products or services" /></label><button className="feed-search-submit" type="submit" disabled={searching}>Search</button><button className="feed-refresh-button" type="button" aria-label="Refresh feed" onClick={() => { setQuery(''); setSearchResults(null); setRetryToken((value) => value + 1); }}><FeedIcon name="refresh"/></button></form>
-              <details className="feed-filter-details" ref={feedFilterRef} onKeyDown={(event) => { if (event.key === 'Escape') closeFeedFilters(); }}>
+              <div className="feed-toolbar">
+                <form className="feed-search-form" onSubmit={(event) => void submitSearch(event)}><label className="feed-search-label"><span className="sr-only">Search products or services</span><FeedIcon name="search" className="feed-search-icon"/><input value={query} onChange={(event) => { setQuery(event.target.value); setSearchResults(null); }} placeholder="Search products or services" /></label><button className="feed-search-submit" type="submit" disabled={searching}>Search</button><button className="feed-refresh-button" type="button" aria-label="Refresh feed" onClick={() => { setQuery(''); setSearchResults(null); setRetryToken((value) => value + 1); }}><FeedIcon name="refresh"/></button></form>
+                <details className="feed-filter-details" ref={feedFilterRef} onKeyDown={(event) => { if (event.key === 'Escape') closeFeedFilters(); }}>
                 <summary aria-label="Feed filters"><FeedIcon name="filter"/><span className="feed-filter-label">Filters</span>{(type !== 'all' || source !== 'all' || location || minPrice || maxPrice) && <i className="feed-filter-dot"/>}</summary>
                 <div className="feed-filter-popover">
                   <header><strong>Feed filters</strong><button type="button" aria-label="Close feed filters" onClick={closeFeedFilters}><FeedIcon name="close"/></button></header>
@@ -1221,8 +1228,8 @@ export default function HomePage() {
                   <label>Town or county<input value={location} onChange={(event) => setLocation(event.target.value)} placeholder="e.g. Nairobi" maxLength={120}/></label>
                   <fieldset><legend>Product price (KSh)</legend><label>Minimum<input type="number" min="0" max="10000000000" inputMode="numeric" value={minPrice} onChange={(event) => setMinPrice(event.target.value)}/></label><label>Maximum<input type="number" min="0" max="10000000000" inputMode="numeric" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)}/></label></fieldset>
                 </div>
-              </details>
-            </div>
+                </details>
+              </div>
             </div>
           </div>
 
@@ -1323,16 +1330,17 @@ export default function HomePage() {
         {activePanel === 'reactions' && selectedPost && <aside className="feed-context-panel" role="dialog" aria-modal="false" aria-labelledby="feed-reactions-title"><header><div><p>People who reacted to</p><h2 id="feed-reactions-title">{selectedPost.title ?? selectedPost.authorName}</h2></div><button type="button" aria-label="Close reactions" onClick={() => setActivePanel(null)}>Close</button></header><div className="feed-comments-list">{reactionLoading && <p role="status">Loading reactions…</p>}{reactionError && <div role="alert"><p>{reactionError}</p><button type="button" onClick={() => void showReactions(selectedPost)}>Retry</button></div>}{reactionSummary && <><div className="feed-reaction-breakdown" aria-label="Reaction breakdown">{SOCIAL_REACTIONS.filter((reaction) => reactionSummary.counts[reaction] > 0).map((reaction) => <span key={reaction}><FeedIcon name={REACTION_PRESENTATION[reaction].icon}/>{REACTION_PRESENTATION[reaction].label} {reactionSummary.counts[reaction]}</span>)}</div>{reactionSummary.people.length === 0 ? <p>No active member reactions are available to show.</p> : <>{reactionSummary.total > reactionSummary.people.length && <p>Showing the {reactionSummary.people.length} most recent active members.</p>}{reactionSummary.people.map((person, index) => <article className="feed-reaction-person" key={`${person.displayName}-${index}`}><span className="feed-avatar" aria-hidden="true">{person.displayName.trim().slice(0, 1).toUpperCase() || 'B'}</span><strong>{person.displayName}</strong><span><FeedIcon name={REACTION_PRESENTATION[person.reaction].icon}/>{REACTION_PRESENTATION[person.reaction].label}</span></article>)}</>}</>}</div></aside>}
         {activePanel === 'similar' && selectedPost && <aside className="feed-context-panel" role="dialog" aria-modal="false" aria-labelledby="feed-similar-title"><header><div><p>More in {categories.find((item) => item.slug === selectedPost.category)?.name ?? selectedPost.category}</p><h2 id="feed-similar-title">Similar products</h2></div><button type="button" aria-label="Close similar products" onClick={() => setActivePanel(null)}>Close</button></header>{similarLoading && <p role="status">Loading similar products…</p>}{similarError && <p role="alert">{similarError}</p>}{!similarLoading && !similarError && similarItems.length === 0 && <p>No similar public products are available right now.</p>}<div className="feed-comments-list">{similarItems.map((item) => <article key={item.id}><h3>{item.title ?? item.authorName}</h3>{item.price !== undefined && item.currency === 'KES' && <strong>KSh {new Intl.NumberFormat('en-KE').format(item.price)}</strong>}<p>{item.body}</p><a href={`/feed/${encodeURIComponent(item.id)}`}>View product</a></article>)}</div></aside>}
         {activePanel === 'comments' && selectedPost && (
-          <aside className="feed-context-panel" role="dialog" aria-modal="false" aria-labelledby="feed-comments-title">
+          <aside className="feed-context-panel feed-comments-panel" role="dialog" aria-modal="false" aria-labelledby="feed-comments-title" data-window-side={commentPanelSide} data-window-vertical={commentPanelVertical}>
             <header>
               <div>
-                <p>Comments on</p>
+                <p className="feed-thread-kicker"><FeedIcon name="comment"/> Conversation trail</p>
                 <h2 id="feed-comments-title">{selectedPost.title ?? selectedPost.authorName}</h2>
               </div>
+              <PanelLayoutMenu side={commentPanelSide} vertical={commentPanelVertical} onWidthStep={(direction) => stepPanelDimension('width', direction)} onHeightStep={(direction) => stepPanelDimension('height', direction)} onSideChange={setCommentPanelSide} onVerticalChange={setCommentPanelVertical}/>
               <button type="button" aria-label="Close comments" onClick={() => setActivePanel(null)}>Close</button>
             </header>
             {commentError && <p role="alert">{commentError}</p>}
-            <div className="feed-comments-list" role="log" aria-live="polite">
+            <div className="feed-comments-list feed-thread-log" role="log" aria-live="polite">
               {commentsLoading ? <p role="status">Loading comments…</p> : comments.length === 0 ? <p>No comments yet. Start the conversation.</p> : comments.map((comment) => renderComment(comment))}
             </div>
             <form className="feed-comment-form" onSubmit={(event) => void sendComment(event)}>

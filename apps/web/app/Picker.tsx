@@ -41,8 +41,9 @@ export default function Picker({ label, value, options, onChange }: {
         <span>{selected?.label ?? 'Choose'}</span>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
       </summary>
-      <div className="shared-picker-options" role="listbox" aria-label={label}>
-        {options.map((option) => (
+      <div className="shared-picker-options">
+        <header><strong>{label}</strong><button type="button" aria-label={`Close ${label} options`} onClick={() => { if (detailsRef.current) detailsRef.current.open = false; }}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header>
+        <div className="shared-picker-option-list" role="listbox" aria-label={label}>{options.map((option) => (
           <button type="button" role="option" aria-selected={value === option.value} key={option.value} onClick={() => {
             onChange(option.value);
             if (detailsRef.current) detailsRef.current.open = false;
@@ -50,7 +51,7 @@ export default function Picker({ label, value, options, onChange }: {
             <span>{option.label}</span>
             {value === option.value && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>}
           </button>
-        ))}
+        ))}</div>
       </div>
     </details>
   );
