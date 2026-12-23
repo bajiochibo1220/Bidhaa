@@ -145,7 +145,7 @@ function FeedMedia({ post, onDoubleLike, onView }: { readonly post: FeedPost; re
   }, [post.format, current]);
 
   return <div className="feed-media-frame" ref={frameRef} onDoubleClick={onDoubleLike}>
-    {current && post.format === 'video' ? <video ref={videoRef} src={current} muted={muted} playsInline loop preload="none" aria-label={post.mediaAlt ?? 'Feed video'} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} /> : current && post.format === 'audio' ? <div className="feed-audio-card"><span>Audio post</span><audio src={current} controls preload="none" aria-label={post.title ?? 'Feed audio'} /></div> : current && post.format === 'file' ? <a className="feed-file-card" href={current} target="_blank" rel="noopener noreferrer" aria-label={post.title ? `Open ${post.title}` : 'Open attached document'}><span>Document attachment</span><strong>{post.title ?? 'Open document'}</strong><small>Opens in a new tab</small></a> : current ? <><img className="feed-media-blur" src={current} alt="" aria-hidden="true" decoding="async"/><img className="feed-media-main" src={current} alt={post.mediaAlt ?? ''} loading="lazy" decoding="async" fetchPriority="low"/></> : <div className="feed-media-text">{post.category && <span>{post.category}</span>}<p>{post.title ?? post.body}</p></div>}
+    {current && post.format === 'video' ? <video ref={videoRef} src={current} muted={muted} playsInline loop preload="none" aria-label={post.mediaAlt ?? 'Feed video'} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} /> : current && post.format === 'audio' ? <div className="feed-audio-card"><span>Audio post</span><audio src={current} controls preload="none" aria-label={post.title ?? 'Feed audio'} /></div> : current && post.format === 'file' ? <a className="feed-file-card" href={current} target="_blank" rel="noopener noreferrer" aria-label={post.title ? `Open ${post.title}` : 'Open attached document'}><span>Document attachment</span><strong>{post.title ?? 'Open document'}</strong><small>Opens in a new tab</small></a> : current ? <img className="feed-media-main" src={current} alt={post.mediaAlt ?? ''} loading="lazy" decoding="async" fetchPriority="low"/> : <div className="feed-media-text">{post.category && <span>{post.category}</span>}<p>{post.title ?? post.body}</p></div>}
     {post.format === 'video' && current && <div className="feed-video-controls"><button type="button" onClick={() => { const video = videoRef.current; if (!video) return; if (video.paused) void video.play().then(() => setPlaying(true)); else { video.pause(); setPlaying(false); } }} aria-label={playing ? 'Pause video' : 'Play video'}>{playing ? 'Pause' : 'Play'}</button><button type="button" onClick={() => setMuted((value) => !value)} aria-label={muted ? 'Unmute video' : 'Mute video'}>{muted ? 'Unmute' : 'Mute'}</button></div>}
     {media.length > 1 && <div className="feed-media-dots" aria-label="Post images">{media.map((item, itemIndex) => <button key={`${item}-${itemIndex}`} type="button" aria-label={`Show image ${itemIndex + 1}`} aria-current={itemIndex === index} onClick={() => setIndex(itemIndex)} />)}</div>}
   </div>;
@@ -319,7 +319,19 @@ export default function HomePage() {
   const [followPending, setFollowPending] = useState<Record<string, boolean>>({});
   const loadMoreRef = useRef<HTMLDivElement>(null);
   const feedStreamRef = useRef<HTMLDivElement>(null);
+  const feedFilterRef = useRef<HTMLDetailsElement>(null);
   const loadingMoreRef = useRef(false);
+  const closeFeedFilters = () => { if (feedFilterRef.current) feedFilterRef.current.open = false; };
+
+  useEffect(() => {
+    const details = feedFilterRef.current;
+    if (!details) return;
+    const closeOutside = (event: globalThis.PointerEvent) => {
+      if (!details.contains(event.target as Node)) details.open = false;
+    };
+    document.addEventListener('pointerdown', closeOutside);
+    return () => document.removeEventListener('pointerdown', closeOutside);
+  }, []);
 
   const saveFeedReturnContext = () => {
     const stream = feedStreamRef.current;
@@ -1200,11 +1212,12 @@ export default function HomePage() {
               </details>
             <div className="feed-toolbar">
               <form className="feed-search-form" onSubmit={(event) => void submitSearch(event)}><label className="feed-search-label"><span className="sr-only">Search products or services</span><FeedIcon name="search" className="feed-search-icon"/><input value={query} onChange={(event) => { setQuery(event.target.value); setSearchResults(null); }} placeholder="Search products or services" /></label><button className="feed-search-submit" type="submit" disabled={searching}>Search</button><button className="feed-refresh-button" type="button" aria-label="Refresh feed" onClick={() => { setQuery(''); setSearchResults(null); setRetryToken((value) => value + 1); }}><FeedIcon name="refresh"/></button></form>
-              <details className="feed-filter-details">
+              <details className="feed-filter-details" ref={feedFilterRef} onKeyDown={(event) => { if (event.key === 'Escape') closeFeedFilters(); }}>
                 <summary aria-label="Feed filters"><FeedIcon name="filter"/><span className="feed-filter-label">Filters</span>{(type !== 'all' || source !== 'all' || location || minPrice || maxPrice) && <i className="feed-filter-dot"/>}</summary>
                 <div className="feed-filter-popover">
-                  <label>Content type<Picker label="Content type" value={type} options={typeOptions} onChange={setType}/></label>
-                  <label>Posted by<Picker label="Posted by" value={source} options={sourceOptions} onChange={setSource}/></label>
+                  <header><strong>Feed filters</strong><button type="button" aria-label="Close feed filters" onClick={closeFeedFilters}><FeedIcon name="close"/></button></header>
+                  <label>Content type<Picker label="Content type" value={type} options={typeOptions} onChange={(value) => { setType(value); closeFeedFilters(); }}/></label>
+                  <label>Posted by<Picker label="Posted by" value={source} options={sourceOptions} onChange={(value) => { setSource(value); closeFeedFilters(); }}/></label>
                   <label>Town or county<input value={location} onChange={(event) => setLocation(event.target.value)} placeholder="e.g. Nairobi" maxLength={120}/></label>
                   <fieldset><legend>Product price (KSh)</legend><label>Minimum<input type="number" min="0" max="10000000000" inputMode="numeric" value={minPrice} onChange={(event) => setMinPrice(event.target.value)}/></label><label>Maximum<input type="number" min="0" max="10000000000" inputMode="numeric" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)}/></label></fieldset>
                 </div>
@@ -1233,7 +1246,11 @@ export default function HomePage() {
               {posts.map((post) => (
                 <article className="feed-card" data-card-type={post.cardType ?? 'user-post'} key={post.id}>
                   <div className="feed-post-seller">
-                    <header className="feed-card-author"><button type="button" className="feed-avatar-link" aria-label={`View ${post.authorName} profile`} onClick={() => saveAndNavigate(getFeedAuthorHref(post))}><span className="feed-avatar" aria-hidden="true">{post.authorName.trim().slice(0, 1).toUpperCase() || 'B'}</span></button><div className="feed-author-meta"><button className="feed-author-link" type="button" onClick={() => saveAndNavigate(getFeedAuthorHref(post))}><strong>{post.authorName}</strong></button>{post.authorVerified && <span className="feed-verified" aria-label="Verified business">Verified</span>}<span className="feed-post-time">{formatPostTime(post.createdAt)}{(post.locationLabel || post.landmark) ? ` · ${post.landmark ?? post.locationLabel}` : ''}</span></div><button className="feed-follow-button" type="button" aria-label={`${post.viewer?.following ? 'Unfollow' : 'Follow'} ${post.authorName}`} aria-pressed={Boolean(post.viewer?.following)} disabled={Boolean(followPending[post.authorId])} onClick={() => void followAuthor(post)}>{post.viewer?.following ? 'Following' : 'Follow'}</button></header>
+                    <header className="feed-card-author">
+                      <button type="button" className="feed-avatar-link" aria-label={`View ${post.authorName} profile`} onClick={() => saveAndNavigate(getFeedAuthorHref(post))}><span className="feed-avatar" aria-hidden="true">{post.authorName.trim().slice(0, 1).toUpperCase() || 'B'}</span></button>
+                      <div className="feed-author-meta"><button className="feed-author-link" type="button" onClick={() => saveAndNavigate(getFeedAuthorHref(post))}><strong>{post.authorName}</strong></button>{post.authorVerified && <span className="feed-verified" aria-label="Verified business">Verified</span>}<span className="feed-post-time">{formatPostTime(post.createdAt)}{(post.locationLabel || post.landmark) ? ` · ${post.landmark ?? post.locationLabel}` : ''}</span></div>
+                      <button className="feed-follow-button" type="button" aria-label={`${post.viewer?.following ? 'Unfollow' : 'Follow'} ${post.authorName}`} aria-pressed={Boolean(post.viewer?.following)} disabled={Boolean(followPending[post.authorId])} onClick={() => void followAuthor(post)}>{post.viewer?.following ? 'Following' : 'Follow'}</button>
+                    </header>
                     <div className="feed-commerce-actions">
                       {post.cardType === 'product' && <><button type="button" onClick={() => void startChat(post)}><FeedIcon name="comment"/><span>Let’s talk</span></button><div className="feed-quantity"><button type="button" aria-label="Decrease quantity" onClick={() => setProductQuantities((current) => ({ ...current, [post.id]: Math.max(1, (current[post.id] ?? 1) - 1) }))}>−</button><span aria-live="polite">{productQuantities[post.id] ?? 1}</span><button type="button" aria-label="Increase quantity" onClick={() => setProductQuantities((current) => ({ ...current, [post.id]: Math.min(99, (current[post.id] ?? 1) + 1) }))}>+</button></div><button type="button" onClick={() => void addToCart(post)}><FeedIcon name="cart"/><span>Add to cart</span></button><button type="button" onClick={() => void showSimilarProducts(post)}>Similar</button></>}
                       {post.cardType === 'service' && <><button type="button" onClick={() => void startChat(post)}><FeedIcon name="comment"/><span>Let’s talk</span></button>{post.category === 'health' && <a href={`/health/book/${encodeURIComponent(post.businessId ?? post.authorId)}`}>Book appointment</a>}</>}
@@ -1285,7 +1302,17 @@ export default function HomePage() {
                     <span className="feed-action-count">{new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(action === 'comment' ? post.counts?.comments ?? 0 : action === 'share' ? post.counts?.shares ?? 0 : action === 'save' ? post.counts?.saves ?? 0 : 0)}</span>
                   </button>
                 ))}
-                <details className="feed-post-more"><summary aria-label="More post actions">More</summary><div role="group" aria-label="More post actions">{(post.mediaUrl || post.mediaUrls?.length) && <button type="button" onClick={() => void downloadPostMedia(post)}><FeedIcon name="download"/>Download media</button>}<button type="button" onClick={() => void hidePost(post)}>Not interested</button><button type="button" onClick={() => { setSelectedPost(post); setActivePanel('report'); }}>Report post</button><button type="button" onClick={() => void moderateAuthor(post, 'mute')}>Mute author</button><button type="button" onClick={() => void moderateAuthor(post, 'block')}>Block author</button></div></details>
+                <details className="feed-post-more" onClick={(event) => { if (event.target instanceof HTMLElement && event.target.closest('button')) event.currentTarget.open = false; }}>
+                  <summary aria-label="More post actions">More</summary>
+                  <div className="feed-post-more-menu" role="group" aria-label="More post actions">
+                    <header><strong>Post actions</strong><button type="button" aria-label="Close post actions"><FeedIcon name="close"/></button></header>
+                    {(post.mediaUrl || post.mediaUrls?.length) && <button className="feed-more-menu-action" type="button" onClick={() => void downloadPostMedia(post)}><FeedIcon name="download"/>Download media</button>}
+                    <button className="feed-more-menu-action" type="button" onClick={() => void hidePost(post)}>Not interested</button>
+                    <button className="feed-more-menu-action" type="button" onClick={() => { setSelectedPost(post); setActivePanel('report'); }}>Report post</button>
+                    <button className="feed-more-menu-action" type="button" onClick={() => void moderateAuthor(post, 'mute')}>Mute author</button>
+                    <button className="feed-more-menu-action" type="button" onClick={() => void moderateAuthor(post, 'block')}>Block author</button>
+                  </div>
+                </details>
               </div>
                 </article>
               ))}

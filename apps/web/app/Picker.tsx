@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 
 export interface PickerOption {
   readonly value: string;
@@ -15,6 +15,25 @@ export default function Picker({ label, value, options, onChange }: {
 }) {
   const detailsRef = useRef<HTMLDetailsElement>(null);
   const selected = options.find((option) => option.value === value) ?? options[0];
+
+  useEffect(() => {
+    const details = detailsRef.current;
+    if (!details) return;
+    const closeOutside = (event: PointerEvent) => {
+      if (!details.contains(event.target as Node)) details.open = false;
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || !details.open) return;
+      details.open = false;
+      details.querySelector('summary')?.focus();
+    };
+    document.addEventListener('pointerdown', closeOutside);
+    details.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', closeOutside);
+      details.removeEventListener('keydown', closeOnEscape);
+    };
+  }, []);
 
   return (
     <details className="shared-picker" ref={detailsRef}>

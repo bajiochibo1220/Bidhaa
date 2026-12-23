@@ -1940,7 +1940,6 @@ body:has(.feed-page) .chat-launcher { display: grid; }
 .feed-demo-chip { display: inline-flex; align-items: center; border: 1px solid #4f6557; border-radius: 999px; background: #1d2a21; color: #d3ded5; padding: 5px 9px; font-size: 11px; font-weight: 700; }
 .feed-media-frame { position: relative; min-width: 0; min-height: 0; height: 100%; display: grid; place-items: center; overflow: hidden; background: #030403; }
 .feed-media-frame > img, .feed-media-frame > video { position: relative; z-index: 1; width: 100%; height: 100%; object-fit: contain; }
-.feed-media-frame .feed-media-blur { position: absolute; z-index: 0; inset: -18px; width: calc(100% + 36px); height: calc(100% + 36px); object-fit: cover; filter: blur(22px) brightness(.4); transform: scale(1.08); }
 .feed-media-main { animation: feed-media-arrive .18s ease-out; }
 @keyframes feed-media-arrive { from { opacity: .7; } to { opacity: 1; } }
 .feed-media-text { width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; gap: 18px; padding: clamp(20px, 6vw, 70px); color: #f5f7f5; background: radial-gradient(ellipse at 50% 42%, #243329, #050706 72%); }
@@ -2610,7 +2609,6 @@ body:has(.feed-page) main {
   .feed-media-frame { background: #030403; }
   .feed-media-frame > img.feed-media-main,
   .feed-media-frame > video { object-fit: contain; }
-  .feed-media-frame .feed-media-blur { filter: blur(24px) brightness(.55); }
   .desktop-assistant-trigger { top: 57px; right: 12px; min-height: 36px; padding-inline: 13px; font-size: 12px; }
   .feed-create-trigger { bottom: 54px; }
   .bottom-nav { height: 44px; }
@@ -3323,4 +3321,71 @@ body:has(.feed-page) .feed-card-actions {
 
 @media (prefers-reduced-motion: reduce) {
   .bottom-nav > button { animation: none; }
+}
+
+@media (min-width: 1024px) {
+  .top-bar { border-bottom: 0; }
+  .feed-controls-card { min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+  .feed-category-row { min-height: 48px; gap: 8px; padding: 4px 12px; border: 0; background: #050706; }
+  .feed-category-row .feed-toolbar { min-width: 0; margin: 0; }
+  .feed-stream { margin: 0; }
+  .feed-state, .feed-empty { min-height: 0; margin: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+  .feed-card-author { display: grid; grid-template-columns: 40px minmax(0, 1fr); grid-template-rows: auto auto; align-items: center; justify-content: initial; gap: 5px 9px; }
+  .feed-card-author > .feed-avatar-link { grid-column: 1; grid-row: 1; }
+  .feed-card-author > .feed-author-meta { grid-column: 2; grid-row: 1; }
+  .feed-card-author > .feed-follow-button { grid-column: 2; grid-row: 2; justify-self: start; }
+  .feed-follow-button { min-height: 28px; border: 0; border-radius: 0; background: transparent; color: #38cf68; padding: 2px 0; }
+  .feed-follow-button:hover { background: transparent; color: #86efac; text-decoration: underline; text-underline-offset: 3px; }
+  .feed-follow-button[aria-pressed='true'] { color: #f2c66d; }
+  .feed-follow-button:disabled { cursor: wait; opacity: .7; }
+  .feed-filter-popover { position: fixed; top: 104px; right: 12px; z-index: 150; width: min(340px, calc(100vw - 24px)); max-height: calc(100dvh - 118px); overflow-y: auto; gap: 11px; border-color: #31503a; border-radius: 14px; background: #101712; color: #ecf5ee; padding: 12px; box-shadow: 0 18px 42px #000a; }
+  .feed-filter-popover > header { min-height: 28px; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: -2px 0 1px; color: #e9f5eb; font-size: 13px; }
+  .feed-filter-popover > header button, .feed-post-more-menu > header button { width: 30px; height: 30px; display: grid; place-items: center; border: 1px solid #31503a; border-radius: 9px; background: #0b110d; color: #59d77b; padding: 0; cursor: pointer; }
+  .feed-filter-popover > header svg, .feed-post-more-menu > header svg { width: 17px; height: 17px; }
+  .feed-filter-popover > label { min-width: 0; display: grid; gap: 6px; color: #c8d8cb; font-size: 12px; }
+  .feed-filter-popover .shared-picker { width: 100%; min-width: 0; }
+  .feed-filter-popover .shared-picker > summary { width: 100%; min-width: 0; min-height: 40px; overflow: hidden; border-color: #31503a; border-radius: 9px; background: #080d09; color: #e6f5e9; padding: 0 10px; }
+  .feed-filter-popover .shared-picker > summary > span { min-width: 0; overflow: hidden; color: inherit; text-overflow: ellipsis; white-space: nowrap; }
+  .feed-filter-popover .shared-picker > summary > svg { flex: 0 0 16px; color: #65d982; }
+  .feed-filter-popover .shared-picker-options { position: absolute; top: calc(100% + 5px); right: 0; left: 0; z-index: 2; width: 100%; max-height: 220px; border-color: #31503a; border-radius: 10px; background: #0a100c; box-shadow: 0 12px 28px #0009; }
+  .feed-filter-popover .shared-picker-options button { min-height: 40px; color: #e6f5e9; }
+  .feed-filter-popover .shared-picker-options button:hover, .feed-filter-popover .shared-picker-options button[aria-selected='true'] { background: #153d20; color: #91f0a8; }
+  .feed-filter-popover input { min-width: 0; min-height: 40px; border-color: #31503a; border-radius: 9px; background: #080d09; color: #f0fff2; padding: 8px 10px; }
+  .feed-filter-popover input:focus-visible, .feed-filter-popover .shared-picker > summary:focus-visible { outline: 2px solid #4ade80; outline-offset: 1px; }
+  .feed-filter-popover fieldset { min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; border: 1px solid #31503a; border-radius: 10px; margin: 0; padding: 8px; }
+  .feed-filter-popover fieldset legend { padding: 0 5px; color: #d6e9d9; font-size: 12px; }
+  .feed-filter-popover fieldset label { min-width: 0; display: grid; gap: 5px; color: #bcd0c0; }
+  .feed-post-more > div.feed-post-more-menu { right: 0; bottom: calc(100% + 8px); width: min(240px, calc(100vw - 24px)); max-height: min(420px, calc(100dvh - 120px)); overflow: auto; border-color: #31503a; border-radius: 13px; background: #101712; color: #e6f5e9; padding: 8px; box-shadow: 0 18px 42px #000a; }
+  .feed-post-more-menu > header { min-height: 32px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1px solid #263d2b; margin: 0 0 5px; padding: 0 2px 5px 7px; color: #dcecdf; font-size: 12px; }
+  .feed-post-more-menu > header button { flex: 0 0 30px; }
+  .feed-post-more > div.feed-post-more-menu > button.feed-more-menu-action { width: 100%; min-height: 38px; display: flex; align-items: center; gap: 9px; border: 0; border-radius: 8px; background: transparent; color: #e6f5e9; padding: 7px 9px; font-size: 12px; text-align: left; }
+  .feed-post-more-menu > button.feed-more-menu-action:hover, .feed-post-more-menu > button.feed-more-menu-action:focus-visible { background: #173b20; color: #9af0ad; }
+  .feed-post-more-menu > button.feed-more-menu-action svg { width: 16px; height: 16px; flex: 0 0 auto; color: #6ddd89; }
+}
+
+@media (max-width: 1023px) {
+  .feed-filter-popover { position: fixed; top: 108px; right: 10px; z-index: 150; width: min(360px, calc(100vw - 20px)); max-height: calc(100dvh - 124px); overflow-y: auto; gap: 11px; border-color: #31503a; border-radius: 14px; background: #101712; color: #ecf5ee; padding: 12px; box-shadow: 0 18px 42px #000a; }
+  .feed-filter-popover > header { min-height: 28px; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: -2px 0 1px; color: #e9f5eb; font-size: 13px; }
+  .feed-filter-popover > header button { width: 30px; height: 30px; display: grid; place-items: center; border: 1px solid #31503a; border-radius: 9px; background: #0b110d; color: #59d77b; padding: 0; cursor: pointer; }
+  .feed-filter-popover > header svg { width: 17px; height: 17px; }
+  .feed-filter-popover > label { min-width: 0; display: grid; gap: 6px; color: #c8d8cb; font-size: 12px; }
+  .feed-filter-popover .shared-picker { width: 100%; min-width: 0; }
+  .feed-filter-popover .shared-picker > summary { width: 100%; min-width: 0; min-height: 40px; overflow: hidden; border-color: #31503a; border-radius: 9px; background: #080d09; color: #e6f5e9; padding: 0 10px; }
+  .feed-filter-popover .shared-picker > summary > span { min-width: 0; overflow: hidden; color: inherit; text-overflow: ellipsis; white-space: nowrap; }
+  .feed-filter-popover .shared-picker > summary > svg { flex: 0 0 16px; color: #65d982; }
+  .feed-filter-popover .shared-picker-options { position: absolute; top: calc(100% + 5px); right: 0; left: 0; z-index: 2; width: 100%; max-height: 220px; border-color: #31503a; border-radius: 10px; background: #0a100c; box-shadow: 0 12px 28px #0009; }
+  .feed-filter-popover .shared-picker-options button { min-height: 40px; color: #e6f5e9; }
+  .feed-filter-popover .shared-picker-options button:hover, .feed-filter-popover .shared-picker-options button[aria-selected='true'] { background: #153d20; color: #91f0a8; }
+  .feed-filter-popover input { min-width: 0; min-height: 40px; border-color: #31503a; border-radius: 9px; background: #080d09; color: #f0fff2; padding: 8px 10px; }
+  .feed-filter-popover input:focus-visible, .feed-filter-popover .shared-picker > summary:focus-visible { outline: 2px solid #4ade80; outline-offset: 1px; }
+  .feed-filter-popover fieldset { min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; border: 1px solid #31503a; border-radius: 10px; margin: 0; padding: 8px; }
+  .feed-filter-popover fieldset legend { padding: 0 5px; color: #d6e9d9; font-size: 12px; }
+  .feed-filter-popover fieldset label { min-width: 0; display: grid; gap: 5px; color: #bcd0c0; }
+  .feed-post-more > div.feed-post-more-menu { width: min(240px, calc(100vw - 76px)); max-height: min(420px, calc(100dvh - 160px)); overflow: auto; border-color: #31503a; border-radius: 13px; background: #101712; color: #e6f5e9; padding: 8px; box-shadow: 0 18px 42px #000a; }
+  .feed-post-more-menu > header { min-height: 32px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1px solid #263d2b; margin: 0 0 5px; padding: 0 2px 5px 7px; color: #dcecdf; font-size: 12px; }
+  .feed-post-more-menu > header button { width: 30px; height: 30px; display: grid; flex: 0 0 30px; place-items: center; border: 1px solid #31503a; border-radius: 9px; background: #0b110d; color: #59d77b; padding: 0; cursor: pointer; }
+  .feed-post-more-menu > header svg { width: 17px; height: 17px; }
+  .feed-post-more > div.feed-post-more-menu > button.feed-more-menu-action { width: 100%; min-height: 38px; display: flex; align-items: center; gap: 9px; border: 0; border-radius: 8px; background: transparent; color: #e6f5e9; padding: 7px 9px; font-size: 12px; text-align: left; }
+  .feed-post-more-menu > button.feed-more-menu-action:hover, .feed-post-more-menu > button.feed-more-menu-action:focus-visible { background: #173b20; color: #9af0ad; }
+  .feed-post-more-menu > button.feed-more-menu-action svg { width: 16px; height: 16px; flex: 0 0 auto; color: #6ddd89; }
 }
