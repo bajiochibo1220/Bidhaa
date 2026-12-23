@@ -1302,7 +1302,7 @@ export default function HomePage() {
                     <span className="feed-action-count">{new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(action === 'comment' ? post.counts?.comments ?? 0 : action === 'share' ? post.counts?.shares ?? 0 : action === 'save' ? post.counts?.saves ?? 0 : 0)}</span>
                   </button>
                 ))}
-                <details className="feed-post-more" onClick={(event) => { if (event.target instanceof HTMLElement && event.target.closest('button')) event.currentTarget.open = false; }}>
+                <details className="feed-post-more" onClick={(event) => { if (event.target instanceof Element && event.target.closest('button')) event.currentTarget.open = false; }}>
                   <summary aria-label="More post actions">More</summary>
                   <div className="feed-post-more-menu" role="group" aria-label="More post actions">
                     <header><strong>Post actions</strong><button type="button" aria-label="Close post actions"><FeedIcon name="close"/></button></header>
