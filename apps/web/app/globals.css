@@ -2482,3 +2482,8 @@ body:has(.feed-page) .chat-launcher { display: grid; }
   .feed-media-frame { background: #030403; }
   .businesses-page.businesses-home { width: 100%; min-height: calc(100dvh - 56px - 54px - env(safe-area-inset-bottom)); padding: 18px 12px 24px; }
 }
+/* The general content rule caps main sections; these two surfaces deliberately span the viewport. */
+.content-column:has(.feed-page) main > .feed-page,
+.content-column:has(.businesses-page) main > .businesses-page { width: 100%; max-width: none; margin-right: 0; margin-left: 0; }
+.content-column:has(.feed-page) main { background: #050706; }
+.content-column:has(.businesses-page) main { background-color: #eadcb8; }
