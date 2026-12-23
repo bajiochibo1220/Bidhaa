@@ -1,9 +1,36 @@
 'use client';
 
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { getSocialMediaKind, type SocialMediaKind } from '../../../../domains/social-platform/src/media/index.ts';
 import Picker, { type PickerOption } from '../Picker';
 const MAX_IMAGES = 10;
 const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
+const MAX_DOCUMENT_BYTES = 25 * 1024 * 1024;
+const MAX_AUDIO_SECONDS = 300;
+
+type PostMediaKind = SocialMediaKind;
+const FILE_MIME_TYPES: Readonly<Record<string, string>> = Object.freeze({
+  jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif',
+  mp4: 'video/mp4', webm: 'video/webm',
+  mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', aac: 'audio/aac', ogg: 'audio/ogg',
+  pdf: 'application/pdf', txt: 'text/plain', csv: 'text/csv', rtf: 'application/rtf', doc: 'application/msword',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', xls: 'application/vnd.ms-excel',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', ppt: 'application/vnd.ms-powerpoint',
+  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+});
+
+function fileExtension(file: File): string {
+  return file.name.split('.').at(-1)?.toLowerCase() ?? '';
+}
+
+function postMediaKind(file: File): PostMediaKind | null {
+  return getSocialMediaKind(fileExtension(file));
+}
+
+function uploadContentType(file: File, kind: PostMediaKind): string {
+  const expectedPrefix = kind === 'photo' ? 'image/' : kind === 'video' ? 'video/' : kind === 'audio' ? 'audio/' : '';
+  return file.type && (!expectedPrefix || file.type.startsWith(expectedPrefix)) ? file.type : FILE_MIME_TYPES[fileExtension(file)] ?? 'application/octet-stream';
+}
 
 async function compressImage(file: File): Promise<File> {
   if (!('createImageBitmap' in window) || file.size < 700 * 1024) return file;
@@ -32,6 +59,17 @@ function videoDuration(file: File): Promise<number> {
   });
 }
 
+function audioDuration(file: File): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const audio = document.createElement('audio');
+    audio.preload = 'metadata';
+    audio.onloadedmetadata = () => { URL.revokeObjectURL(url); resolve(audio.duration); };
+    audio.onerror = () => { URL.revokeObjectURL(url); reject(new Error('This audio file could not be opened.')); };
+    audio.src = url;
+  });
+}
+
 export default function CreatePostPage() {
   const [body, setBody] = useState('');
   const [format, setFormat] = useState('text');
@@ -56,7 +94,7 @@ export default function CreatePostPage() {
       setBody(draft.body ?? '');
       setTitle(draft.title ?? '');
       setMediaUrls(restoredMedia);
-      setFormat(restoredMedia.length ? draft.format === 'video' ? 'video' : 'photo' : 'text');
+      setFormat(restoredMedia.length ? ['photo', 'video', 'audio', 'file'].includes(draft.format ?? '') ? draft.format! : 'photo' : 'text');
     } catch { window.localStorage.removeItem('bidhaalink-post-draft'); }
   }, []);
 
@@ -70,29 +108,31 @@ export default function CreatePostPage() {
     if (!files.length) return;
     setStatus(''); setUploading(true);
     try {
-      const firstIsVideo = files[0]?.type.startsWith('video/') ?? false;
-      if (files.some((file) => file.type.startsWith('video/') !== firstIsVideo)) throw new Error('Add photos or a video, not both in one post.');
-      const isVideo = firstIsVideo;
-      if (isVideo && (files.length !== 1 || mediaUrls.length > 0)) throw new Error('Add one video per post.');
-      if (format === 'video' && !isVideo) throw new Error('Remove the video before adding photos.');
-      if (format === 'photo' && isVideo) throw new Error('Remove the photos before adding a video.');
-      if (!isVideo && mediaUrls.length + files.length > MAX_IMAGES) throw new Error('You can add up to 10 images to a post.');
+      const kind = files[0] ? postMediaKind(files[0]) : null;
+      if (!kind || files.some((file) => postMediaKind(file) !== kind)) throw new Error('Choose supported files of one type per post: photos, video, audio or documents.');
+      if (format !== 'text' && format !== kind) throw new Error(`Remove the attached ${format} before adding ${kind === 'file' ? 'documents' : kind}.`);
+      if ((kind === 'video' || kind === 'audio') && (files.length !== 1 || mediaUrls.length > 0)) throw new Error(`Add one ${kind} file per post.`);
+      if (files.length + mediaUrls.length > MAX_IMAGES) throw new Error('You can attach up to 10 files to a post.');
       const uploaded: string[] = [];
       for (let index = 0; index < files.length; index += 1) {
         const selectedFile = files[index];
         if (!selectedFile) continue;
         let file: File = selectedFile;
-        if (isVideo) {
-          if (!['video/mp4', 'video/webm'].includes(file.type) || file.size > MAX_VIDEO_BYTES) throw new Error('Choose an MP4 or WebM video up to 50 MB.');
+        if (kind === 'video') {
+          if (file.size > MAX_VIDEO_BYTES) throw new Error('Videos can be up to 50 MB.');
           if (await videoDuration(file) > 90) throw new Error('Videos must be 90 seconds or shorter.');
-        } else {
-          if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) throw new Error('Choose a JPEG, PNG or WebP image.');
-          file = await compressImage(file);
+        } else if (kind === 'audio') {
+          if (file.size > MAX_VIDEO_BYTES) throw new Error('Audio files can be up to 50 MB.');
+          if (await audioDuration(file) > MAX_AUDIO_SECONDS) throw new Error('Audio files must be five minutes or shorter.');
+        } else if (kind === 'photo') {
+          if (fileExtension(file) !== 'gif') file = await compressImage(file);
           if (file.size > 10 * 1024 * 1024) throw new Error('Each image must be 10 MB or smaller after compression.');
+        } else if (file.size > MAX_DOCUMENT_BYTES) {
+          throw new Error('Documents can be up to 25 MB.');
         }
         setUploadProgress(`Uploading ${index + 1} of ${files.length}…`);
-        const signResponse = await fetch('/api/feed/media/sign', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ contentType: file.type, size: file.size }) });
-        const signed = await signResponse.json() as { uploadUrl?: string; apiKey?: string; signature?: string; resourceType?: 'image' | 'video'; publicId?: string; parameters?: Record<string, string>; error?: string };
+        const signResponse = await fetch('/api/feed/media/sign', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ contentType: uploadContentType(file, kind), fileName: file.name, size: file.size }) });
+        const signed = await signResponse.json() as { uploadUrl?: string; apiKey?: string; signature?: string; resourceType?: 'image' | 'video' | 'raw'; publicId?: string; parameters?: Record<string, string>; error?: string };
         if (signResponse.status === 401) { window.location.assign('/login?next=%2Fcreate'); return; }
         if (!signResponse.ok || !signed.uploadUrl || !signed.apiKey || !signed.signature || !signed.resourceType || !signed.publicId || !signed.parameters) throw new Error(signed.error ?? 'Media upload could not be prepared.');
         const formData = new FormData(); formData.append('file', file); formData.append('api_key', signed.apiKey); formData.append('signature', signed.signature);
@@ -107,8 +147,9 @@ export default function CreatePostPage() {
         uploaded.push(confirmed.mediaUrl);
       }
       setMediaUrls((current) => [...current, ...uploaded]);
-      setFormat(isVideo ? 'video' : 'photo');
-      setStatus(`${uploaded.length} ${isVideo ? 'video' : uploaded.length === 1 ? 'image' : 'images'} attached.`);
+      setFormat(kind);
+      const kindLabel = kind === 'photo' ? uploaded.length === 1 ? 'photo' : 'photos' : kind === 'file' ? uploaded.length === 1 ? 'document' : 'documents' : kind;
+      setStatus(`${uploaded.length} ${kindLabel} attached.`);
     } catch (error) { setStatus(error instanceof Error ? error.message : 'Media could not be uploaded.'); }
     finally { setUploading(false); setUploadProgress(''); }
   }
@@ -138,7 +179,7 @@ export default function CreatePostPage() {
       <label>Title <span className="auth-optional">optional</span><input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={180} /></label>
       <label>Privacy<Picker label="Privacy" value={privacy} options={[{ value: 'public', label: 'Public' }, { value: 'followers', label: 'Followers' }, { value: 'friends', label: 'Friends' }, { value: 'private', label: 'Only me' }]} onChange={(value) => setPrivacy(value ?? 'public')}/></label>
       <fieldset className="composer-interactions"><legend>Interactions</legend><label><input type="checkbox" checked={allowComments} onChange={(event) => setAllowComments(event.target.checked)} />Allow comments</label><label><input type="checkbox" checked={allowShares} onChange={(event) => setAllowShares(event.target.checked)} />Allow shares</label><label><input type="checkbox" checked={allowSaves} onChange={(event) => setAllowSaves(event.target.checked)} />Allow saves</label></fieldset>
-      <div className="composer-upload"><label htmlFor="post-media">Add photos or a video<input id="post-media" ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" multiple onChange={(event) => void uploadFiles(event)} disabled={uploading || busy}/></label><small>Photos: up to 10 JPEG, PNG or WebP images, 10 MB each. Video: one MP4 or WebM, up to 50 MB and 90 seconds.</small>{uploadProgress && <p role="status">{uploadProgress}</p>}{mediaUrls.length > 0 && <ul aria-label="Attached media">{mediaUrls.map((url, index) => <li key={url}><span>Media {index + 1} attached</span><button type="button" onClick={() => removeMedia(url)} aria-label={`Remove media ${index + 1}`}>Remove</button></li>)}</ul>}</div>
+      <div className="composer-upload"><label htmlFor="post-media">Add photos, video, audio or documents<input id="post-media" ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,audio/mpeg,audio/wav,audio/mp4,audio/aac,audio/ogg,.pdf,.txt,.csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.rtf" multiple onChange={(event) => void uploadFiles(event)} disabled={uploading || busy}/></label><small>Photos: up to 10 JPEG, PNG, WebP or GIF images, 10 MB each. Video: one MP4/WebM up to 50 MB and 90 seconds. Audio: one MP3, WAV, M4A, AAC or OGG up to 50 MB and 5 minutes. Documents: PDF, TXT, CSV, Word, Excel, PowerPoint or RTF up to 25 MB each.</small>{uploadProgress && <p role="status">{uploadProgress}</p>}{mediaUrls.length > 0 && <ul aria-label="Attached media">{mediaUrls.map((url, index) => <li key={url}><span>Media {index + 1} attached</span><button type="button" onClick={() => removeMedia(url)} aria-label={`Remove media ${index + 1}`}>Remove</button></li>)}</ul>}</div>
       {status && <p role={status.includes('attached') ? 'status' : 'alert'} className="auth-message">{status}</p>}
       <div className="composer-actions"><button type="submit" disabled={busy || uploading}>{busy ? 'Publishing…' : 'Publish to the feed'}</button><a href="/">Cancel</a></div>
     </form>

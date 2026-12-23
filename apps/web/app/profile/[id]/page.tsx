@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 
 type ProfilePost = {
   readonly id: string;
-  readonly format: 'text' | 'photo' | 'video' | 'article';
+  readonly format: 'text' | 'photo' | 'video' | 'audio' | 'file' | 'article';
   readonly title: string | null;
   readonly body: string;
   readonly mediaUrl: string | null;
@@ -76,7 +76,7 @@ export default function ProfilePage({ params }: { params: Promise<{ id: string }
       });
       return <article className="customer-profile-post" key={post.id}>
         {post.title && <h3>{post.title}</h3>}
-        {media && post.format === 'video' ? <video src={media} controls playsInline preload="none" aria-label={post.mediaAlt ?? 'Post video'} /> : media ? <img src={media} alt={post.mediaAlt ?? ''} loading="lazy" decoding="async" /> : null}
+        {media && post.format === 'video' ? <video src={media} controls playsInline preload="none" aria-label={post.mediaAlt ?? 'Post video'} /> : media && post.format === 'audio' ? <audio src={media} controls preload="none" aria-label={post.title ?? 'Post audio'} /> : media && post.format === 'file' ? <a href={media} target="_blank" rel="noopener noreferrer">{post.title ?? 'Open attached document'}</a> : media ? <img src={media} alt={post.mediaAlt ?? ''} loading="lazy" decoding="async" /> : null}
         {post.body && <p>{post.body}</p>}
       </article>;
     })}</div> : <p className="customer-profile-empty">No public posts yet.</p>}

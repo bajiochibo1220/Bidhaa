@@ -1,8 +1,9 @@
 import { cloudinarySettings } from '../../business-applications/documents/_cloudinary';
 
-export async function verifySocialAsset(publicId: string, resourceType: 'image' | 'video', ownerId: string) {
+export async function verifySocialAsset(publicId: string, resourceType: 'image' | 'video' | 'raw', ownerId: string) {
   const settings = cloudinarySettings();
-  if (!settings || !publicId.startsWith(`bidhaalink_social_${ownerId}_`) || !/^[A-Za-z0-9_-]+$/u.test(publicId)) return null;
+  const ownerPrefix = `bidhaalink/social/bidhaalink_social_${ownerId}_`;
+  if (!settings || !publicId.startsWith(ownerPrefix) || !/^bidhaalink\/social\/bidhaalink_social_[A-Za-z0-9_-]+$/u.test(publicId)) return null;
   const endpoint = `https://api.cloudinary.com/v1_1/${encodeURIComponent(settings.cloudName)}/resources/${resourceType}/upload/${encodeURIComponent(publicId)}`;
   try {
     const response = await fetch(endpoint, { headers: { authorization: `Basic ${Buffer.from(`${settings.apiKey}:${settings.apiSecret}`).toString('base64')}` }, signal: AbortSignal.timeout(5_000), cache: 'no-store' });

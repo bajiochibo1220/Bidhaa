@@ -1946,6 +1946,11 @@ body:has(.feed-page) .chat-launcher { display: grid; }
 .feed-media-text { width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; gap: 18px; padding: clamp(20px, 6vw, 70px); color: #f5f7f5; background: radial-gradient(ellipse at 50% 42%, #243329, #050706 72%); }
 .feed-media-text span { color: #a9d8b5; font-size: 13px; text-transform: uppercase; letter-spacing: .12em; }
 .feed-media-text p { max-width: 680px; margin: 0; font-size: clamp(22px, 3.2vw, 42px); line-height: 1.22; }
+.feed-audio-card, .feed-file-card { width: min(100% - 40px, 680px); display: flex; flex-direction: column; gap: 16px; border: 1px solid #ffffff2b; border-radius: 16px; background: #17231b; color: #f5f7f5; padding: clamp(20px, 5vw, 42px); text-decoration: none; }
+.feed-audio-card > span, .feed-file-card > span, .feed-file-card > small { color: #c3d4c7; }
+.feed-audio-card audio { width: 100%; }
+.feed-file-card strong { font-size: clamp(20px, 3vw, 30px); overflow-wrap: anywhere; }
+.feed-file-card:hover strong { text-decoration: underline; }
 .feed-media-dots { position: absolute; z-index: 2; bottom: 14px; left: 50%; display: flex; gap: 7px; transform: translateX(-50%); }
 .feed-media-dots button { width: 7px; height: 7px; border: 0; border-radius: 50%; background: #ffffff7a; padding: 0; }
 .feed-media-dots button[aria-current='true'] { background: #fff; transform: scale(1.25); }

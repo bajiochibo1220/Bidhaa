@@ -7,7 +7,7 @@ type FeedPost = {
   authorId: string;
   authorName: string;
   authorVerified: boolean;
-  format: 'text' | 'photo' | 'video' | 'article';
+  format: 'text' | 'photo' | 'video' | 'audio' | 'file' | 'article';
   category: string;
   title?: string;
   body: string;
@@ -100,6 +100,8 @@ export default function FeedPostPage({ params }: { params: Promise<{ id: string 
           {!post.title && <h1 id="feed-detail-title" className="visually-hidden">Social feed post</h1>}
           {post.format === 'photo' && post.mediaUrl && <img src={post.mediaUrl} alt={post.mediaAlt ?? ''} />}
           {post.format === 'video' && post.mediaUrl && <video controls preload="metadata" aria-label={post.mediaAlt ?? 'Feed video'}><source src={post.mediaUrl} /></video>}
+          {post.format === 'audio' && post.mediaUrl && <audio controls preload="none" aria-label={post.title ?? 'Feed audio'} src={post.mediaUrl} />}
+          {post.format === 'file' && post.mediaUrl && <a href={post.mediaUrl} target="_blank" rel="noopener noreferrer">{post.title ?? 'Open attached document'}</a>}
           <p>{post.body}</p>
           <footer>
             <span>{post.category}</span>

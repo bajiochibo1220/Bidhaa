@@ -122,3 +122,10 @@
 
 - Follow `The fixing prompts.pdf` and the root `AGENTS.md` order: finish shared kernel, Social, and Health before Education or other categories.
 - Keep all unresolved external integrations and verification gaps explicit. Source presence is not production evidence.
+
+## Social media attachments
+
+- Fixed Cloudinary signed upload IDs to include the `bidhaalink/social/` prefix used by Cloudinary, so image uploads can be verified after upload.
+- Added support for photos, videos, audio, and common document formats (PDF, text, office documents, and spreadsheets) in Social posts, including server-side type, size, and duration checks.
+- Added audio and file post formats to the database enum; applied and recorded migration `20261223000200_social_media_attachments` in the configured Neon database.
+- Local web typecheck, focused social media tests, database schema validation, and production build pass. Live deployment and browser upload/post verification are pending.

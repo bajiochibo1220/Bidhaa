@@ -1,5 +1,5 @@
 export type SocialAuthorKind = 'user' | 'business' | 'institution';
-export type SocialPostFormat = 'text' | 'photo' | 'video' | 'article';
+export type SocialPostFormat = 'text' | 'photo' | 'video' | 'audio' | 'file' | 'article';
 export type SocialPostVisibility = 'public' | 'authorized' | 'private';
 export type SocialPostStatus = 'draft' | 'published' | 'archived';
 export type SocialCardType =
@@ -321,7 +321,7 @@ export function validateUserPostDraft(input: {
   if (!['public', 'followers', 'friends', 'private'].includes(input.privacy)) {
     throw new TypeError('Invalid post privacy');
   }
-  if (!['text', 'photo', 'video', 'reel', 'story', 'poll'].includes(input.format)) {
+  if (!['text', 'photo', 'video', 'audio', 'file', 'article', 'reel', 'story', 'poll'].includes(input.format)) {
     throw new TypeError('Invalid post format');
   }
 }

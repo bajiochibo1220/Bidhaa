@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { createDatabaseClient } from '@bidhaalink/database';
 import { normalizeComposerPublishState, validateUserPostDraft } from '../../../../../../domains/social-platform/src/feed/index.ts';
+import { socialPostFormatFromUpload } from '../../../../../../domains/social-platform/src/media/index.ts';
 import { DEFAULT_CATEGORIES } from '../../../../../../packages/shared-kernel/src/category-registry/index.ts';
 import { verifySocialAsset } from '../media/_cloudinary';
 import { resolveFeedActor } from '../_auth';
@@ -18,36 +19,44 @@ function secureMediaList(input: unknown): string[] | null {
 }
 
 async function verifyOwnedMedia(urls: readonly string[], ownerId: string, format: string): Promise<boolean> {
-  if (format === 'video' && urls.length !== 1) return false;
-  if (format === 'photo' && urls.length === 0) return false;
-  const mediaTypes = new Set<string>();
+  if (['video', 'audio'].includes(format) && urls.length !== 1) return false;
+  if (['photo', 'file'].includes(format) && urls.length === 0) return false;
   for (const value of urls) {
     let url: URL;
     try { url = new URL(value); } catch { return false; }
-    const match = url.pathname.match(/^\/[^/]+\/(image|video)\/upload\/(?:v\d+\/)?bidhaalink\/social\/([A-Za-z0-9_-]+)\.(jpg|jpeg|png|webp|mp4|webm)$/u);
-    if (!match || !match[1] || !match[2]) return false;
-    const resourceType = match[1] as 'image' | 'video';
-    const publicId = match[2];
+    const match = url.pathname.match(/^\/[^/]+\/(image|video|raw)\/upload\/(?:v\d+\/)?bidhaalink\/social\/([A-Za-z0-9_-]+)\.(jpg|jpeg|png|webp|gif|mp4|webm|mp3|wav|m4a|aac|ogg|pdf|txt|csv|doc|docx|xls|xlsx|ppt|pptx|rtf)$/u);
+    if (!match || !match[1] || !match[2] || !match[3]) return false;
+    const resourceType = match[1] as 'image' | 'video' | 'raw';
+    const extension = match[3];
+    const mediaFormat = socialPostFormatFromUpload(resourceType, extension);
+    if (!mediaFormat) return false;
+    if (mediaFormat !== format) return false;
+    const publicId = `bidhaalink/social/${match[2]}`;
     const media = await verifySocialAsset(publicId, resourceType, ownerId);
-    if (!media || media.secureUrl !== url.toString() || (resourceType === 'video' && (media.duration === null || media.duration > 90))) return false;
-    mediaTypes.add(resourceType);
+    const maxDuration = mediaFormat === 'audio' ? 300 : 90;
+    if (!media || media.secureUrl !== url.toString() || (resourceType === 'video' && (media.duration === null || media.duration > maxDuration))) return false;
   }
-  if (mediaTypes.size > 1 || (format === 'video' && !mediaTypes.has('video')) || (format === 'photo' && !mediaTypes.has('image'))) return false;
   return true;
 }
 
-function inferUserPostFormat(urls: readonly string[]): 'text' | 'photo' | 'video' | null {
+function inferUserPostFormat(urls: readonly string[]): 'text' | 'photo' | 'video' | 'audio' | 'file' | null {
   if (!urls.length) return 'text';
-  const resourceTypes = urls.map((value) => {
+  const formats = urls.map((value) => {
     try {
-      return new URL(value).pathname.match(/^\/[^/]+\/(image|video)\/upload\//u)?.[1] ?? null;
+      const match = new URL(value).pathname.match(/^\/[^/]+\/(image|video|raw)\/upload\/(?:v\d+\/)?bidhaalink\/social\/[A-Za-z0-9_-]+\.(jpg|jpeg|png|webp|gif|mp4|webm|mp3|wav|m4a|aac|ogg|pdf|txt|csv|doc|docx|xls|xlsx|ppt|pptx|rtf)$/u);
+      if (!match?.[1] || !match[2]) return null;
+      const resourceType = match[1];
+      const extension = match[2];
+      return socialPostFormatFromUpload(resourceType, extension);
     } catch {
       return null;
     }
   });
-  if (resourceTypes.some((type) => type === null) || new Set(resourceTypes).size !== 1) return null;
-  if (resourceTypes[0] === 'video') return urls.length === 1 ? 'video' : null;
-  return resourceTypes[0] === 'image' ? 'photo' : null;
+  if (formats.some((format) => format === null) || new Set(formats).size !== 1) return null;
+  const format = formats[0];
+  if (!format) return null;
+  if ((format === 'video' || format === 'audio') && urls.length !== 1) return null;
+  return format;
 }
 
 export async function POST(request: Request): Promise<Response> {
@@ -73,7 +82,7 @@ export async function POST(request: Request): Promise<Response> {
   const category = isCustomer ? '' : typeof body.category === 'string' ? body.category : '';
   const format = isCustomer ? inferredFormat ?? '' : typeof body.format === 'string' ? body.format : 'text';
   const cardType = isCustomer ? 'user_post' : cardTypes.includes(cardTypeInput) ? cardTypeInput : '';
-  if (text.length > 5000 || (!isCustomer && !DEFAULT_CATEGORIES.some((item) => item.slug === category)) || !['text', 'photo', 'video', 'article'].includes(format) || !cardType) return Response.json({ error: 'Check the post text, category, format and attached media.', code: 'VALIDATION' }, { status: 400 });
+  if (text.length > 5000 || (!isCustomer && !DEFAULT_CATEGORIES.some((item) => item.slug === category)) || !['text', 'photo', 'video', 'audio', 'file', 'article'].includes(format) || !cardType) return Response.json({ error: 'Check the post text, category, format and attached media.', code: 'VALIDATION' }, { status: 400 });
   if (isCustomer && body.cardType !== undefined && !['user_post', 'user-post'].includes(String(body.cardType))) return Response.json({ error: 'Customer accounts can only publish community posts.', code: 'FORBIDDEN' }, { status: 403 });
   try { validateUserPostDraft({ body: text, category, privacy, format, mediaCount: mediaUrls.length }); }
   catch (cause) { return Response.json({ error: cause instanceof Error ? cause.message : 'Check your post details.', code: 'VALIDATION' }, { status: 400 }); }
@@ -112,7 +121,7 @@ export async function POST(request: Request): Promise<Response> {
     const firstMedia = mediaUrls[0];
     const post = await database.socialFeedPost.create({ data: {
       id: randomUUID(), authorId: actor.id, authorName, authorKind, authorVerified,
-      ...(businessId ? { businessId } : {}), cardType: cardType as never, format: format as 'text' | 'photo' | 'video' | 'article', category,
+      ...(businessId ? { businessId } : {}), cardType: cardType as never, format: format as 'text' | 'photo' | 'video' | 'audio' | 'file' | 'article', category,
       body: text, ...(typeof body.title === 'string' && body.title.trim() ? { title: body.title.trim().slice(0, 180) } : {}),
       ...(firstMedia ? { mediaUrl: firstMedia } : {}), mediaUrls,
       ...(typeof body.mediaAlt === 'string' && body.mediaAlt.trim() ? { mediaAlt: body.mediaAlt.trim().slice(0, 240) } : {}),

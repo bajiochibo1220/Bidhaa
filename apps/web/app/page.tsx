@@ -23,7 +23,7 @@ type FeedPost = {
   authorName: string;
   authorKind: 'user' | 'business' | 'institution';
   authorVerified: boolean;
-  format: 'text' | 'photo' | 'video' | 'article';
+  format: 'text' | 'photo' | 'video' | 'audio' | 'file' | 'article';
   category: string;
   title?: string;
   body: string;
@@ -145,7 +145,7 @@ function FeedMedia({ post, onDoubleLike, onView }: { readonly post: FeedPost; re
   }, [post.format, current]);
 
   return <div className="feed-media-frame" ref={frameRef} onDoubleClick={onDoubleLike}>
-    {current && post.format === 'video' ? <video ref={videoRef} src={current} muted={muted} playsInline loop preload="none" aria-label={post.mediaAlt ?? 'Feed video'} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} /> : current ? <><img className="feed-media-blur" src={current} alt="" aria-hidden="true" decoding="async"/><img className="feed-media-main" src={current} alt={post.mediaAlt ?? ''} loading="lazy" decoding="async" fetchPriority="low"/></> : <div className="feed-media-text">{post.category && <span>{post.category}</span>}<p>{post.title ?? post.body}</p></div>}
+    {current && post.format === 'video' ? <video ref={videoRef} src={current} muted={muted} playsInline loop preload="none" aria-label={post.mediaAlt ?? 'Feed video'} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} /> : current && post.format === 'audio' ? <div className="feed-audio-card"><span>Audio post</span><audio src={current} controls preload="none" aria-label={post.title ?? 'Feed audio'} /></div> : current && post.format === 'file' ? <a className="feed-file-card" href={current} target="_blank" rel="noopener noreferrer" aria-label={post.title ? `Open ${post.title}` : 'Open attached document'}><span>Document attachment</span><strong>{post.title ?? 'Open document'}</strong><small>Opens in a new tab</small></a> : current ? <><img className="feed-media-blur" src={current} alt="" aria-hidden="true" decoding="async"/><img className="feed-media-main" src={current} alt={post.mediaAlt ?? ''} loading="lazy" decoding="async" fetchPriority="low"/></> : <div className="feed-media-text">{post.category && <span>{post.category}</span>}<p>{post.title ?? post.body}</p></div>}
     {post.format === 'video' && current && <div className="feed-video-controls"><button type="button" onClick={() => { const video = videoRef.current; if (!video) return; if (video.paused) void video.play().then(() => setPlaying(true)); else { video.pause(); setPlaying(false); } }} aria-label={playing ? 'Pause video' : 'Play video'}>{playing ? 'Pause' : 'Play'}</button><button type="button" onClick={() => setMuted((value) => !value)} aria-label={muted ? 'Unmute video' : 'Mute video'}>{muted ? 'Unmute' : 'Mute'}</button></div>}
     {media.length > 1 && <div className="feed-media-dots" aria-label="Post images">{media.map((item, itemIndex) => <button key={`${item}-${itemIndex}`} type="button" aria-label={`Show image ${itemIndex + 1}`} aria-current={itemIndex === index} onClick={() => setIndex(itemIndex)} />)}</div>}
   </div>;
