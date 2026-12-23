@@ -1,8 +1,16 @@
 export const SOCIAL_MEDIA_EXTENSIONS = Object.freeze({
   photo: Object.freeze(['jpg', 'jpeg', 'png', 'webp', 'gif'] as const),
-  video: Object.freeze(['mp4', 'webm'] as const),
+  video: Object.freeze(['mp4', 'webm', 'mov'] as const),
   audio: Object.freeze(['mp3', 'wav', 'm4a', 'aac', 'ogg'] as const),
   file: Object.freeze(['pdf', 'txt', 'csv', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'rtf'] as const),
+});
+
+export const SOCIAL_MEDIA_LIMITS = Object.freeze({
+  imageBytes: 20 * 1024 * 1024,
+  videoBytes: 100 * 1024 * 1024,
+  audioBytes: 100 * 1024 * 1024,
+  documentBytes: 50 * 1024 * 1024,
+  commentImageBytes: 5 * 1024 * 1024,
 });
 
 export type SocialMediaKind = keyof typeof SOCIAL_MEDIA_EXTENSIONS;

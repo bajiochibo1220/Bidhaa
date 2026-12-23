@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { createDatabaseClient } from '@bidhaalink/database';
 import { normalizeComposerPublishState, validateUserPostDraft } from '../../../../../../domains/social-platform/src/feed/index.ts';
-import { socialPostFormatFromUpload } from '../../../../../../domains/social-platform/src/media/index.ts';
+import { SOCIAL_MEDIA_LIMITS, socialPostFormatFromUpload } from '../../../../../../domains/social-platform/src/media/index.ts';
 import { DEFAULT_CATEGORIES } from '../../../../../../packages/shared-kernel/src/category-registry/index.ts';
 import { verifySocialAsset } from '../media/_cloudinary';
 import { resolveFeedActor } from '../_auth';
@@ -24,7 +24,7 @@ async function verifyOwnedMedia(urls: readonly string[], ownerId: string, format
   for (const value of urls) {
     let url: URL;
     try { url = new URL(value); } catch { return false; }
-    const match = url.pathname.match(/^\/[^/]+\/(image|video|raw)\/upload\/(?:v\d+\/)?bidhaalink\/social\/([A-Za-z0-9_-]+)\.(jpg|jpeg|png|webp|gif|mp4|webm|mp3|wav|m4a|aac|ogg|pdf|txt|csv|doc|docx|xls|xlsx|ppt|pptx|rtf)$/u);
+    const match = url.pathname.match(/^\/[^/]+\/(image|video|raw)\/upload\/(?:v\d+\/)?bidhaalink\/social\/([A-Za-z0-9_-]+)\.(jpg|jpeg|png|webp|gif|mp4|webm|mov|mp3|wav|m4a|aac|ogg|pdf|txt|csv|doc|docx|xls|xlsx|ppt|pptx|rtf)$/u);
     if (!match || !match[1] || !match[2] || !match[3]) return false;
     const resourceType = match[1] as 'image' | 'video' | 'raw';
     const extension = match[3];
@@ -33,8 +33,11 @@ async function verifyOwnedMedia(urls: readonly string[], ownerId: string, format
     if (mediaFormat !== format) return false;
     const publicId = `bidhaalink/social/${match[2]}`;
     const media = await verifySocialAsset(publicId, resourceType, ownerId);
+    const maxBytes = mediaFormat === 'photo' ? SOCIAL_MEDIA_LIMITS.imageBytes
+      : mediaFormat === 'video' ? SOCIAL_MEDIA_LIMITS.videoBytes
+        : mediaFormat === 'audio' ? SOCIAL_MEDIA_LIMITS.audioBytes : SOCIAL_MEDIA_LIMITS.documentBytes;
     const maxDuration = mediaFormat === 'audio' ? 300 : 90;
-    if (!media || media.secureUrl !== url.toString() || (resourceType === 'video' && (media.duration === null || media.duration > maxDuration))) return false;
+    if (!media || media.secureUrl !== url.toString() || media.bytes > maxBytes || (resourceType === 'video' && (media.duration === null || media.duration > maxDuration))) return false;
   }
   return true;
 }
@@ -43,7 +46,7 @@ function inferUserPostFormat(urls: readonly string[]): 'text' | 'photo' | 'video
   if (!urls.length) return 'text';
   const formats = urls.map((value) => {
     try {
-      const match = new URL(value).pathname.match(/^\/[^/]+\/(image|video|raw)\/upload\/(?:v\d+\/)?bidhaalink\/social\/[A-Za-z0-9_-]+\.(jpg|jpeg|png|webp|gif|mp4|webm|mp3|wav|m4a|aac|ogg|pdf|txt|csv|doc|docx|xls|xlsx|ppt|pptx|rtf)$/u);
+      const match = new URL(value).pathname.match(/^\/[^/]+\/(image|video|raw)\/upload\/(?:v\d+\/)?bidhaalink\/social\/[A-Za-z0-9_-]+\.(jpg|jpeg|png|webp|gif|mp4|webm|mov|mp3|wav|m4a|aac|ogg|pdf|txt|csv|doc|docx|xls|xlsx|ppt|pptx|rtf)$/u);
       if (!match?.[1] || !match[2]) return null;
       const resourceType = match[1];
       const extension = match[2];

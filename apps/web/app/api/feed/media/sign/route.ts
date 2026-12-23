@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { getSocialMediaKind } from '../../../../../../../domains/social-platform/src/media/index.ts';
+import { getSocialMediaKind, SOCIAL_MEDIA_LIMITS } from '../../../../../../../domains/social-platform/src/media/index.ts';
 import { consumeAuthAttempt } from '../../../auth/_runtime';
 import { cloudinarySettings, signUploadParameters } from '../../../business-applications/documents/_cloudinary';
 import { resolveFeedActor } from '../../_auth';
@@ -17,14 +17,18 @@ export async function POST(request: Request): Promise<Response> {
   if (body.purpose !== undefined && body.purpose !== 'comment') return Response.json({ error: 'Upload purpose is invalid.' }, { status: 400 });
   const isComment = body.purpose === 'comment';
   const kind = getSocialMediaKind(extension) ?? (['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(contentType) ? 'photo'
-    : ['video/mp4', 'video/webm'].includes(contentType) ? 'video'
+    : ['video/mp4', 'video/webm', 'video/quicktime'].includes(contentType) ? 'video'
       : ['audio/mpeg', 'audio/mp3', 'audio/wav', 'audio/x-wav', 'audio/mp4', 'audio/aac', 'audio/ogg'].includes(contentType) ? 'audio' : null);
   const resourceType = (kind === 'photo' || (isComment && ['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(contentType))) && contentType.startsWith('image/') ? 'image'
     : !isComment && kind === 'video' && contentType.startsWith('video/') ? 'video'
       : !isComment && kind === 'audio' && contentType.startsWith('audio/') ? 'video'
         : !isComment && kind === 'file' ? 'raw' : null;
-  const maxBytes = isComment ? 5 * 1024 * 1024 : resourceType === 'raw' ? 25 * 1024 * 1024 : resourceType === 'video' ? 50 * 1024 * 1024 : 10 * 1024 * 1024;
-  if (!resourceType || !Number.isSafeInteger(size) || size < 1 || size > maxBytes) return Response.json({ error: isComment ? 'Choose a JPEG, PNG, WebP or GIF image up to 5 MB.' : 'Choose supported photos, videos, audio or documents within the file size limits.' }, { status: 400 });
+  const maxBytes = isComment ? SOCIAL_MEDIA_LIMITS.commentImageBytes : resourceType === 'raw' ? SOCIAL_MEDIA_LIMITS.documentBytes : kind === 'audio' ? SOCIAL_MEDIA_LIMITS.audioBytes : resourceType === 'video' ? SOCIAL_MEDIA_LIMITS.videoBytes : SOCIAL_MEDIA_LIMITS.imageBytes;
+  if (!resourceType) return Response.json({ error: 'This file type is not supported. Choose a supported photo, video, audio file or document.' }, { status: 400 });
+  if (!Number.isSafeInteger(size) || size < 1 || size > maxBytes) {
+    const maxMb = Math.floor(maxBytes / (1024 * 1024));
+    return Response.json({ error: `This ${kind === 'file' ? 'document' : kind} is larger than the ${maxMb} MB upload limit.` }, { status: 400 });
+  }
   const settings = cloudinarySettings();
   if (!settings) return Response.json({ error: 'Social media storage is not configured yet.', code: 'MEDIA_STORAGE_UNCONFIGURED' }, { status: 503 });
   try {

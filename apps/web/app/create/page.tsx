@@ -1,17 +1,18 @@
 'use client';
 
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
-import { getSocialMediaKind, type SocialMediaKind } from '../../../../domains/social-platform/src/media/index.ts';
+import { getSocialMediaKind, SOCIAL_MEDIA_LIMITS, type SocialMediaKind } from '../../../../domains/social-platform/src/media/index.ts';
 import Picker, { type PickerOption } from '../Picker';
 const MAX_IMAGES = 10;
-const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
-const MAX_DOCUMENT_BYTES = 25 * 1024 * 1024;
+const MAX_VIDEO_BYTES = SOCIAL_MEDIA_LIMITS.videoBytes;
+const MAX_AUDIO_BYTES = SOCIAL_MEDIA_LIMITS.audioBytes;
+const MAX_DOCUMENT_BYTES = SOCIAL_MEDIA_LIMITS.documentBytes;
 const MAX_AUDIO_SECONDS = 300;
 
 type PostMediaKind = SocialMediaKind;
 const FILE_MIME_TYPES: Readonly<Record<string, string>> = Object.freeze({
   jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif',
-  mp4: 'video/mp4', webm: 'video/webm',
+  mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime',
   mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', aac: 'audio/aac', ogg: 'audio/ogg',
   pdf: 'application/pdf', txt: 'text/plain', csv: 'text/csv', rtf: 'application/rtf', doc: 'application/msword',
   docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', xls: 'application/vnd.ms-excel',
@@ -34,7 +35,8 @@ function uploadContentType(file: File, kind: PostMediaKind): string {
 
 async function compressImage(file: File): Promise<File> {
   if (!('createImageBitmap' in window) || file.size < 700 * 1024) return file;
-  const bitmap = await createImageBitmap(file);
+  let bitmap: ImageBitmap;
+  try { bitmap = await createImageBitmap(file); } catch { return file; }
   try {
     const scale = Math.min(1, 1920 / Math.max(bitmap.width, bitmap.height));
     const canvas = document.createElement('canvas');
@@ -119,16 +121,16 @@ export default function CreatePostPage() {
         if (!selectedFile) continue;
         let file: File = selectedFile;
         if (kind === 'video') {
-          if (file.size > MAX_VIDEO_BYTES) throw new Error('Videos can be up to 50 MB.');
+          if (file.size > MAX_VIDEO_BYTES) throw new Error('Videos can be up to 100 MB.');
           if (await videoDuration(file) > 90) throw new Error('Videos must be 90 seconds or shorter.');
         } else if (kind === 'audio') {
-          if (file.size > MAX_VIDEO_BYTES) throw new Error('Audio files can be up to 50 MB.');
+          if (file.size > MAX_AUDIO_BYTES) throw new Error('Audio files can be up to 100 MB.');
           if (await audioDuration(file) > MAX_AUDIO_SECONDS) throw new Error('Audio files must be five minutes or shorter.');
         } else if (kind === 'photo') {
           if (fileExtension(file) !== 'gif') file = await compressImage(file);
-          if (file.size > 10 * 1024 * 1024) throw new Error('Each image must be 10 MB or smaller after compression.');
+          if (file.size > SOCIAL_MEDIA_LIMITS.imageBytes) throw new Error('Each image must be 20 MB or smaller after compression.');
         } else if (file.size > MAX_DOCUMENT_BYTES) {
-          throw new Error('Documents can be up to 25 MB.');
+          throw new Error('Documents can be up to 50 MB.');
         }
         setUploadProgress(`Uploading ${index + 1} of ${files.length}…`);
         const signResponse = await fetch('/api/feed/media/sign', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ contentType: uploadContentType(file, kind), fileName: file.name, size: file.size }) });
@@ -138,7 +140,11 @@ export default function CreatePostPage() {
         const formData = new FormData(); formData.append('file', file); formData.append('api_key', signed.apiKey); formData.append('signature', signed.signature);
         for (const [key, value] of Object.entries(signed.parameters)) formData.append(key, value);
         const cloudResponse = await fetch(signed.uploadUrl, { method: 'POST', body: formData });
-        if (!cloudResponse.ok) throw new Error('Media could not be uploaded. Please check your connection and retry.');
+        if (!cloudResponse.ok) {
+          const failure = await cloudResponse.json().catch(() => null) as { error?: { message?: unknown } } | null;
+          const providerMessage = typeof failure?.error?.message === 'string' ? failure.error.message.slice(0, 220) : '';
+          throw new Error(providerMessage || 'Media could not be uploaded. Please check the file type, size and connection, then retry.');
+        }
         const cloudAsset = await cloudResponse.json() as { public_id?: string };
         if (cloudAsset.public_id !== signed.publicId) throw new Error('The uploaded file could not be verified.');
         const confirmResponse = await fetch('/api/feed/media/confirm', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ publicId: signed.publicId, resourceType: signed.resourceType }) });
@@ -179,7 +185,7 @@ export default function CreatePostPage() {
       <label>Title <span className="auth-optional">optional</span><input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={180} /></label>
       <label>Privacy<Picker label="Privacy" value={privacy} options={[{ value: 'public', label: 'Public' }, { value: 'followers', label: 'Followers' }, { value: 'friends', label: 'Friends' }, { value: 'private', label: 'Only me' }]} onChange={(value) => setPrivacy(value ?? 'public')}/></label>
       <fieldset className="composer-interactions"><legend>Interactions</legend><label><input type="checkbox" checked={allowComments} onChange={(event) => setAllowComments(event.target.checked)} />Allow comments</label><label><input type="checkbox" checked={allowShares} onChange={(event) => setAllowShares(event.target.checked)} />Allow shares</label><label><input type="checkbox" checked={allowSaves} onChange={(event) => setAllowSaves(event.target.checked)} />Allow saves</label></fieldset>
-      <div className="composer-upload"><label htmlFor="post-media">Add photos, video, audio or documents<input id="post-media" ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,audio/mpeg,audio/wav,audio/mp4,audio/aac,audio/ogg,.pdf,.txt,.csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.rtf" multiple onChange={(event) => void uploadFiles(event)} disabled={uploading || busy}/></label><small>Photos: up to 10 JPEG, PNG, WebP or GIF images, 10 MB each. Video: one MP4/WebM up to 50 MB and 90 seconds. Audio: one MP3, WAV, M4A, AAC or OGG up to 50 MB and 5 minutes. Documents: PDF, TXT, CSV, Word, Excel, PowerPoint or RTF up to 25 MB each.</small>{uploadProgress && <p role="status">{uploadProgress}</p>}{mediaUrls.length > 0 && <ul aria-label="Attached media">{mediaUrls.map((url, index) => <li key={url}><span>Media {index + 1} attached</span><button type="button" onClick={() => removeMedia(url)} aria-label={`Remove media ${index + 1}`}>Remove</button></li>)}</ul>}</div>
+      <div className="composer-upload"><label htmlFor="post-media">Add photos, video, audio or documents<input id="post-media" ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime,.mov,audio/mpeg,audio/wav,audio/mp4,audio/aac,audio/ogg,.pdf,.txt,.csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.rtf" multiple onChange={(event) => void uploadFiles(event)} disabled={uploading || busy}/></label><small>Photos: up to 10 JPEG, PNG, WebP or GIF images, 20 MB each. Video: one MP4, WebM or MOV up to 100 MB and 90 seconds. Audio: one MP3, WAV, M4A, AAC or OGG up to 100 MB and 5 minutes. Documents: PDF, TXT, CSV, Word, Excel, PowerPoint or RTF up to 50 MB each.</small>{uploadProgress && <p role="status">{uploadProgress}</p>}{mediaUrls.length > 0 && <ul aria-label="Attached media">{mediaUrls.map((url, index) => <li key={url}><span>Media {index + 1} attached</span><button type="button" onClick={() => removeMedia(url)} aria-label={`Remove media ${index + 1}`}>Remove</button></li>)}</ul>}</div>
       {status && <p role={status.includes('attached') ? 'status' : 'alert'} className="auth-message">{status}</p>}
       <div className="composer-actions"><button type="submit" disabled={busy || uploading}>{busy ? 'Publishing…' : 'Publish to the feed'}</button><a href="/">Cancel</a></div>
     </form>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import ChatPanel from './ChatPanel';
 
 interface AppShellProps {
@@ -27,6 +27,7 @@ const iconPaths: Readonly<Record<string, ReactNode>> = {
   user: <><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></>,
   wand: <><path d="m15 4 5 5M4 20 17 7M5 7l1 2 2 1-2 1-1 2-1-2-2-1 2-1zM17 14l1.2 2.8L21 18l-2.8 1.2L17 22l-1.2-2.8L13 18l2.8-1.2z"/></>,
   chevron: <path d="m7 10 5 5 5-5"/>,
+  close: <><path d="m18 6-12 12M6 6l12 12"/></>,
   plus: <path d="M12 5v14M5 12h14"/>,
   heart: <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/>,
   'heart-pulse': <><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.9-8.6"/><path d="M3 12h4l2-3 3 6 2-3h7"/></>,
@@ -63,6 +64,7 @@ export default function AppShell({ children }: AppShellProps) {
   const [chatOpen, setChatOpen] = useState(false);
   const [pathname, setPathname] = useState('/');
   const [currentUser, setCurrentUser] = useState<{ id: string; fullName: string; username: string; role: string } | null>(null);
+  const accountMenuRef = useRef<HTMLDetailsElement>(null);
 
   useEffect(() => {
     setPathname(window.location.pathname);
@@ -72,6 +74,23 @@ export default function AppShell({ children }: AppShellProps) {
     const savedPosition = Number(window.sessionStorage.getItem('bidhaalink-scroll-y') ?? '0');
     if (savedPosition > 0 && window.location.pathname === '/') window.scrollTo(0, savedPosition);
     return () => window.removeEventListener('scroll', saveScroll);
+  }, []);
+
+  useEffect(() => {
+    const closeAccountMenu = (event: PointerEvent) => {
+      if (!accountMenuRef.current?.contains(event.target as Node)) accountMenuRef.current?.removeAttribute('open');
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || !accountMenuRef.current?.open) return;
+      accountMenuRef.current.open = false;
+      accountMenuRef.current.querySelector('summary')?.focus();
+    };
+    document.addEventListener('pointerdown', closeAccountMenu);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', closeAccountMenu);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
   }, []);
 
   const isCommunityPage = pathname === '/' || pathname.startsWith('/businesses');
@@ -87,8 +106,8 @@ export default function AppShell({ children }: AppShellProps) {
           <a href="/inbox" aria-label="Messages"><Icon name="messages" /><span>Messages</span></a>
           <a href="/notifications" aria-label="Notifications"><Icon name="notifications" /><span>Notifications</span></a>
         </nav>
-        {currentUser ? <details className="account-menu"><summary aria-label={`Account: ${currentUser.fullName}`}><Icon name="user" /><span>{currentUser.fullName}</span></summary><div><a href={`/u/${encodeURIComponent(currentUser.username)}`}>Profile</a><a href="/settings">Settings</a><a href="/favourites">Favourites</a><a href="/cart">Cart</a>{kernelRouteLinks.filter((link) => link.href !== '/saved').map((link) => <a key={link.href} href={link.href}>{link.label}</a>)}<a href="/saved">Saved</a>{currentUser.role === 'provider' && <a href="/dashboard">My business</a>}<button type="button" onClick={async () => { await fetch('/api/auth/logout', { method: 'POST' }); window.location.assign('/'); }}>Sign out</button></div></details> : <div className="guest-actions" aria-label="Account"><a href="/login" aria-label="Login"><Icon name="login" /><span>Login</span></a><a href="/register" className="register-link" aria-label="Register"><Icon name="register" /><span>Register</span></a></div>}
         {pathname === '/' && currentUser && <a className="feed-create-trigger" href="/create" aria-label="Create a post"><Icon name="plus"/><span>Create</span></a>}
+        {currentUser ? <details className="account-menu" ref={accountMenuRef}><summary aria-label={`Account: ${currentUser.fullName}`}><Icon name="user" /><span>{currentUser.fullName}</span></summary><div><header><strong>Account</strong><button type="button" aria-label="Close account menu" onClick={() => { if (accountMenuRef.current) accountMenuRef.current.open = false; }}><Icon name="close"/></button></header><a href={`/u/${encodeURIComponent(currentUser.username)}`}>Profile</a><a href="/settings">Settings</a><a href="/favourites">Favourites</a><a href="/cart">Cart</a>{kernelRouteLinks.filter((link) => link.href !== '/saved').map((link) => <a key={link.href} href={link.href}>{link.label}</a>)}<a href="/saved">Saved</a>{currentUser.role === 'provider' && <a href="/dashboard">My business</a>}<button type="button" onClick={async () => { await fetch('/api/auth/logout', { method: 'POST' }); window.location.assign('/'); }}>Sign out</button></div></details> : <div className="guest-actions" aria-label="Account"><a href="/login" aria-label="Login"><Icon name="login" /><span>Login</span></a><a href="/register" className="register-link" aria-label="Register"><Icon name="register" /><span>Register</span></a></div>}
       </header>
 
       {isCommunityPage && (

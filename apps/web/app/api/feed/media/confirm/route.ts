@@ -1,5 +1,5 @@
 import { consumeAuthAttempt } from '../../../auth/_runtime';
-import { SOCIAL_MEDIA_EXTENSIONS } from '../../../../../../../domains/social-platform/src/media/index.ts';
+import { SOCIAL_MEDIA_EXTENSIONS, SOCIAL_MEDIA_LIMITS } from '../../../../../../../domains/social-platform/src/media/index.ts';
 import { verifySocialAsset } from '../_cloudinary';
 import { resolveFeedActor } from '../../_auth';
 
@@ -26,9 +26,12 @@ export async function POST(request: Request): Promise<Response> {
         ? ([...SOCIAL_MEDIA_EXTENSIONS.video, ...audioFormats] as readonly string[]).includes(assetFormat)
         : (SOCIAL_MEDIA_EXTENSIONS.file as readonly string[]).includes(assetFormat);
     const isAudio = resourceType === 'video' && (audioFormats as readonly string[]).includes(assetFormat);
-    const maxBytes = isComment ? 5 * 1024 * 1024 : resourceType === 'raw' ? 25 * 1024 * 1024 : resourceType === 'video' ? 50 * 1024 * 1024 : 10 * 1024 * 1024;
+    const maxBytes = isComment ? SOCIAL_MEDIA_LIMITS.commentImageBytes : resourceType === 'raw' ? SOCIAL_MEDIA_LIMITS.documentBytes : isAudio ? SOCIAL_MEDIA_LIMITS.audioBytes : resourceType === 'video' ? SOCIAL_MEDIA_LIMITS.videoBytes : SOCIAL_MEDIA_LIMITS.imageBytes;
     const maxDuration = isAudio ? 300 : 90;
-    if (!asset || asset.bytes < 1 || asset.bytes > maxBytes || !allowedFormat || (resourceType === 'video' && (asset.duration === null || asset.duration > maxDuration))) return Response.json({ error: 'The uploaded file could not be verified or exceeds the media limits.' }, { status: 400 });
+    if (!asset) return Response.json({ error: 'The upload did not finish processing. Please retry the upload.' }, { status: 400 });
+    if (asset.bytes < 1 || asset.bytes > maxBytes) return Response.json({ error: `The uploaded file is over the ${Math.floor(maxBytes / (1024 * 1024))} MB limit.` }, { status: 400 });
+    if (!allowedFormat) return Response.json({ error: 'The storage service returned an unsupported file format. Try a JPEG, PNG, WebP, GIF, MP4, WebM, supported audio file or common document.' }, { status: 400 });
+    if (resourceType === 'video' && (asset.duration === null || asset.duration > maxDuration)) return Response.json({ error: `Videos must be 90 seconds or shorter; audio must be five minutes or shorter.` }, { status: 400 });
     return Response.json({ mediaUrl: asset.secureUrl, resourceType, bytes: asset.bytes, duration: asset.duration }, { headers: { 'cache-control': 'no-store' } });
   } catch { return Response.json({ error: 'Uploaded media could not be verified.' }, { status: 503 }); }
 }
