@@ -955,6 +955,25 @@ export default function HomePage() {
     { value: 'all', label: 'All categories' }, ...categories.map((item) => ({ value: item.slug, label: item.name })),
   ];
 
+  useEffect(() => {
+    const receiveFeedView = (event: Event) => {
+      const view = (event as CustomEvent<unknown>).detail;
+      if (view !== 'for_you' && view !== 'following' && view !== 'nearby' && view !== 'trending') return;
+      if (view === 'nearby' && typeof navigator.geolocation !== 'undefined') {
+        navigator.geolocation.getCurrentPosition(
+          (position) => { setLatitude(position.coords.latitude); setLongitude(position.coords.longitude); setView(view); },
+          () => { setLocation('Nairobi'); setView(view); },
+          { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 },
+        );
+      } else {
+        if (view === 'nearby') setLocation('Nairobi');
+        setView(view);
+      }
+    };
+    window.addEventListener('bidhaalink-feed-view', receiveFeedView);
+    return () => window.removeEventListener('bidhaalink-feed-view', receiveFeedView);
+  }, []);
+
   const loadMore = useCallback(async () => {
     if (!nextCursor || loading || loadingMoreRef.current) return;
     loadingMoreRef.current = true; setLoadingMore(true);

@@ -2545,3 +2545,40 @@ body:has(.feed-page) .chat-launcher { display: grid; }
   .content-column:has(.feed-page) main { height: calc(100dvh - 56px - 54px - env(safe-area-inset-bottom)); }
   .content-column:has(.businesses-page) main { min-height: calc(100dvh - 56px - 54px - env(safe-area-inset-bottom)); }
 }
+@media (min-width: 1024px) {
+  .top-bar:has(.feed-shell-tabs) { display: grid; grid-template-columns: 185px minmax(300px, 1fr) auto auto; gap: 10px; }
+  .feed-shell-tabs { min-width: 0; height: 38px; display: flex; align-items: center; justify-content: flex-start; gap: 7px; overflow: hidden; }
+  .feed-shell-tabs button { min-height: 34px; flex: 0 0 auto; border: 0; border-radius: 9px; background: transparent; color: #245c39; padding: 0 9px; font: 650 12px Inter, ui-sans-serif, system-ui, sans-serif; white-space: nowrap; cursor: pointer; }
+  .feed-shell-tabs button:hover { background: #d8ecdb; }
+  .feed-shell-tabs button[aria-pressed='true'] { background: #e0f0e2; color: #126c3b; box-shadow: inset 0 -2px #168246; }
+  body:has(.feed-page) .feed-controls-card > .feed-tabs { display: none; }
+  .content-column:has(.feed-page) main,
+  .content-column:has(.feed-page) main > .feed-page { height: calc(100dvh - 56px - 50px); min-height: 0; }
+  .content-column:has(.feed-page) main > .feed-page { display: flex; flex-direction: column; gap: 0; padding: 0; }
+  .feed-layout, .feed-main-column { display: flex; flex: 1 1 auto; flex-direction: column; width: 100%; height: 100%; min-height: 0; }
+  .feed-controls-card { flex: 0 0 auto; min-height: 46px; padding: 5px 12px; border: 0; border-bottom: 1px solid #2a302c; border-radius: 0; background: #101411; }
+  .feed-category-row .feed-toolbar { margin: 0; }
+  .feed-category-menu > summary, .feed-search-label, .feed-refresh-button, .feed-filter-details summary { min-height: 36px; }
+  .feed-search-label { height: 36px; }
+  .feed-stream { flex: 1 1 0; width: 100%; height: auto; min-height: 0; }
+  .feed-card, .feed-post-seller, .feed-card-actions { background: #050706; }
+  .feed-card { grid-template-columns: minmax(180px, 22vw) minmax(0, 1fr) 58px; gap: 12px; }
+}
+@media (min-width: 1024px) and (max-width: 1240px) {
+  .top-bar:has(.feed-shell-tabs) { grid-template-columns: 150px minmax(280px, 1fr) auto auto; gap: 6px; }
+  .feed-shell-tabs { gap: 3px; }
+  .feed-shell-tabs button { padding-inline: 6px; font-size: 11px; }
+  .top-bar:has(.feed-shell-tabs) .header-shortcuts { gap: 0; }
+  .top-bar:has(.feed-shell-tabs) .header-shortcuts > a { padding-inline: 5px; font-size: 10px; }
+}
+@media (max-width: 1023px) {
+  .feed-shell-tabs { display: none; }
+  .content-column:has(.feed-page) main,
+  .content-column:has(.feed-page) main > .feed-page { height: calc(100dvh - 56px - 54px - env(safe-area-inset-bottom)); min-height: 0; }
+  .content-column:has(.feed-page) main { background: #050706; }
+  .content-column:has(.feed-page) main > .feed-page { display: flex; flex-direction: column; gap: 0; padding: 0; }
+  .feed-layout, .feed-main-column { display: flex; flex: 1 1 auto; flex-direction: column; height: 100%; min-height: 0; }
+  .feed-controls-card { min-height: 0; padding-block: 3px; }
+  .feed-stream { flex: 1 1 0; width: 100%; height: auto; min-height: 0; background: #050706; }
+  .feed-card, .feed-post-seller, .feed-card-actions { background: #050706; }
+}
