@@ -179,3 +179,6 @@
 - Mobile media/footer overlap: extended the media viewport underneath the fixed bottom navigation and made the dock background transparent, removing the opaque strip over the lower part of posts while keeping its controls fixed and clickable over media.
 
 - Mobile top and dock spacing: removed the empty signed-in header so feed tabs begin at the top of the app viewport, kept the search row directly beneath tabs, and made the profile plus five navigation icons occupy six equal footer columns. Account actions now wait for the auth session before rendering, preventing the temporary login/logout arrow flash.
+
+- Desktop feed media investigation: ran the local app at desktop dimensions and isolated the failure before rendering: /api/feed returns HTTP 500 FEED_UNAVAILABLE; the underlying Prisma query throws EACCES for SocialFeedPost. A desktop fixture with an image source loaded successfully (
+aturalWidth: 600) and produced a full-size media frame, so CSS sizing is not the source of the missing real posts. No UI patch was made without real feed data. Local DB permissions/availability must be restored to verify real desktop media. The deployed feed was not inspected because the approval review rejected a remote preview metadata request.
