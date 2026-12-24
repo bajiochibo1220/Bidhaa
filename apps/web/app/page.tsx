@@ -1263,6 +1263,7 @@ export default function HomePage() {
             <div ref={feedStreamRef} className="feed-stream" aria-label="Public social feed">
               {posts.map((post, postIndex) => (
                 <article className="feed-card" data-card-type={post.cardType ?? 'user-post'} key={post.id}>
+                  {post.format === 'photo' && (post.mediaUrls?.[0] ?? post.mediaUrl) && <img className="feed-media-backdrop" src={post.mediaUrls?.[0] ?? post.mediaUrl ?? ''} alt="" aria-hidden="true" loading={postIndex === 0 ? 'eager' : 'lazy'} decoding="async" />}
                   <div className="feed-post-seller">
                     <header className="feed-card-author">
                       <button type="button" className="feed-avatar-link" aria-label={`View ${post.authorName} profile`} onClick={() => saveAndNavigate(getFeedAuthorHref(post))}><span className="feed-avatar" aria-hidden="true">{post.authorAvatarUrl ? <img src={post.authorAvatarUrl} alt=""/> : post.authorName.trim().slice(0, 1).toUpperCase() || 'B'}</span></button>

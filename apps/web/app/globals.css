@@ -3747,6 +3747,17 @@ body:has(.feed-page) .feed-card-actions {
     background: #050706;
     scroll-snap-align: start;
   }
+  .feed-page .feed-card > .feed-media-backdrop {
+    position: absolute;
+    z-index: 0;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: blur(24px) brightness(.48);
+    transform: scale(1.06);
+    pointer-events: none;
+  }
   .feed-page .feed-media-frame {
     position: relative;
     inset: auto;
@@ -3904,11 +3915,11 @@ body:has(.feed-page) .feed-card-actions {
 }
 
 @media (max-width: 767px) {
-  body:has(.feed-page) .app-shell { height: 100dvh; min-height: 0; overflow: hidden; }
+  body:has(.feed-page) .app-shell { height: calc(100dvh + 54px + env(safe-area-inset-bottom)); min-height: 0; overflow: hidden; }
   body:has(.feed-page) .top-bar { position: relative; top: auto; flex: 0 0 50px; }
-  body:has(.feed-page) .content-column:has(.feed-page) { flex: 0 0 auto; width: 100%; height: calc(100dvh - 50px); min-height: 0; overflow: hidden; padding: 0; }
+  body:has(.feed-page) .content-column:has(.feed-page) { flex: 0 0 auto; width: 100%; height: calc(100dvh - 50px + 54px + env(safe-area-inset-bottom)); min-height: 0; overflow: hidden; padding: 0; }
   body:has(.feed-page):has(.account-control) .top-bar { display: contents; }
-  body:has(.feed-page):has(.account-control) .content-column:has(.feed-page) { height: 100dvh; }
+  body:has(.feed-page):has(.account-control) .content-column:has(.feed-page) { height: calc(100dvh + 54px + env(safe-area-inset-bottom)); }
   body:has(.feed-page) .content-column:has(.feed-page) main { height: 100%; min-height: 0; overflow: hidden; }
   body:has(.feed-page) .feed-page { height: 100%; min-height: 0; flex: 1 1 0; gap: 0; overflow: hidden; padding: 0; }
   body:has(.feed-page) .feed-page > .feed-heading { display: none !important; height: 0; min-height: 0; margin: 0; padding: 0; }
@@ -3916,12 +3927,13 @@ body:has(.feed-page) .feed-card-actions {
   body:has(.feed-page) .feed-page .feed-main-column { display: flex; flex: 1 1 0; flex-direction: column; width: 100%; height: 100%; min-height: 0; gap: 0; overflow: hidden; }
   body:has(.feed-page) .feed-page .feed-controls-card { position: relative; z-index: 30; flex: 0 0 auto; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: #050706; box-shadow: none; }
   body:has(.feed-page) .feed-page .feed-category-row { margin: 0; padding: 0 8px 4px; }
-  body:has(.feed-page) .feed-page .feed-stream { position: relative; flex: 1 1 0; width: 100%; height: auto; min-height: 0; margin: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior-y: contain; }
-  body:has(.feed-page) .account-control { position: fixed; z-index: 150; bottom: 0; left: 0; width: calc(100vw / 6); height: calc(54px + env(safe-area-inset-bottom)); display: grid; place-items: center; }
+  body:has(.feed-page) .feed-page .feed-stream { position: relative; flex: 1 1 0; width: 100%; height: auto; min-height: 0; margin: 0; border: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior-y: contain; }
+  body:has(.feed-page) .feed-page .feed-card { border: 0 !important; }
+  body:has(.feed-page) .account-control { position: fixed; z-index: 150; bottom: 0; left: 0; width: calc(100vw / 6); height: 54px; display: grid; place-items: center; }
   body:has(.feed-page) .account-control > .account-profile-link { position: static; left: auto; bottom: auto; width: 42px; height: 42px; color: #55dd78; }
   body:has(.feed-page) .account-control > .account-profile-link svg { width: 27px; height: 27px; }
   body:has(.feed-page) .account-popover { position: absolute; top: auto; right: auto; bottom: calc(100% + 9px); left: 0; width: min(220px, calc(100vw - 24px)); }
-  body:has(.feed-page) .bottom-nav { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); justify-content: stretch; gap: 0; padding: 0; border: 0; background: transparent !important; box-shadow: none; pointer-events: none; }
+  body:has(.feed-page) .bottom-nav { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); justify-content: stretch; gap: 0; height: 54px; min-height: 54px; padding: 0; border: 0; border-top: 1px solid #31513a; background: transparent !important; box-shadow: none; pointer-events: none; }
   body:has(.feed-page) .bottom-nav > a[aria-label='Social'] { grid-column: 2; }
   body:has(.feed-page) .bottom-nav > a[aria-label='Businesses'] { grid-column: 3; }
   body:has(.feed-page) .bottom-nav > a[aria-label='Jobs'] { grid-column: 4; }
