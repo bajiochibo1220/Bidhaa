@@ -50,10 +50,6 @@ function Icon({ name, className }: { name: string; className?: string }) {
   return <svg className={className} aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{iconPaths[name] ?? iconPaths.business}</svg>;
 }
 
-function BrandMark() {
-  return <span className="brand-mark" aria-hidden="true"><Icon name="business" /></span>;
-}
-
 export default function AppShell({ children }: AppShellProps) {
   const [chatOpen, setChatOpen] = useState(false);
   const pathname = usePathname() ?? '/';
@@ -95,16 +91,6 @@ export default function AppShell({ children }: AppShellProps) {
   return (
     <div className="app-shell">
       <a className="skip-link" href="#main-content">Skip to content</a>
-      <header className="top-bar">
-        <Link className="brand" href="/" aria-label="BidhaaLink social feed"><BrandMark /><span>BidhaaLink</span></Link>
-
-        <nav className="header-shortcuts" aria-label="Community links">
-          <Link href="/jobs" aria-label="Jobs"><Icon name="jobs" /><span>Jobs</span></Link>
-          <Link href="/inbox" aria-label="Messages"><Icon name="messages" /><span>Messages</span></Link>
-          <Link href="/notifications" aria-label="Notifications"><Icon name="notifications" /><span>Notifications</span></Link>
-        </nav>
-        {currentUser ? <div className="account-control nav-account-slot" ref={accountControlRef}><button className="account-profile-link" type="button" aria-label={`Profile and create menu for ${currentUser.fullName}`} aria-expanded={accountOpen} onClick={() => setAccountOpen((open) => !open)}><Icon name="user" /></button>{accountOpen && <div className="account-popover"><header><strong>Account</strong><button type="button" aria-label="Close account menu" onClick={() => setAccountOpen(false)}><Icon name="close"/></button></header><Link href={`/u/${encodeURIComponent(currentUser.username)}`} onClick={() => setAccountOpen(false)}>View profile</Link>{pathname === '/' && <Link className="account-create-link" href="/create" onClick={() => setAccountOpen(false)}><Icon name="plus"/><span>Create a post</span></Link>}</div>}</div> : sessionLoaded ? <div className="guest-actions nav-account-slot" aria-label="Account"><Link href="/login" aria-label="Login"><Icon name="login" /><span>Login</span></Link><Link href="/register" className="register-link" aria-label="Register"><Icon name="register" /><span>Register</span></Link></div> : <div className="guest-actions nav-account-slot nav-account-loading" aria-hidden="true"><span><Icon name="login" /></span><span><Icon name="register" /></span></div>}
-      </header>
 
       {isCommunityPage && (
         <button className="desktop-assistant-trigger" type="button" onClick={() => setChatOpen(true)}>
@@ -116,9 +102,15 @@ export default function AppShell({ children }: AppShellProps) {
       </div>
 
       <nav className="bottom-nav" aria-label="Main navigation">
+        <div className="account-control bottom-account-control" ref={accountControlRef}>
+          <button className="account-profile-link" type="button" aria-label={currentUser ? `Profile and create menu for ${currentUser.fullName}` : 'Account menu'} aria-expanded={accountOpen} aria-busy={!sessionLoaded} onClick={() => { if (sessionLoaded) setAccountOpen((open) => !open); }}><Icon name="user" /></button>
+          {accountOpen && sessionLoaded && <div className="account-popover"><header><strong>Account</strong><button type="button" aria-label="Close account menu" onClick={() => setAccountOpen(false)}><Icon name="close"/></button></header>{currentUser ? <><Link href={`/u/${encodeURIComponent(currentUser.username)}`} onClick={() => setAccountOpen(false)}>View profile</Link>{pathname === '/' && <Link className="account-create-link" href="/create" onClick={() => setAccountOpen(false)}><Icon name="plus"/><span>Create a post</span></Link>}</> : <><Link href="/login" onClick={() => setAccountOpen(false)}>Login</Link><Link href="/register" onClick={() => setAccountOpen(false)}>Register</Link></>}</div>}
+        </div>
         <Link href="/" aria-label="Social" aria-current={pathname === '/' ? 'page' : undefined}><Icon name="social" /></Link>
         <Link href="/businesses" aria-label="Businesses" aria-current={pathname.startsWith('/businesses') ? 'page' : undefined}><Icon name="business" /></Link>
-        <button className="dock-assistant-button" type="button" aria-label="Ask BidhaaLink" aria-expanded={chatOpen} onClick={() => setChatOpen((open) => !open)}><Icon name="wand" /></button>
+        <Link href="/jobs" aria-label="Jobs" aria-current={pathname.startsWith('/jobs') ? 'page' : undefined}><Icon name="jobs" /></Link>
+        <Link href="/notifications" aria-label="Notifications" aria-current={pathname.startsWith('/notifications') ? 'page' : undefined}><Icon name="notifications" /></Link>
+        <Link href="/inbox" aria-label="Messages" aria-current={pathname.startsWith('/inbox') ? 'page' : undefined}><Icon name="messages" /></Link>
       </nav>
 
       <ChatPanel open={chatOpen} onClose={() => setChatOpen(false)} />

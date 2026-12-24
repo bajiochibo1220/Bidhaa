@@ -3948,30 +3948,47 @@ body:has(.feed-page) .feed-card-actions {
 }
 
 /* Keep the shared navigation in one place across route changes and session hydration. */
-.nav-account-slot { box-sizing: border-box; width: 172px; min-width: 172px; flex: 0 0 172px; justify-content: flex-end; }
-.nav-account-loading { min-height: 40px; }
-.nav-account-loading > span { width: 36px; height: 36px; display: grid; place-items: center; color: currentColor; }
-.nav-account-loading svg { width: 19px; height: 19px; }
+.bottom-nav { position: fixed; z-index: 300; right: 0; bottom: 0; left: 0; width: 100%; height: 58px; min-height: 58px; display: grid !important; grid-template-columns: repeat(6, minmax(0, 1fr)) !important; align-items: center; justify-content: stretch; gap: 0; border-top: 1px solid #31513a; background: #050706; padding: 4px 12px; box-shadow: 0 -5px 18px #0005; }
+.bottom-nav > *, .bottom-nav > .bottom-account-control { min-width: 0; width: auto; height: 46px; min-height: 46px; display: grid; place-items: center; justify-self: stretch; border-radius: 10px; color: #62d27f; }
+.bottom-nav > a { text-decoration: none; }
+.bottom-nav > a[aria-current='page'] { background: #163b20; color: #9af0ad; }
+.bottom-nav > .bottom-account-control { position: relative; flex: initial; }
+.bottom-nav > .bottom-account-control > .account-profile-link { position: static; width: 42px; height: 42px; display: grid; place-items: center; border: 0; border-radius: 10px; background: transparent; color: #62d27f; padding: 0; cursor: pointer; }
+.bottom-nav > .bottom-account-control > .account-profile-link svg { width: 25px; height: 25px; }
+.bottom-nav > .bottom-account-control > .account-profile-link[aria-expanded='true'] { background: #163b20; color: #9af0ad; }
+.bottom-nav svg { width: 24px; height: 24px; }
+.bottom-account-control .account-popover { top: auto; right: auto; bottom: calc(100% + 8px); left: 0; width: min(220px, calc(100vw - 20px)); }
+.content-column:not(:has(.feed-page)) { padding-bottom: 58px; }
+.desktop-assistant-trigger { top: auto; right: auto; bottom: 68px; left: 12px; display: inline-flex !important; }
+body:has(.feed-page) .feed-page .feed-controls-card { position: sticky; top: 0; z-index: 260; flex: 0 0 auto; }
+body:has(.feed-page) .bottom-nav > .bottom-account-control { position: relative; inset: auto; z-index: 301; width: auto; height: 46px; min-height: 46px; }
+body:has(.feed-page) .bottom-nav .account-popover { position: absolute; top: auto; right: auto; bottom: calc(100% + 8px); left: 8px; }
 
 @media (max-width: 1023px) {
-  .top-bar { position: sticky !important; top: 0; z-index: 300; height: 50px; min-height: 50px; display: flex; align-items: center; justify-content: space-between; gap: 7px; }
-  .top-bar .brand { display: flex !important; align-items: center; gap: 7px; min-width: 34px; }
-  .top-bar .header-shortcuts { display: flex !important; align-items: center; justify-content: center; gap: 3px; margin-left: auto; }
-  .top-bar .nav-account-slot { width: 72px; min-width: 72px; flex-basis: 72px; }
-  .top-bar .nav-account-loading { color: #35c962; }
-  .top-bar .account-profile-link { position: static !important; width: 36px; height: 36px; }
-  .top-bar .guest-actions > a { width: 32px; min-width: 32px; height: 32px; min-height: 32px; padding: 0; }
-  .top-bar .guest-actions > a span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .bottom-nav { position: fixed; z-index: 110; right: 0; bottom: 0; left: 0; width: 100%; height: calc(54px + env(safe-area-inset-bottom)); min-height: calc(54px + env(safe-area-inset-bottom)); display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; align-items: center; justify-content: stretch; gap: 0; padding: 3px 18px env(safe-area-inset-bottom); }
-  .bottom-nav > a.mobile-utility-link { display: none !important; }
-  .bottom-nav > .dock-assistant-button { display: grid !important; }
-  .feed-inline-assistant { display: none !important; }
-  body:has(.feed-page) .top-bar { display: flex !important; }
-  body:has(.feed-page) .top-bar .brand, body:has(.feed-page) .top-bar .header-shortcuts { display: flex !important; }
-  body:has(.feed-page) .account-control { position: relative !important; inset: auto; width: 72px; height: auto; }
-  body:has(.feed-page) .content-column:has(.feed-page) { height: calc(100dvh - 50px); }
-  body:has(.feed-page) .bottom-nav { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; height: calc(54px + env(safe-area-inset-bottom)); min-height: calc(54px + env(safe-area-inset-bottom)); padding: 3px 18px env(safe-area-inset-bottom); }
-  body:has(.feed-page) .bottom-nav > a[aria-label='Social'] { grid-column: 1; grid-row: 1; }
-  body:has(.feed-page) .bottom-nav > a[aria-label='Businesses'] { grid-column: 2; grid-row: 1; }
-  body:has(.feed-page) .bottom-nav > .dock-assistant-button { grid-column: 3; grid-row: 1; }
+  .top-bar { display: none !important; }
+  .bottom-nav { height: calc(58px + env(safe-area-inset-bottom)); min-height: calc(58px + env(safe-area-inset-bottom)); padding: 4px 6px env(safe-area-inset-bottom); }
+  .bottom-nav > *, .bottom-nav > .bottom-account-control { height: 46px; min-height: 46px; }
+  .bottom-nav svg { width: 23px; height: 23px; }
+  .content-column:not(:has(.feed-page)) { padding-bottom: calc(58px + env(safe-area-inset-bottom)); }
+  .desktop-assistant-trigger { display: none !important; }
+  .feed-inline-assistant { position: fixed; z-index: 125; left: 10px; bottom: calc(66px + env(safe-area-inset-bottom)); width: 38px; min-width: 38px; height: 38px; display: grid !important; place-items: center; border: 1px solid #28683b; border-radius: 11px; background: #102719; color: #70e48b; padding: 0; box-shadow: 0 3px 12px #0008; animation: feed-assistant-blink 1.55s ease-in-out infinite; }
+  .feed-inline-assistant svg { width: 22px; height: 22px; }
+  body:has(.feed-page) .bottom-nav { background: transparent !important; box-shadow: none; pointer-events: auto; }
+  body:has(.feed-page) .bottom-nav > .bottom-account-control { grid-column: 1; grid-row: 1; }
+  body:has(.feed-page) .bottom-nav > a[aria-label='Social'] { grid-column: 2; grid-row: 1; }
+  body:has(.feed-page) .bottom-nav > a[aria-label='Businesses'] { grid-column: 3; grid-row: 1; }
+  body:has(.feed-page) .bottom-nav > a[aria-label='Jobs'] { grid-column: 4; grid-row: 1; }
+  body:has(.feed-page) .bottom-nav > a[aria-label='Notifications'] { grid-column: 5; grid-row: 1; }
+  body:has(.feed-page) .bottom-nav > a[aria-label='Messages'] { grid-column: 6; grid-row: 1; }
+  body:has(.feed-page) .bottom-nav > .bottom-account-control { position: relative; inset: auto; z-index: 301; width: auto; height: 46px; min-height: 46px; }
+  body:has(.feed-page) .bottom-nav .account-popover { position: absolute; top: auto; right: auto; bottom: calc(100% + 8px); left: 8px; }
+  body:has(.feed-page) .content-column:has(.feed-page), body:has(.feed-page) .content-column:has(.feed-page) main, body:has(.feed-page) .content-column:has(.feed-page) main > .feed-page { height: calc(100dvh - 58px - env(safe-area-inset-bottom)); min-height: 0; }
+}
+
+@media (min-width: 1024px) {
+  .content-column:not(:has(.feed-page)) { padding-bottom: 58px; }
+  body:has(.feed-page) .content-column:has(.feed-page) main, body:has(.feed-page) .content-column:has(.feed-page) main > .feed-page { height: calc(100dvh - 58px); min-height: 0; }
+  body:has(.feed-page) .content-column:has(.feed-page) main > .feed-page { display: flex; flex-direction: column; gap: 0; padding: 0; }
+  body:has(.feed-page) .feed-page .feed-layout, body:has(.feed-page) .feed-page .feed-main-column { display: flex; flex: 1 1 auto; flex-direction: column; width: 100%; height: 100%; min-height: 0; }
+  body:has(.feed-page) .feed-page .feed-stream { flex: 1 1 0; width: 100%; height: auto; min-height: 0; margin: 0; }
 }
