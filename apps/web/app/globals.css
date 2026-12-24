@@ -3699,7 +3699,7 @@ body:has(.feed-page) .feed-card-actions {
 @media (prefers-reduced-motion: reduce) { .feed-inline-assistant { animation: none; opacity: 1; } }
 
 @media (min-width: 768px) {
-  .feed-card { display: block; }
+  .feed-card { position: relative; display: block; flex: 0 0 100%; width: 100%; height: 100%; min-height: 0; overflow: hidden; }
   .feed-post-seller { position: absolute; z-index: 3; inset: 0; display: flex; justify-content: space-between; padding: 20px 22px; background: linear-gradient(180deg, #000c 0%, #0003 20%, transparent 42%, #0004 68%, #000d 100%); pointer-events: none; }
   .feed-post-seller .feed-card-author, .feed-post-seller .feed-commerce-actions, .feed-post-seller .feed-post-info { pointer-events: auto; }
   .feed-media-frame { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; }
