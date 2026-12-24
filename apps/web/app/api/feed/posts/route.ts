@@ -19,7 +19,8 @@ function secureMediaList(input: unknown): string[] | null {
 }
 
 async function verifyOwnedMedia(urls: readonly string[], ownerId: string, format: string): Promise<boolean> {
-  if (['video', 'audio'].includes(format) && urls.length !== 1) return false;
+  if (format === 'audio' && urls.length !== 1) return false;
+  if (format === 'video' && (urls.length < 1 || urls.length > 10)) return false;
   if (['photo', 'file'].includes(format) && urls.length === 0) return false;
   for (const value of urls) {
     let url: URL;
@@ -36,8 +37,8 @@ async function verifyOwnedMedia(urls: readonly string[], ownerId: string, format
     const maxBytes = mediaFormat === 'photo' ? SOCIAL_MEDIA_LIMITS.imageBytes
       : mediaFormat === 'video' ? SOCIAL_MEDIA_LIMITS.videoBytes
         : mediaFormat === 'audio' ? SOCIAL_MEDIA_LIMITS.audioBytes : SOCIAL_MEDIA_LIMITS.documentBytes;
-    const maxDuration = mediaFormat === 'audio' ? 300 : 90;
-    if (!media || media.secureUrl !== url.toString() || media.bytes > maxBytes || (resourceType === 'video' && (media.duration === null || media.duration > maxDuration))) return false;
+    const maxDuration = mediaFormat === 'audio' ? 300 : SOCIAL_MEDIA_LIMITS.videoSeconds;
+    if (!media || media.secureUrl !== url.toString() || media.bytes > maxBytes || (resourceType === 'video' && (media.duration === null || media.duration <= 0 || media.duration > maxDuration))) return false;
   }
   return true;
 }

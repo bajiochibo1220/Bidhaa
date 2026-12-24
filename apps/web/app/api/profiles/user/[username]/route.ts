@@ -16,13 +16,13 @@ export async function GET(request: Request, context: { params: Promise<{ usernam
         OR: [{ username: requestedName.toLowerCase() }, { id: requestedName }],
       },
       select: {
-        id: true, username: true, bio: true, email: true, phoneE164: true, showEmail: true, showPhone: true, showLocation: true,
+        id: true, fullName: true, username: true, avatarUrl: true, bio: true, email: true, phoneE164: true, showEmail: true, showPhone: true, showLocation: true,
         continent: true, region: true, country: true, countryRegion: true, county: true, subCounty: true, ward: true,
       },
     });
     if (!account) return Response.json({ error: 'Profile not found.' }, { status: 404 });
 
-    const [posts, postCount, viewer] = await Promise.all([
+    const [posts, postCount, followerCount, followingCount, viewer] = await Promise.all([
       database.socialFeedPost.findMany({
         where: { authorId: account.id, authorKind: 'user', status: 'published', visibility: 'public', isDemo: false },
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
@@ -32,18 +32,24 @@ export async function GET(request: Request, context: { params: Promise<{ usernam
       database.socialFeedPost.count({
         where: { authorId: account.id, authorKind: 'user', status: 'published', visibility: 'public', isDemo: false },
       }),
+      database.socialFollow.count({ where: { followingId: account.id } }),
+      database.socialFollow.count({ where: { followerId: account.id } }),
       resolveFeedActor(request),
     ]);
 
     return Response.json({
       profile: {
         username: account.username,
+        fullName: account.fullName,
+        avatarUrl: account.avatarUrl,
         bio: account.bio,
         email: account.showEmail ? account.email : null,
         phone: account.showPhone ? account.phoneE164 : null,
         location: publicCustomerLocation(account, account.showLocation),
         viewerOwns: viewer?.userId === account.id,
         postCount,
+        followerCount,
+        followingCount,
       },
       posts: posts.map((post) => ({
         ...post,

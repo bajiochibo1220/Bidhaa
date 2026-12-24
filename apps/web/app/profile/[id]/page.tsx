@@ -15,13 +15,19 @@ type ProfilePost = {
 
 type PublicProfile = {
   readonly username: string;
+  readonly fullName: string;
+  readonly avatarUrl: string | null;
   readonly bio: string;
   readonly email: string | null;
   readonly phone: string | null;
   readonly location: string | null;
   readonly viewerOwns: boolean;
   readonly postCount: number;
+  readonly followerCount: number;
+  readonly followingCount: number;
 };
+
+type Connection = { readonly id: string; readonly name: string; readonly username: string; readonly avatarUrl: string | null };
 
 type ProfileResult = { readonly profile: PublicProfile; readonly posts: readonly ProfilePost[] };
 
@@ -31,6 +37,11 @@ export default function ProfilePage({ params }: { params: Promise<{ id: string }
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
+  const [connectionType, setConnectionType] = useState<'followers' | 'following' | null>(null);
+  const [connections, setConnections] = useState<readonly Connection[]>([]);
+  const [connectionCursor, setConnectionCursor] = useState<string | null>(null);
+  const [connectionLoading, setConnectionLoading] = useState(false);
+  const [connectionError, setConnectionError] = useState('');
 
   useEffect(() => {
     void params.then((value) => setId(value.id));
@@ -53,6 +64,34 @@ export default function ProfilePage({ params }: { params: Promise<{ id: string }
     return () => { active = false; };
   }, [id, retry]);
 
+  useEffect(() => {
+    if (!id || !connectionType) return;
+    let active = true;
+    setConnectionLoading(true);
+    setConnectionError('');
+    const params = new URLSearchParams({ type: connectionType });
+    void fetch(`/api/profiles/user/${encodeURIComponent(id)}/connections?${params}`, { cache: 'no-store' }).then(async (response) => {
+      const result = await response.json() as { people?: Connection[]; nextCursor?: string | null; error?: string };
+      if (!response.ok || !Array.isArray(result.people)) throw new Error(result.error ?? 'Connections could not be loaded.');
+      if (active) { setConnections(result.people); setConnectionCursor(result.nextCursor ?? null); }
+    }).catch((cause: unknown) => { if (active) setConnectionError(cause instanceof Error ? cause.message : 'Connections could not be loaded.'); }).finally(() => { if (active) setConnectionLoading(false); });
+    return () => { active = false; };
+  }, [connectionType, id]);
+
+  async function loadMoreConnections() {
+    if (!connectionType || !connectionCursor || connectionLoading) return;
+    setConnectionLoading(true);
+    try {
+      const params = new URLSearchParams({ type: connectionType, cursor: connectionCursor });
+      const response = await fetch(`/api/profiles/user/${encodeURIComponent(id)}/connections?${params}`, { cache: 'no-store' });
+      const result = await response.json() as { people?: Connection[]; nextCursor?: string | null; error?: string };
+      if (!response.ok || !Array.isArray(result.people)) throw new Error(result.error ?? 'Connections could not be loaded.');
+      setConnections((current) => [...current, ...result.people!]);
+      setConnectionCursor(result.nextCursor ?? null);
+    } catch (cause) { setConnectionError(cause instanceof Error ? cause.message : 'Connections could not be loaded.'); }
+    finally { setConnectionLoading(false); }
+  }
+
   if (loading) return <section className="customer-profile-page"><p role="status">Loading profile…</p></section>;
   if (error) return <section className="customer-profile-page"><p role="alert" className="auth-message">{error}</p><button className="feed-return" type="button" onClick={() => setRetry((value) => value + 1)}>Try again</button></section>;
   if (!profile) return <section className="customer-profile-page"><p role="status">This profile is not available.</p></section>;
@@ -60,8 +99,8 @@ export default function ProfilePage({ params }: { params: Promise<{ id: string }
   return <section className="customer-profile-page" aria-labelledby="customer-profile-title">
     <a className="feed-return" href="/">Back to Social</a>
     <header className="customer-profile-heading">
-      <span className="customer-profile-avatar" aria-hidden="true">{profile.profile.username.slice(0, 1).toUpperCase()}</span>
-      <div><p className="eyebrow">Customer profile</p><h1 id="customer-profile-title">@{profile.profile.username}</h1>{profile.profile.bio && <p>{profile.profile.bio}</p>}</div>
+      <span className="customer-profile-avatar" aria-hidden="true">{profile.profile.avatarUrl ? <img src={profile.profile.avatarUrl} alt=""/> : profile.profile.fullName.slice(0, 1).toUpperCase()}</span>
+      <div><p className="eyebrow">Customer profile</p><h1 id="customer-profile-title">{profile.profile.fullName}</h1><p>@{profile.profile.username}</p>{profile.profile.bio && <p>{profile.profile.bio}</p>}</div>
       {profile.profile.viewerOwns && <a href="/settings">Edit profile</a>}
       {(profile.profile.email || profile.profile.phone) && <div className="customer-profile-contact">
         {profile.profile.email && <a href={`mailto:${profile.profile.email}`}>Email</a>}
@@ -69,6 +108,8 @@ export default function ProfilePage({ params }: { params: Promise<{ id: string }
       </div>}
       {profile.profile.location && <p className="customer-profile-location">{profile.profile.location}</p>}
     </header>
+    <nav className="customer-profile-connections" aria-label="Profile connections"><button type="button" aria-pressed={connectionType === 'followers'} onClick={() => setConnectionType((current) => current === 'followers' ? null : 'followers')}><strong>{profile.profile.followerCount}</strong> Followers</button><button type="button" aria-pressed={connectionType === 'following'} onClick={() => setConnectionType((current) => current === 'following' ? null : 'following')}><strong>{profile.profile.followingCount}</strong> Following</button></nav>
+    {connectionType && <section className="customer-profile-connection-list" aria-label={connectionType}><h2>{connectionType === 'followers' ? 'Followers' : 'Following'}</h2>{connectionError && <p role="alert">{connectionError}</p>}{connections.length === 0 && !connectionLoading && !connectionError && <p>No accounts in this list yet.</p>}{connections.map((person) => <a key={person.id} href={`/u/${encodeURIComponent(person.username)}`}><span className="customer-profile-avatar" aria-hidden="true">{person.avatarUrl ? <img src={person.avatarUrl} alt=""/> : person.name.slice(0, 1).toUpperCase()}</span><span><strong>{person.name}</strong><small>@{person.username}</small></span></a>)}{connectionLoading && <p role="status">Loading accounts…</p>}{connectionCursor && !connectionLoading && <button type="button" onClick={() => void loadMoreConnections()}>Load more</button>}</section>}
     <div className="customer-profile-posts-heading"><h2>Posts</h2><span>{profile.profile.postCount}</span></div>
     {profile.posts.length ? <div className="customer-profile-posts">{profile.posts.map((post) => {
       const media = [...post.mediaUrls, ...(post.mediaUrl && !post.mediaUrls.includes(post.mediaUrl) ? [post.mediaUrl] : [])].find((url) => {

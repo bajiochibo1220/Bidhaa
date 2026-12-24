@@ -2,9 +2,11 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { customerLocationFields, emptyCustomerLocation, type CustomerLocation } from '../customer-location';
+import { uploadSocialAsset } from '../social-upload';
 
 type AccountProfile = {
   readonly username: string;
+  readonly avatarUrl: string | null;
   readonly bio: string;
   readonly email: string | null;
   readonly phoneE164: string | null;
@@ -18,6 +20,8 @@ export default function SettingsPage() {
   const [profile, setProfile] = useState<AccountProfile | null>(null);
   const [username, setUsername] = useState('');
   const [bio, setBio] = useState('');
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [avatarBusy, setAvatarBusy] = useState(false);
   const [showEmail, setShowEmail] = useState(false);
   const [showPhone, setShowPhone] = useState(false);
   const [location, setLocation] = useState<CustomerLocation>(emptyCustomerLocation);
@@ -40,6 +44,7 @@ export default function SettingsPage() {
       if (!response.ok || !result.profile) throw new Error(result.error ?? 'Account settings could not be loaded.');
       setProfile(result.profile);
       setUsername(result.profile.username);
+      setAvatarUrl(result.profile.avatarUrl);
       setBio(result.profile.bio);
       setShowEmail(result.profile.showEmail);
       setShowPhone(result.profile.showPhone);
@@ -54,6 +59,32 @@ export default function SettingsPage() {
 
   useEffect(() => { void loadProfile(); }, []);
 
+  async function uploadAvatar(file: File | undefined) {
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 20 * 1024 * 1024) {
+      setError('Choose a JPEG, PNG or WebP profile photo up to 20 MB.');
+      return;
+    }
+    setAvatarBusy(true);
+    setError('');
+    try {
+      const response = await fetch('/api/feed/media/sign', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ contentType: file.type, fileName: file.name, size: file.size }) });
+      const signed = await response.json() as { uploadUrl?: string; apiKey?: string; signature?: string; resourceType?: 'image' | 'video' | 'raw'; publicId?: string; parameters?: Record<string, string>; error?: string };
+      if (!response.ok || !signed.uploadUrl || !signed.apiKey || !signed.signature || signed.resourceType !== 'image' || !signed.publicId || !signed.parameters) throw new Error(signed.error ?? 'Profile photo upload could not be prepared.');
+      const publicId = await uploadSocialAsset({ uploadUrl: signed.uploadUrl, file, apiKey: signed.apiKey, signature: signed.signature, parameters: signed.parameters });
+      if (publicId !== signed.publicId) throw new Error('Profile photo upload could not be verified.');
+      const confirmedResponse = await fetch('/api/feed/media/confirm', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ publicId, resourceType: 'image' }) });
+      const confirmed = await confirmedResponse.json() as { mediaUrl?: string; error?: string };
+      if (!confirmedResponse.ok || !confirmed.mediaUrl) throw new Error(confirmed.error ?? 'Profile photo upload could not be verified.');
+      const saveResponse = await fetch('/api/account/profile', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ avatarUrl: confirmed.mediaUrl }) });
+      const saved = await saveResponse.json() as { profile?: AccountProfile; error?: string };
+      if (!saveResponse.ok || !saved.profile) throw new Error(saved.error ?? 'Profile photo could not be saved.');
+      setAvatarUrl(saved.profile.avatarUrl);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Profile photo could not be uploaded.');
+    } finally { setAvatarBusy(false); }
+  }
+
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (saving) return;
@@ -64,12 +95,13 @@ export default function SettingsPage() {
       const response = await fetch('/api/account/profile', {
         method: 'PATCH',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ username, bio, showEmail, showPhone, location, showLocation }),
+        body: JSON.stringify({ username, bio, avatarUrl, showEmail, showPhone, location, showLocation }),
       });
       const result = await response.json() as { profile?: AccountProfile; error?: string };
       if (!response.ok || !result.profile) throw new Error(result.error ?? 'Account settings could not be saved.');
       setProfile(result.profile);
       setUsername(result.profile.username);
+      setAvatarUrl(result.profile.avatarUrl);
       setBio(result.profile.bio);
       setShowEmail(result.profile.showEmail);
       setShowPhone(result.profile.showPhone);
@@ -86,7 +118,7 @@ export default function SettingsPage() {
   return <section className="account-settings" aria-labelledby="account-settings-title">
     <header><p className="eyebrow">Your account</p><h1 id="account-settings-title">Profile and privacy</h1><p>Choose what people can see when they visit your profile.</p></header>
     {loading ? <p role="status">Loading your settings…</p> : error && !profile ? <div><p className="auth-message" role="alert">{error}</p><button className="feed-return" type="button" onClick={() => void loadProfile()}>Try again</button></div> : profile ? <form className="account-settings-form" onSubmit={(event) => void save(event)}>
-      <section><h2>Public profile</h2><label>Username<input autoComplete="username" minLength={3} maxLength={30} pattern="[A-Za-z0-9_]+" required value={username} onChange={(event) => setUsername(event.target.value.toLowerCase())} aria-describedby="username-help" /></label><small id="username-help">Your username is always public. Use 3–30 letters, numbers, or underscores.</small><label>Bio <span className="auth-optional">optional</span><textarea maxLength={240} value={bio} onChange={(event) => setBio(event.target.value)} /></label><small>{bio.length}/240 characters</small><a href={`/u/${encodeURIComponent(profile.username)}`}>View your public profile</a></section>
+      <section><h2>Public profile</h2><label>Profile photo {avatarUrl && <img className="account-avatar-preview" src={avatarUrl} alt="Current profile" width="64" height="64"/>}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={avatarBusy} onChange={(event) => void uploadAvatar(event.target.files?.[0])}/></label><small>{avatarBusy ? 'Uploading profile photo…' : 'JPEG, PNG or WebP · up to 20 MB'}</small><label>Username<input autoComplete="username" minLength={3} maxLength={30} pattern="[A-Za-z0-9_]+" required value={username} onChange={(event) => setUsername(event.target.value.toLowerCase())} aria-describedby="username-help" /></label><small id="username-help">Your username is always public. Use 3–30 letters, numbers, or underscores.</small><label>Bio <span className="auth-optional">optional</span><textarea maxLength={240} value={bio} onChange={(event) => setBio(event.target.value)} /></label><small>{bio.length}/240 characters</small><a href={`/u/${encodeURIComponent(profile.username)}`}>View your public profile</a></section>
       <section><h2>Contact privacy</h2><p>Email and phone are private unless you turn on the matching option.</p><p className="account-private-contact">Email: {profile.email ?? 'Not added'}<br />Phone: {profile.phoneE164 ?? 'Not added'}</p><label className="account-privacy-toggle"><input type="checkbox" checked={showEmail} disabled={!profile.email} onChange={(event) => setShowEmail(event.target.checked)} />Show my email on my public profile</label><label className="account-privacy-toggle"><input type="checkbox" checked={showPhone} disabled={!profile.phoneE164} onChange={(event) => setShowPhone(event.target.checked)} />Show my phone number on my public profile</label></section>
       <section><h2>Location and privacy</h2><p>Add broad location details to help find nearby posts. Your location is private unless you turn on sharing.</p>
         <div className="customer-location-fields">{customerLocationFields.map(({ key, label, placeholder }) => (

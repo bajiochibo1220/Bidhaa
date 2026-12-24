@@ -77,6 +77,12 @@ export default function AppShell({ children }: AppShellProps) {
   }, []);
 
   useEffect(() => {
+    const openAssistant = () => setChatOpen(true);
+    window.addEventListener('bidhaalink:open-assistant', openAssistant);
+    return () => window.removeEventListener('bidhaalink:open-assistant', openAssistant);
+  }, []);
+
+  useEffect(() => {
     const closeAccountMenu = (event: PointerEvent) => {
       if (!accountMenuRef.current?.contains(event.target as Node)) accountMenuRef.current?.removeAttribute('open');
     };
@@ -122,7 +128,7 @@ export default function AppShell({ children }: AppShellProps) {
       <nav className="bottom-nav" aria-label="Main navigation">
         <a href="/" aria-label="Social" aria-current={pathname === '/' ? 'page' : undefined}><Icon name="social" /></a>
         <a href="/businesses" aria-label="Businesses" aria-current={pathname.startsWith('/businesses') ? 'page' : undefined}><Icon name="business" /></a>
-        <button type="button" aria-label="Ask BidhaaLink" aria-expanded={chatOpen} onClick={() => setChatOpen((open) => !open)}><Icon name="wand" /></button>
+        <button className="dock-assistant-button" type="button" aria-label="Ask BidhaaLink" aria-expanded={chatOpen} onClick={() => setChatOpen((open) => !open)}><Icon name="wand" /></button>
         <a className="mobile-utility-link" href="/jobs" aria-label="Jobs" aria-current={pathname.startsWith('/jobs') ? 'page' : undefined}><Icon name="jobs" /></a>
         <a className="mobile-utility-link" href="/inbox" aria-label="Messages" aria-current={pathname.startsWith('/inbox') ? 'page' : undefined}><Icon name="messages" /></a>
         <a className="mobile-utility-link" href="/notifications" aria-label="Notifications" aria-current={pathname.startsWith('/notifications') ? 'page' : undefined}><Icon name="notifications" /></a>

@@ -22,6 +22,7 @@ type FeedPost = {
   businessId?: string;
   cardType?: string;
   authorName: string;
+  authorAvatarUrl?: string | null;
   authorKind: 'user' | 'business' | 'institution';
   authorVerified: boolean;
   format: 'text' | 'photo' | 'video' | 'audio' | 'file' | 'article';
@@ -40,7 +41,7 @@ type FeedPost = {
   currency?: string;
   eventAt?: string;
   counts?: { likes: number; comments: number; saves: number; shares: number };
-  viewer?: { liked: boolean; favourited: boolean; saved: boolean; following?: boolean; reaction?: SocialReaction | null };
+  viewer?: { liked: boolean; favourited: boolean; saved: boolean; following?: boolean; owns?: boolean; reaction?: SocialReaction | null };
   allowComments?: boolean;
   allowShares?: boolean;
   allowSaves?: boolean;
@@ -106,7 +107,7 @@ function isFeedReactionSummary(value: unknown): value is FeedReactionSummary {
     });
 }
 
-function FeedMedia({ post, onDoubleLike, onView }: { readonly post: FeedPost; readonly onDoubleLike: () => void; readonly onView: () => void }) {
+function FeedMedia({ post, onDoubleLike, onView, preload = false }: { readonly post: FeedPost; readonly onDoubleLike: () => void; readonly onView: () => void; readonly preload?: boolean }) {
   const [index, setIndex] = useState(0);
   const [muted, setMuted] = useState(true);
   const [playing, setPlaying] = useState(false);
@@ -147,7 +148,7 @@ function FeedMedia({ post, onDoubleLike, onView }: { readonly post: FeedPost; re
   }, [post.format, current]);
 
   return <div className="feed-media-frame" ref={frameRef} onDoubleClick={onDoubleLike}>
-    {current && post.format === 'video' ? <video ref={videoRef} src={current} muted={muted} playsInline loop preload="none" aria-label={post.mediaAlt ?? 'Feed video'} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} /> : current && post.format === 'audio' ? <div className="feed-audio-card"><span>Audio post</span><audio src={current} controls preload="none" aria-label={post.title ?? 'Feed audio'} /></div> : current && post.format === 'file' ? <a className="feed-file-card" href={current} target="_blank" rel="noopener noreferrer" aria-label={post.title ? `Open ${post.title}` : 'Open attached document'}><span>Document attachment</span><strong>{post.title ?? 'Open document'}</strong><small>Opens in a new tab</small></a> : current ? <img className="feed-media-main" src={current} alt={post.mediaAlt ?? ''} loading="lazy" decoding="async" fetchPriority="low"/> : <div className="feed-media-text">{post.category && <span>{post.category}</span>}<p>{post.title ?? post.body}</p></div>}
+    {current && post.format === 'video' ? <video ref={videoRef} src={current} muted={muted} playsInline loop preload="none" aria-label={post.mediaAlt ?? 'Feed video'} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} /> : current && post.format === 'audio' ? <div className="feed-audio-card"><span>Audio post</span><audio src={current} controls preload="none" aria-label={post.title ?? 'Feed audio'} /></div> : current && post.format === 'file' ? <a className="feed-file-card" href={current} target="_blank" rel="noopener noreferrer" aria-label={post.title ? `Open ${post.title}` : 'Open attached document'}><span>Document attachment</span><strong>{post.title ?? 'Open document'}</strong><small>Opens in a new tab</small></a> : current ? <img className="feed-media-main" src={current} alt={post.mediaAlt ?? ''} loading={preload ? 'eager' : 'lazy'} decoding="async" fetchPriority={preload ? 'high' : 'low'}/> : <div className="feed-media-text">{post.category && <span>{post.category}</span>}<p>{post.title ?? post.body}</p></div>}
     {post.format === 'video' && current && <div className="feed-video-controls"><button type="button" onClick={() => { const video = videoRef.current; if (!video) return; if (video.paused) void video.play().then(() => setPlaying(true)); else { video.pause(); setPlaying(false); } }} aria-label={playing ? 'Pause video' : 'Play video'}>{playing ? 'Pause' : 'Play'}</button><button type="button" onClick={() => setMuted((value) => !value)} aria-label={muted ? 'Unmute video' : 'Mute video'}>{muted ? 'Unmute' : 'Mute'}</button></div>}
     {media.length > 1 && <div className="feed-media-dots" aria-label="Post images">{media.map((item, itemIndex) => <button key={`${item}-${itemIndex}`} type="button" aria-label={`Show image ${itemIndex + 1}`} aria-current={itemIndex === index} onClick={() => setIndex(itemIndex)} />)}</div>}
   </div>;
@@ -501,6 +502,7 @@ export default function HomePage() {
         favourited: Boolean(item.viewer?.favourited),
         saved: Boolean(item.viewer?.saved),
         following: Boolean(item.viewer?.following),
+        owns: Boolean(item.viewer?.owns),
       },
       counts: {
         likes: count ?? Math.max(0, (item.counts?.likes ?? 0) + (nextReaction === previousReaction ? 0 : nextReaction === null ? -1 : previousReaction === null ? 1 : 0)),
@@ -541,14 +543,14 @@ export default function HomePage() {
 
   const favouritePost = async (post: FeedPost) => {
     const wasFavourited = Boolean(post.viewer?.favourited);
-    const restoreFavourite = () => updatePost(post.id, (item) => ({ ...item, viewer: { liked: Boolean(item.viewer?.liked), favourited: wasFavourited, saved: Boolean(item.viewer?.saved), following: Boolean(item.viewer?.following) } }));
-    updatePost(post.id, (item) => ({ ...item, viewer: { liked: Boolean(item.viewer?.liked), favourited: !wasFavourited, saved: Boolean(item.viewer?.saved), following: Boolean(item.viewer?.following) } }));
+    const restoreFavourite = () => updatePost(post.id, (item) => ({ ...item, viewer: { liked: Boolean(item.viewer?.liked), favourited: wasFavourited, saved: Boolean(item.viewer?.saved), following: Boolean(item.viewer?.following), owns: Boolean(item.viewer?.owns) } }));
+    updatePost(post.id, (item) => ({ ...item, viewer: { liked: Boolean(item.viewer?.liked), favourited: !wasFavourited, saved: Boolean(item.viewer?.saved), following: Boolean(item.viewer?.following), owns: Boolean(item.viewer?.owns) } }));
     try {
       const response = await fetch(`/api/feed/posts/${encodeURIComponent(post.id)}/favourite`, { method: 'POST' });
       if (response.status === 401) { restoreFavourite(); window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`); return; }
       const result = await response.json().catch(() => ({})) as { favourited?: boolean; error?: string };
       if (!response.ok || typeof result.favourited !== 'boolean') { restoreFavourite(); setActionMessage(result.error ?? 'This post could not be added to your favourites.'); }
-      else if (result.favourited !== !wasFavourited) updatePost(post.id, (item) => ({ ...item, viewer: { liked: Boolean(item.viewer?.liked), favourited: result.favourited === true, saved: Boolean(item.viewer?.saved), following: Boolean(item.viewer?.following) } }));
+      else if (result.favourited !== !wasFavourited) updatePost(post.id, (item) => ({ ...item, viewer: { liked: Boolean(item.viewer?.liked), favourited: result.favourited === true, saved: Boolean(item.viewer?.saved), following: Boolean(item.viewer?.following), owns: Boolean(item.viewer?.owns) } }));
     } catch {
       restoreFavourite();
       setActionMessage('Your favourites could not be updated. Please try again.');
@@ -633,7 +635,7 @@ export default function HomePage() {
       if (!response.ok || result.saved !== true) throw new Error(result.error ?? 'This post could not be saved.');
       updatePost(post.id, (item) => ({
         ...item,
-        viewer: { liked: Boolean(item.viewer?.liked), favourited: Boolean(item.viewer?.favourited), saved: true, following: Boolean(item.viewer?.following), reaction: item.viewer?.reaction ?? null },
+        viewer: { liked: Boolean(item.viewer?.liked), favourited: Boolean(item.viewer?.favourited), saved: true, following: Boolean(item.viewer?.following), owns: Boolean(item.viewer?.owns), reaction: item.viewer?.reaction ?? null },
         counts: { likes: item.counts?.likes ?? 0, comments: item.counts?.comments ?? 0, saves: (item.counts?.saves ?? 0) + (wasSaved ? 0 : 1), shares: item.counts?.shares ?? 0 },
       }));
       setActionMessage(wasSaved ? 'Saved collections updated.' : 'Post saved to your collections.');
@@ -659,7 +661,7 @@ export default function HomePage() {
       if (!response.ok || result.saved !== false) throw new Error(result.error ?? 'This post could not be removed from saved posts.');
       updatePost(post.id, (item) => ({
         ...item,
-        viewer: { liked: Boolean(item.viewer?.liked), favourited: Boolean(item.viewer?.favourited), saved: false, following: Boolean(item.viewer?.following), reaction: item.viewer?.reaction ?? null },
+        viewer: { liked: Boolean(item.viewer?.liked), favourited: Boolean(item.viewer?.favourited), saved: false, following: Boolean(item.viewer?.following), owns: Boolean(item.viewer?.owns), reaction: item.viewer?.reaction ?? null },
         counts: { likes: item.counts?.likes ?? 0, comments: item.counts?.comments ?? 0, saves: Math.max(0, (item.counts?.saves ?? 0) - 1), shares: item.counts?.shares ?? 0 },
       }));
       setActionMessage('Post removed from saved posts.');
@@ -676,7 +678,13 @@ export default function HomePage() {
     setActivePanel('share');
   };
 
-  const recordShare = async (post: FeedPost, channel: 'copy_link' | 'whatsapp' | 'sms' | 'email' | 'external' | 'facebook' | 'twitter') => {
+  const deletePost = async (post: FeedPost) => {
+    if (!post.viewer?.owns || !window.confirm('Delete this post from your feed?')) return;
+    const removed = await runPostAction(`/api/feed/posts/${encodeURIComponent(post.id)}`, { method: 'DELETE' }, 'Post deleted.');
+    if (removed) setPosts((current) => current.filter((item) => item.id !== post.id));
+  };
+
+  const recordShare = async (post: FeedPost, channel: 'feed' | 'copy_link' | 'whatsapp' | 'sms' | 'email' | 'external' | 'facebook' | 'twitter') => {
     const href = `${window.location.origin}/feed/${encodeURIComponent(post.id)}`;
     const externalUrl = channel === 'facebook'
       ? `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(href)}`
@@ -695,10 +703,12 @@ export default function HomePage() {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ channel }),
-    }, channel === 'copy_link' ? 'Post link copied.' : 'Post shared.');
+    }, channel === 'feed' ? 'Reposted to your feed.' : channel === 'copy_link' ? 'Post link copied.' : 'Post shared.');
     if (!shared) { shareWindow?.close(); return; }
     updatePost(post.id, (item) => ({ ...item, counts: { likes: item.counts?.likes ?? 0, comments: item.counts?.comments ?? 0, saves: item.counts?.saves ?? 0, shares: (item.counts?.shares ?? 0) + 1 } }));
-    if (channel === 'copy_link') {
+    if (channel === 'feed') {
+      setActivePanel(null);
+    } else if (channel === 'copy_link') {
       try {
         if (!navigator.clipboard?.writeText) throw new Error('Clipboard access is unavailable.');
         await navigator.clipboard.writeText(href);
@@ -946,7 +956,7 @@ export default function HomePage() {
     const previousFollowing = Boolean(post.viewer?.following);
     const nextFollowing = !previousFollowing;
     const setAuthorFollowing = (following: boolean) => setPosts((current) => current.map((item) => item.authorId === post.authorId
-      ? { ...item, viewer: { liked: Boolean(item.viewer?.liked), favourited: Boolean(item.viewer?.favourited), saved: Boolean(item.viewer?.saved), following, reaction: item.viewer?.reaction ?? null } }
+      ? { ...item, viewer: { liked: Boolean(item.viewer?.liked), favourited: Boolean(item.viewer?.favourited), saved: Boolean(item.viewer?.saved), following, owns: Boolean(item.viewer?.owns), reaction: item.viewer?.reaction ?? null } }
       : item));
     setAuthorFollowing(nextFollowing);
     setFollowPending((current) => ({ ...current, [post.authorId]: true }));
@@ -1210,6 +1220,7 @@ export default function HomePage() {
                     {item === 'for_you' ? 'For you' : item === 'nearby' ? 'Nearby' : item === 'following' ? 'Following' : 'Trending'}
                   </button>
                 ))}
+                <button className="feed-inline-assistant" type="button" aria-label="Ask BidhaaLink" onClick={() => window.dispatchEvent(new Event('bidhaalink:open-assistant'))}><FeedIcon name="sparkle"/></button>
               </nav>
               <details className="feed-category-menu" ref={feedCategoryRef} onKeyDown={(event) => { if (event.key === 'Escape') closeFeedCategory(); }}>
                 <summary aria-label={`Categories: ${categoryOptions.find((option) => option.value === category)?.label ?? 'All categories'}`}><FeedIcon name="filter"/><span>{categoryOptions.find((option) => option.value === category)?.label ?? 'All categories'}</span></summary>
@@ -1251,11 +1262,11 @@ export default function HomePage() {
           )}
           {!searchResults && !loading && !error && posts.length > 0 && (
             <div ref={feedStreamRef} className="feed-stream" aria-label="Public social feed">
-              {posts.map((post) => (
+              {posts.map((post, postIndex) => (
                 <article className="feed-card" data-card-type={post.cardType ?? 'user-post'} key={post.id}>
                   <div className="feed-post-seller">
                     <header className="feed-card-author">
-                      <button type="button" className="feed-avatar-link" aria-label={`View ${post.authorName} profile`} onClick={() => saveAndNavigate(getFeedAuthorHref(post))}><span className="feed-avatar" aria-hidden="true">{post.authorName.trim().slice(0, 1).toUpperCase() || 'B'}</span></button>
+                      <button type="button" className="feed-avatar-link" aria-label={`View ${post.authorName} profile`} onClick={() => saveAndNavigate(getFeedAuthorHref(post))}><span className="feed-avatar" aria-hidden="true">{post.authorAvatarUrl ? <img src={post.authorAvatarUrl} alt=""/> : post.authorName.trim().slice(0, 1).toUpperCase() || 'B'}</span></button>
                       <div className="feed-author-meta"><button className="feed-author-link" type="button" onClick={() => saveAndNavigate(getFeedAuthorHref(post))}><strong>{post.authorName}</strong></button>{post.authorVerified && <span className="feed-verified" aria-label="Verified business">Verified</span>}<span className="feed-post-time">{formatPostTime(post.createdAt)}{(post.locationLabel || post.landmark) ? ` · ${post.landmark ?? post.locationLabel}` : ''}</span></div>
                       <button className="feed-follow-button" type="button" aria-label={`${post.viewer?.following ? 'Unfollow' : 'Follow'} ${post.authorName}`} aria-pressed={Boolean(post.viewer?.following)} disabled={Boolean(followPending[post.authorId])} onClick={() => void followAuthor(post)}>{post.viewer?.following ? 'Following' : 'Follow'}</button>
                     </header>
@@ -1274,6 +1285,7 @@ export default function HomePage() {
                   </div>
                   <FeedMedia
                     post={post}
+                    preload={postIndex === 0}
                     onDoubleLike={() => void likePost(post)}
                     onView={() => {
                       const startedAt = Date.now();
@@ -1288,7 +1300,6 @@ export default function HomePage() {
                 {cardActions(post).filter((action) => (
                   ['like', 'comment', 'save', 'share', 'favourite'].includes(action)
                   && (action !== 'comment' || post.allowComments !== false)
-                  && (action !== 'share' || post.allowShares !== false)
                   && (action !== 'save' || post.allowSaves !== false)
                 )).map((action) => action === 'like' ? (
                   <FeedReactionButton
@@ -1315,10 +1326,7 @@ export default function HomePage() {
                   <div className="feed-post-more-menu" role="group" aria-label="More post actions">
                     <header><strong>Post actions</strong><button type="button" aria-label="Close post actions"><FeedIcon name="close"/></button></header>
                     {(post.mediaUrl || post.mediaUrls?.length) && <button className="feed-more-menu-action" type="button" onClick={() => void downloadPostMedia(post)}><FeedIcon name="download"/>Download media</button>}
-                    <button className="feed-more-menu-action" type="button" onClick={() => void hidePost(post)}>Not interested</button>
-                    <button className="feed-more-menu-action" type="button" onClick={() => { setSelectedPost(post); setActivePanel('report'); }}>Report post</button>
-                    <button className="feed-more-menu-action" type="button" onClick={() => void moderateAuthor(post, 'mute')}>Mute author</button>
-                    <button className="feed-more-menu-action" type="button" onClick={() => void moderateAuthor(post, 'block')}>Block author</button>
+                    {post.viewer?.owns ? <><button className="feed-more-menu-action" type="button" onClick={() => saveAndNavigate(`/create?edit=${encodeURIComponent(post.id)}`)}>Edit post</button><button className="feed-more-menu-action" type="button" onClick={() => void deletePost(post)}>Delete post</button></> : <><button className="feed-more-menu-action" type="button" onClick={() => void hidePost(post)}>Not interested</button><button className="feed-more-menu-action" type="button" onClick={() => { setSelectedPost(post); setActivePanel('report'); }}>Report post</button><button className="feed-more-menu-action" type="button" onClick={() => void moderateAuthor(post, 'mute')}>Mute author</button><button className="feed-more-menu-action" type="button" onClick={() => void moderateAuthor(post, 'block')}>Block author</button></>}
                   </div>
                 </details>
               </div>
@@ -1393,7 +1401,7 @@ export default function HomePage() {
             </form>
           </aside>
         )}
-        {activePanel === 'share' && selectedPost && <aside className="feed-context-panel feed-share-panel" role="dialog" aria-modal="false" aria-labelledby="feed-share-title"><header><div><p>{selectedPost.authorName}</p><h2 id="feed-share-title">Share post</h2></div><button type="button" aria-label="Close share options" onClick={() => setActivePanel(null)}>Close</button></header><div className="feed-share-options" role="group" aria-label="Share destinations"><button type="button" onClick={() => void recordShare(selectedPost, 'copy_link')}><FeedIcon name="share"/><span>Copy link</span></button><button type="button" onClick={() => void recordShare(selectedPost, 'whatsapp')}><FeedIcon name="message"/><span>WhatsApp</span></button><button type="button" onClick={() => void recordShare(selectedPost, 'sms')}><FeedIcon name="message"/><span>SMS</span></button><button type="button" onClick={() => void recordShare(selectedPost, 'email')}><FeedIcon name="mail"/><span>Email</span></button><button type="button" onClick={() => void recordShare(selectedPost, 'facebook')}><FeedIcon name="share"/><span>Facebook</span></button><button type="button" onClick={() => void recordShare(selectedPost, 'twitter')}><FeedIcon name="share"/><span>Twitter</span></button>{typeof navigator !== 'undefined' && 'share' in navigator && <button type="button" onClick={() => void recordShare(selectedPost, 'external')}><FeedIcon name="share"/><span>More apps</span></button>}</div></aside>}
+        {activePanel === 'share' && selectedPost && <aside className="feed-context-panel feed-share-panel" role="dialog" aria-modal="false" aria-labelledby="feed-share-title"><header><div><p>{selectedPost.authorName}</p><h2 id="feed-share-title">Share post</h2></div><button type="button" aria-label="Close share options" onClick={() => setActivePanel(null)}>Close</button></header><div className="feed-share-options" role="group" aria-label="Share destinations"><button type="button" onClick={() => void recordShare(selectedPost, 'feed')}><FeedIcon name="share"/><span>Repost to your feed</span></button>{selectedPost.allowShares !== false && <><button type="button" onClick={() => void recordShare(selectedPost, 'copy_link')}><FeedIcon name="share"/><span>Copy link</span></button><button type="button" onClick={() => void recordShare(selectedPost, 'whatsapp')}><FeedIcon name="message"/><span>WhatsApp</span></button><button type="button" onClick={() => void recordShare(selectedPost, 'sms')}><FeedIcon name="message"/><span>SMS</span></button><button type="button" onClick={() => void recordShare(selectedPost, 'email')}><FeedIcon name="mail"/><span>Email</span></button><button type="button" onClick={() => void recordShare(selectedPost, 'facebook')}><FeedIcon name="share"/><span>Facebook</span></button><button type="button" onClick={() => void recordShare(selectedPost, 'twitter')}><FeedIcon name="share"/><span>Twitter</span></button>{typeof navigator !== 'undefined' && 'share' in navigator && <button type="button" onClick={() => void recordShare(selectedPost, 'external')}><FeedIcon name="share"/><span>More apps</span></button>}</>}</div></aside>}
         {activePanel === 'report' && selectedPost && <aside className="feed-context-panel" role="dialog" aria-modal="false" aria-labelledby="feed-report-title"><header><div><p>Keep the community safe</p><h2 id="feed-report-title">Report this post</h2></div><button type="button" aria-label="Close report form" onClick={() => setActivePanel(null)}>Close</button></header><form onSubmit={(event) => void submitReport(event)}><label>Reason<Picker label="Report reason" value={reportReason} options={[{ value: 'spam', label: 'Spam' }, { value: 'harassment', label: 'Harassment' }, { value: 'misinformation', label: 'Misleading information' }, { value: 'violence', label: 'Violence' }, { value: 'nudity', label: 'Nudity' }, { value: 'hate', label: 'Hateful content' }, { value: 'other', label: 'Other' }]} onChange={(value) => setReportReason(value ?? 'other')}/></label><label>Additional details <span className="auth-optional">optional</span><textarea value={reportNotes} onChange={(event) => setReportNotes(event.target.value)} maxLength={1000}/></label><p>Reports are reviewed by BidhaaLink moderators. The post author will not see who sent this report.</p><button className="auth-primary" type="submit">Send report</button></form></aside>}
         {activePanel === 'save' && selectedPost && <aside className="feed-context-panel feed-save-panel" role="dialog" aria-modal="false" aria-labelledby="feed-save-title">
           <header><div><p>{selectedPost.authorName}</p><h2 id="feed-save-title">{selectedPost.viewer?.saved ? 'Saved collections' : 'Save post'}</h2></div><button type="button" aria-label="Close saved collections" onClick={() => setActivePanel(null)}>Close</button></header>

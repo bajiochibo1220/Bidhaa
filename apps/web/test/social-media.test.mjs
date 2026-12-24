@@ -17,7 +17,8 @@ test('classifies supported social upload extensions by Cloudinary resource type'
 });
 
 test('feed upload size limits are shared and exceed the previous 50 MB cap', () => {
-  assert.equal(SOCIAL_MEDIA_LIMITS.videoBytes, 100 * 1024 * 1024);
+  assert.equal(SOCIAL_MEDIA_LIMITS.videoBytes, 400 * 1024 * 1024);
+  assert.equal(SOCIAL_MEDIA_LIMITS.videoSeconds, 5 * 60 * 60);
   assert.equal(SOCIAL_MEDIA_LIMITS.audioBytes, 100 * 1024 * 1024);
   assert.equal(SOCIAL_MEDIA_LIMITS.documentBytes, 50 * 1024 * 1024);
   assert.equal(SOCIAL_MEDIA_LIMITS.commentImageBytes, 20 * 1024 * 1024);

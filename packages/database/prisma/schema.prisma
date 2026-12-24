@@ -10,6 +10,7 @@ model PlatformAccount {
   id                    String                   @id
   fullName              String
   username              String                   @unique
+  avatarUrl             String?
   bio                   String                   @default("") @db.Text
   email                 String?                  @unique
   phoneE164             String?                  @unique

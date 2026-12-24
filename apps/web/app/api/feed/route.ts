@@ -163,23 +163,30 @@ export async function GET(request: Request): Promise<Response> {
     const page = hasMore ? rows.slice(0, limit) : rows;
     const pageIds = page.map(({ id }) => id);
     const userAuthorIds = [...new Set(page.filter(({ authorKind }) => authorKind === 'user').map(({ authorId }) => authorId))];
-    const userAuthorNames = userAuthorIds.length
-      ? await database.platformAccount.findMany({ where: { id: { in: userAuthorIds } }, select: { id: true, fullName: true }, take: userAuthorIds.length })
-      : [];
+    const [userAuthorNames, followedRows, likeCounts] = await Promise.all([
+      userAuthorIds.length
+        ? database.platformAccount.findMany({ where: { id: { in: userAuthorIds } }, select: { id: true, fullName: true, avatarUrl: true }, take: userAuthorIds.length })
+        : Promise.resolve([]),
+      actorId && page.length
+        ? database.socialFollow.findMany({
+          where: { followerId: actorId, followingId: { in: [...new Set(page.map(({ authorId }) => authorId))] } },
+          select: { followingId: true },
+        })
+        : Promise.resolve([]),
+      pageIds.length
+        ? database.socialFeedEngagement.groupBy({ by: ['postId'], where: { postId: { in: pageIds }, type: { in: [...SOCIAL_REACTIONS] } }, _count: { _all: true } })
+        : Promise.resolve([]),
+    ]);
     const userAuthorNameById = new Map(userAuthorNames.map(({ id, fullName }) => [id, fullName.trim()]));
-    const followedAuthorIds = actorId && page.length
-      ? new Set((await database.socialFollow.findMany({
-        where: { followerId: actorId, followingId: { in: [...new Set(page.map(({ authorId }) => authorId))] } },
-        select: { followingId: true },
-      })).map(({ followingId }) => followingId))
-      : new Set<string>();
-    const likeCounts = pageIds.length ? await database.socialFeedEngagement.groupBy({ by: ['postId'], where: { postId: { in: pageIds }, type: { in: [...SOCIAL_REACTIONS] } }, _count: { _all: true } }) : [];
+    const userAuthorAvatarById = new Map(userAuthorNames.map(({ id, avatarUrl }) => [id, avatarUrl]));
+    const followedAuthorIds = new Set(followedRows.map(({ followingId }) => followingId));
     const likeCountByPost = new Map(likeCounts.map((row) => [row.postId, row._count._all]));
     const posts = filterSocialFeedByCategory(page.map((record) => ({
       id: record.id,
       authorId: record.authorId,
       authorKind: record.authorKind,
       authorName: record.authorKind === 'user' ? userAuthorNameById.get(record.authorId) || record.authorName : record.authorName,
+      ...(record.authorKind === 'user' && userAuthorAvatarById.get(record.authorId) ? { authorAvatarUrl: userAuthorAvatarById.get(record.authorId)! } : {}),
       authorVerified: record.authorVerified,
       cardType: record.cardType,
       format: record.format,
@@ -211,6 +218,7 @@ export async function GET(request: Request): Promise<Response> {
         favourited: actorId ? record.engagements.some(({ type }) => type === 'favourite') : false,
         saved: actorId ? record.saves.length > 0 : false,
         following: actorId ? followedAuthorIds.has(record.authorId) : false,
+        owns: actorId === record.authorId,
       },
     })), category);
     const last = page.at(-1);

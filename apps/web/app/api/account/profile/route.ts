@@ -1,6 +1,7 @@
 import { createDatabaseClient } from '@bidhaalink/database';
 import { resolveFeedActor } from '../../feed/_auth';
 import { parseCustomerLocation, type CustomerLocationField } from '../../../customer-location';
+import { verifySocialAsset } from '../../feed/media/_cloudinary';
 
 const USERNAME_PATTERN = /^[a-z0-9][a-z0-9_]{1,28}[a-z0-9]$/u;
 const locationFields = ['continent', 'region', 'country', 'countryRegion', 'county', 'subCounty', 'ward'] as const satisfies readonly CustomerLocationField[];
@@ -17,7 +18,7 @@ export async function GET(request: Request): Promise<Response> {
     const account = await createDatabaseClient().platformAccount.findUnique({
       where: { id: actor.userId },
       select: {
-        username: true, bio: true, email: true, phoneE164: true, showEmail: true, showPhone: true, showLocation: true,
+        username: true, avatarUrl: true, bio: true, email: true, phoneE164: true, showEmail: true, showPhone: true, showLocation: true,
         continent: true, region: true, country: true, countryRegion: true, county: true, subCounty: true, ward: true,
       },
     });
@@ -54,6 +55,7 @@ export async function PATCH(request: Request): Promise<Response> {
     showEmail?: boolean;
     showPhone?: boolean;
     showLocation?: boolean;
+    avatarUrl?: string | null;
     continent?: string | null;
     region?: string | null;
     country?: string | null;
@@ -67,6 +69,18 @@ export async function PATCH(request: Request): Promise<Response> {
     const username = input.username.trim().toLowerCase();
     if (!USERNAME_PATTERN.test(username)) return Response.json({ error: 'Usernames must be 3–30 characters using letters, numbers, and underscores.' }, { status: 400 });
     data.username = username;
+  }
+  if (Object.hasOwn(input, 'avatarUrl')) {
+    if (input.avatarUrl === null) data.avatarUrl = null;
+    else if (typeof input.avatarUrl === 'string' && input.avatarUrl.length <= 2048) {
+      try {
+        const avatar = new URL(input.avatarUrl);
+        const match = avatar.pathname.match(/^\/[^/]+\/image\/upload\/(?:v\d+\/)?(bidhaalink\/social\/bidhaalink_social_[A-Za-z0-9_-]+)\.(?:jpg|jpeg|png|webp|gif)$/u);
+        const verified = match?.[1] ? await verifySocialAsset(match[1], 'image', actor.userId) : null;
+        if (avatar.protocol !== 'https:' || !verified || verified.secureUrl !== avatar.toString()) return Response.json({ error: 'Choose a verified profile photo upload.' }, { status: 400 });
+        data.avatarUrl = verified.secureUrl;
+      } catch { return Response.json({ error: 'Choose a valid profile photo.' }, { status: 400 }); }
+    } else return Response.json({ error: 'Choose a valid profile photo.' }, { status: 400 });
   }
   if (Object.hasOwn(input, 'bio')) {
     if (typeof input.bio !== 'string' || input.bio.length > 240) return Response.json({ error: 'Your bio must be 240 characters or fewer.' }, { status: 400 });
@@ -116,7 +130,7 @@ export async function PATCH(request: Request): Promise<Response> {
       where: { id: actor.userId },
       data,
       select: {
-        username: true, bio: true, email: true, phoneE164: true, showEmail: true, showPhone: true, showLocation: true,
+        username: true, avatarUrl: true, bio: true, email: true, phoneE164: true, showEmail: true, showPhone: true, showLocation: true,
         continent: true, region: true, country: true, countryRegion: true, county: true, subCounty: true, ward: true,
       },
     });
