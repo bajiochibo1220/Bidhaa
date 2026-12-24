@@ -172,6 +172,8 @@
 
 - Desktop feed media visibility: restored a full-height scroll-snap stage to desktop post cards. Their media and post details are positioned over the card, so the card needs an explicit viewport-sized flex basis and height; without those, it collapsed and hid the media.
 
+- Mobile feed controls and caption overlay: constrained the feed page to the dynamic viewport again and kept vertical scrolling inside the post stream, so the For you/search controls cannot drift behind the mobile browser chrome. Removed the opaque post-info panel fill so titles and descriptions sit over the lower media area without covering the image with a rectangle.
+
 - Mobile media/footer overlap: extended the media viewport underneath the fixed bottom navigation and made the dock background transparent, removing the opaque strip over the lower part of posts while keeping its controls fixed and clickable over media.
 
 - Mobile top and dock spacing: removed the empty signed-in header so feed tabs begin at the top of the app viewport, kept the search row directly beneath tabs, and made the profile plus five navigation icons occupy six equal footer columns. Account actions now wait for the auth session before rendering, preventing the temporary login/logout arrow flash.
