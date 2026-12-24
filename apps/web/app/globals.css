@@ -3876,3 +3876,17 @@ body:has(.feed-page) .feed-card-actions {
 .customer-profile-owner-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .customer-profile-owner-actions a,
 .customer-profile-owner-actions button { min-height: 38px; display: inline-flex; align-items: center; border: 1px solid #315e3c; border-radius: 9px; background: #101b13; color: #e8f6eb; padding: 7px 10px; font: inherit; text-decoration: none; cursor: pointer; }
+
+@media (min-width: 768px) {
+  .feed-page .feed-post-seller .feed-card-author {
+    width: auto;
+    max-width: min(540px, 75%);
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    padding: 0;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+  .feed-page .feed-card-author .feed-follow-button { border: 0; border-radius: 0; background: transparent; color: #62e887; padding-inline: 0; }
+}
