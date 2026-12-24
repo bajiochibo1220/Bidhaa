@@ -3906,7 +3906,7 @@ body:has(.feed-page) .feed-card-actions {
 @media (max-width: 767px) {
   body:has(.feed-page) .app-shell { height: 100dvh; min-height: 0; overflow: hidden; }
   body:has(.feed-page) .top-bar { position: relative; top: auto; flex: 0 0 50px; }
-  body:has(.feed-page) .content-column:has(.feed-page) { flex: 0 0 auto; width: 100%; height: calc(100dvh - 50px - 54px - env(safe-area-inset-bottom)); min-height: 0; overflow: hidden; padding: 0; }
+  body:has(.feed-page) .content-column:has(.feed-page) { flex: 0 0 auto; width: 100%; height: calc(100dvh - 50px); min-height: 0; overflow: hidden; padding: 0; }
   body:has(.feed-page) .content-column:has(.feed-page) main { height: 100%; min-height: 0; overflow: hidden; }
   body:has(.feed-page) .feed-page { height: 100%; min-height: 0; flex: 1 1 0; gap: 0; overflow: hidden; padding: 0; }
   body:has(.feed-page) .feed-page > .feed-heading { display: none !important; height: 0; min-height: 0; margin: 0; padding: 0; }
@@ -3919,5 +3919,7 @@ body:has(.feed-page) .feed-card-actions {
   body:has(.feed-page) .account-control > .account-profile-link { width: 42px; height: 42px; color: #55dd78; }
   body:has(.feed-page) .account-control > .account-profile-link svg { width: 27px; height: 27px; }
   body:has(.feed-page) .account-popover { position: absolute; top: auto; right: auto; bottom: calc(100% + 9px); left: 0; width: min(220px, calc(100vw - 24px)); }
-  body:has(.feed-page) .bottom-nav { justify-content: flex-end; gap: clamp(12px, 4vw, 22px); padding-left: 62px; }
+  body:has(.feed-page) .bottom-nav { justify-content: flex-end; gap: clamp(12px, 4vw, 22px); padding-left: 62px; border: 0; background: transparent !important; box-shadow: none; pointer-events: none; }
+  body:has(.feed-page) .bottom-nav > a,
+  body:has(.feed-page) .bottom-nav > button { pointer-events: auto; filter: drop-shadow(0 1px 3px #000c); }
 }
