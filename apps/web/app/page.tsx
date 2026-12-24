@@ -319,7 +319,6 @@ export default function HomePage() {
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState('');
   const [productQuantities, setProductQuantities] = useState<Record<string, number>>({});
-  const [followPending, setFollowPending] = useState<Record<string, boolean>>({});
   const [commentPanelSide, setCommentPanelSide] = useState<'left' | 'right'>('right');
   const [commentPanelVertical, setCommentPanelVertical] = useState<'top' | 'bottom'>('top');
   const [commentPanelWidth, setCommentPanelWidth] = useState(460);
@@ -951,44 +950,6 @@ export default function HomePage() {
       : getSocialCardActions('user-post');
   };
 
-  const followAuthor = async (post: FeedPost) => {
-    if (followPending[post.authorId]) return;
-    const previousFollowing = Boolean(post.viewer?.following);
-    const nextFollowing = !previousFollowing;
-    const setAuthorFollowing = (following: boolean) => setPosts((current) => current.map((item) => item.authorId === post.authorId
-      ? { ...item, viewer: { liked: Boolean(item.viewer?.liked), favourited: Boolean(item.viewer?.favourited), saved: Boolean(item.viewer?.saved), following, owns: Boolean(item.viewer?.owns), reaction: item.viewer?.reaction ?? null } }
-      : item));
-    setAuthorFollowing(nextFollowing);
-    setFollowPending((current) => ({ ...current, [post.authorId]: true }));
-    try {
-      const response = await fetch(`/api/feed/follow${previousFollowing ? `?followingId=${encodeURIComponent(post.authorId)}` : ''}`, {
-        method: previousFollowing ? 'DELETE' : 'POST',
-        ...(!previousFollowing ? {
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ followingId: post.authorId }),
-        } : {}),
-      });
-      if (response.status === 401) {
-        setAuthorFollowing(previousFollowing);
-        window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`);
-        return;
-      }
-      const result = await response.json() as { following?: boolean; error?: string };
-      if (!response.ok || typeof result.following !== 'boolean') {
-        setAuthorFollowing(previousFollowing);
-        setActionMessage(result.error ?? 'You could not update this follow.');
-      } else {
-        setAuthorFollowing(result.following);
-        setActionMessage(result.following ? 'Following' : 'You are no longer following this account.');
-      }
-    } catch {
-      setAuthorFollowing(previousFollowing);
-      setActionMessage('You could not follow this account. Please try again.');
-    } finally {
-      setFollowPending((current) => ({ ...current, [post.authorId]: false }));
-    }
-  };
-
   const typeOptions: readonly PickerOption[] = [
     { value: 'all', label: 'All content' }, { value: 'user-post', label: 'Posts' },
     { value: 'product', label: 'Products' }, { value: 'service', label: 'Services' },
@@ -1268,8 +1229,6 @@ export default function HomePage() {
                     <header className="feed-card-author">
                       <button type="button" className="feed-avatar-link" aria-label={`View ${post.authorName} profile`} onClick={() => saveAndNavigate(getFeedAuthorHref(post))}><span className="feed-avatar" aria-hidden="true">{post.authorAvatarUrl ? <img src={post.authorAvatarUrl} alt=""/> : post.authorName.trim().slice(0, 1).toUpperCase() || 'B'}</span></button>
                       <div className="feed-author-meta"><button className="feed-author-link" type="button" onClick={() => saveAndNavigate(getFeedAuthorHref(post))}><strong>{post.authorName}</strong></button>{post.authorVerified && <span className="feed-verified" aria-label="Verified business">Verified</span>}<span className="feed-post-time">{formatPostTime(post.createdAt)}{(post.locationLabel || post.landmark) ? ` · ${post.landmark ?? post.locationLabel}` : ''}</span></div>
-                      <button className="feed-follow-button" type="button" aria-label={`${post.viewer?.following ? 'Unfollow' : 'Follow'} ${post.authorName}`} aria-pressed={Boolean(post.viewer?.following)} disabled={Boolean(followPending[post.authorId])} onClick={() => void followAuthor(post)}>{post.viewer?.following ? 'Following' : 'Follow'}</button>
-                      <button className="feed-inline-assistant" type="button" aria-label="Ask BidhaaLink" onClick={() => window.dispatchEvent(new Event('bidhaalink:open-assistant'))}><FeedIcon name="sparkle"/></button>
                     </header>
                     <div className="feed-commerce-actions">
                       {post.cardType === 'product' && <><button type="button" onClick={() => void startChat(post)}><FeedIcon name="comment"/><span>Let’s talk</span></button><div className="feed-quantity"><button type="button" aria-label="Decrease quantity" onClick={() => setProductQuantities((current) => ({ ...current, [post.id]: Math.max(1, (current[post.id] ?? 1) - 1) }))}>−</button><span aria-live="polite">{productQuantities[post.id] ?? 1}</span><button type="button" aria-label="Increase quantity" onClick={() => setProductQuantities((current) => ({ ...current, [post.id]: Math.min(99, (current[post.id] ?? 1) + 1) }))}>+</button></div><button type="button" onClick={() => void addToCart(post)}><FeedIcon name="cart"/><span>Add to cart</span></button><button type="button" onClick={() => void showSimilarProducts(post)}>Similar</button></>}
@@ -1437,6 +1396,7 @@ export default function HomePage() {
           </form>
         </aside>}
       </div>
+      <button className="feed-inline-assistant" type="button" aria-label="Ask BidhaaLink" onClick={() => window.dispatchEvent(new Event('bidhaalink:open-assistant'))}><FeedIcon name="sparkle"/></button>
     </section>
   );
 }

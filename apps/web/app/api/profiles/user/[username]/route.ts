@@ -36,9 +36,13 @@ export async function GET(request: Request, context: { params: Promise<{ usernam
       database.socialFollow.count({ where: { followerId: account.id } }),
       resolveFeedActor(request),
     ]);
+    const viewerFollowing = viewer?.userId && viewer.userId !== account.id
+      ? Boolean(await database.socialFollow.findUnique({ where: { followerId_followingId: { followerId: viewer.userId, followingId: account.id } }, select: { id: true } }))
+      : false;
 
     return Response.json({
       profile: {
+        id: account.id,
         username: account.username,
         fullName: account.fullName,
         avatarUrl: account.avatarUrl,
@@ -47,6 +51,7 @@ export async function GET(request: Request, context: { params: Promise<{ usernam
         phone: account.showPhone ? account.phoneE164 : null,
         location: publicCustomerLocation(account, account.showLocation),
         viewerOwns: viewer?.userId === account.id,
+        viewerFollowing,
         postCount,
         followerCount,
         followingCount,
