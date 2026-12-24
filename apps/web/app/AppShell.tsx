@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import ChatPanel from './ChatPanel';
 
 interface AppShellProps {
@@ -56,6 +56,8 @@ export default function AppShell({ children }: AppShellProps) {
   const [chatOpen, setChatOpen] = useState(false);
   const [pathname, setPathname] = useState('/');
   const [currentUser, setCurrentUser] = useState<{ id: string; fullName: string; username: string; role: string } | null>(null);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const accountControlRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setPathname(window.location.pathname);
@@ -73,6 +75,24 @@ export default function AppShell({ children }: AppShellProps) {
     return () => window.removeEventListener('bidhaalink:open-assistant', openAssistant);
   }, []);
 
+  useEffect(() => {
+    if (!accountOpen) return;
+    const closeOutside = (event: PointerEvent) => {
+      if (!accountControlRef.current?.contains(event.target as Node)) setAccountOpen(false);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setAccountOpen(false);
+      accountControlRef.current?.querySelector('button')?.focus();
+    };
+    document.addEventListener('pointerdown', closeOutside);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', closeOutside);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [accountOpen]);
+
   const isCommunityPage = pathname === '/' || pathname.startsWith('/businesses');
 
   return (
@@ -86,8 +106,7 @@ export default function AppShell({ children }: AppShellProps) {
           <a href="/inbox" aria-label="Messages"><Icon name="messages" /><span>Messages</span></a>
           <a href="/notifications" aria-label="Notifications"><Icon name="notifications" /><span>Notifications</span></a>
         </nav>
-        {pathname === '/' && currentUser && <a className="feed-create-trigger" href="/create" aria-label="Create a post"><Icon name="plus"/><span>Create</span></a>}
-        {currentUser ? <a className="account-profile-link" href={`/u/${encodeURIComponent(currentUser.username)}`} aria-label={`Profile for ${currentUser.fullName}`}><Icon name="user" /></a> : <div className="guest-actions" aria-label="Account"><a href="/login" aria-label="Login"><Icon name="login" /><span>Login</span></a><a href="/register" className="register-link" aria-label="Register"><Icon name="register" /><span>Register</span></a></div>}
+        {currentUser ? <div className="account-control" ref={accountControlRef}><button className="account-profile-link" type="button" aria-label={`Profile and create menu for ${currentUser.fullName}`} aria-expanded={accountOpen} onClick={() => setAccountOpen((open) => !open)}><Icon name="user" /></button>{accountOpen && <div className="account-popover"><header><strong>Account</strong><button type="button" aria-label="Close account menu" onClick={() => setAccountOpen(false)}><Icon name="close"/></button></header><a href={`/u/${encodeURIComponent(currentUser.username)}`}>View profile</a>{pathname === '/' && <a className="account-create-link" href="/create"><Icon name="plus"/><span>Create a post</span></a>}</div>}</div> : <div className="guest-actions" aria-label="Account"><a href="/login" aria-label="Login"><Icon name="login" /><span>Login</span></a><a href="/register" className="register-link" aria-label="Register"><Icon name="register" /><span>Register</span></a></div>}
       </header>
 
       {isCommunityPage && (
