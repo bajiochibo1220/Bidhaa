@@ -55,13 +55,14 @@ function BrandMark() {
 export default function AppShell({ children }: AppShellProps) {
   const [chatOpen, setChatOpen] = useState(false);
   const [pathname, setPathname] = useState('/');
+  const [sessionLoaded, setSessionLoaded] = useState(false);
   const [currentUser, setCurrentUser] = useState<{ id: string; fullName: string; username: string; role: string } | null>(null);
   const [accountOpen, setAccountOpen] = useState(false);
   const accountControlRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setPathname(window.location.pathname);
-    void fetch('/api/auth/session', { cache: 'no-store' }).then((response) => response.ok ? response.json() : null).then((data: { user?: { id: string; fullName: string; username: string; role: string } | null } | null) => setCurrentUser(data?.user ?? null)).catch(() => setCurrentUser(null));
+    void fetch('/api/auth/session', { cache: 'no-store' }).then((response) => response.ok ? response.json() : null).then((data: { user?: { id: string; fullName: string; username: string; role: string } | null } | null) => setCurrentUser(data?.user ?? null)).catch(() => setCurrentUser(null)).finally(() => setSessionLoaded(true));
     const saveScroll = () => window.sessionStorage.setItem('bidhaalink-scroll-y', String(window.scrollY));
     window.addEventListener('scroll', saveScroll, { passive: true });
     const savedPosition = Number(window.sessionStorage.getItem('bidhaalink-scroll-y') ?? '0');
@@ -106,7 +107,7 @@ export default function AppShell({ children }: AppShellProps) {
           <a href="/inbox" aria-label="Messages"><Icon name="messages" /><span>Messages</span></a>
           <a href="/notifications" aria-label="Notifications"><Icon name="notifications" /><span>Notifications</span></a>
         </nav>
-        {currentUser ? <div className="account-control" ref={accountControlRef}><button className="account-profile-link" type="button" aria-label={`Profile and create menu for ${currentUser.fullName}`} aria-expanded={accountOpen} onClick={() => setAccountOpen((open) => !open)}><Icon name="user" /></button>{accountOpen && <div className="account-popover"><header><strong>Account</strong><button type="button" aria-label="Close account menu" onClick={() => setAccountOpen(false)}><Icon name="close"/></button></header><a href={`/u/${encodeURIComponent(currentUser.username)}`}>View profile</a>{pathname === '/' && <a className="account-create-link" href="/create"><Icon name="plus"/><span>Create a post</span></a>}</div>}</div> : <div className="guest-actions" aria-label="Account"><a href="/login" aria-label="Login"><Icon name="login" /><span>Login</span></a><a href="/register" className="register-link" aria-label="Register"><Icon name="register" /><span>Register</span></a></div>}
+        {currentUser ? <div className="account-control" ref={accountControlRef}><button className="account-profile-link" type="button" aria-label={`Profile and create menu for ${currentUser.fullName}`} aria-expanded={accountOpen} onClick={() => setAccountOpen((open) => !open)}><Icon name="user" /></button>{accountOpen && <div className="account-popover"><header><strong>Account</strong><button type="button" aria-label="Close account menu" onClick={() => setAccountOpen(false)}><Icon name="close"/></button></header><a href={`/u/${encodeURIComponent(currentUser.username)}`}>View profile</a>{pathname === '/' && <a className="account-create-link" href="/create"><Icon name="plus"/><span>Create a post</span></a>}</div>}</div> : sessionLoaded ? <div className="guest-actions" aria-label="Account"><a href="/login" aria-label="Login"><Icon name="login" /><span>Login</span></a><a href="/register" className="register-link" aria-label="Register"><Icon name="register" /><span>Register</span></a></div> : null}
       </header>
 
       {isCommunityPage && (

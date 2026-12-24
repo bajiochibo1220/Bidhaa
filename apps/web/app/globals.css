@@ -3907,6 +3907,8 @@ body:has(.feed-page) .feed-card-actions {
   body:has(.feed-page) .app-shell { height: 100dvh; min-height: 0; overflow: hidden; }
   body:has(.feed-page) .top-bar { position: relative; top: auto; flex: 0 0 50px; }
   body:has(.feed-page) .content-column:has(.feed-page) { flex: 0 0 auto; width: 100%; height: calc(100dvh - 50px); min-height: 0; overflow: hidden; padding: 0; }
+  body:has(.feed-page):has(.account-control) .top-bar { display: contents; }
+  body:has(.feed-page):has(.account-control) .content-column:has(.feed-page) { height: 100dvh; }
   body:has(.feed-page) .content-column:has(.feed-page) main { height: 100%; min-height: 0; overflow: hidden; }
   body:has(.feed-page) .feed-page { height: 100%; min-height: 0; flex: 1 1 0; gap: 0; overflow: hidden; padding: 0; }
   body:has(.feed-page) .feed-page > .feed-heading { display: none !important; height: 0; min-height: 0; margin: 0; padding: 0; }
@@ -3915,11 +3917,18 @@ body:has(.feed-page) .feed-card-actions {
   body:has(.feed-page) .feed-page .feed-controls-card { position: relative; z-index: 30; flex: 0 0 auto; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: #050706; box-shadow: none; }
   body:has(.feed-page) .feed-page .feed-category-row { margin: 0; padding: 0 8px 4px; }
   body:has(.feed-page) .feed-page .feed-stream { position: relative; flex: 1 1 0; width: 100%; height: auto; min-height: 0; margin: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior-y: contain; }
-  body:has(.feed-page) .account-control { position: fixed; z-index: 150; bottom: calc(5px + env(safe-area-inset-bottom)); left: 12px; width: 42px; height: 42px; }
-  body:has(.feed-page) .account-control > .account-profile-link { width: 42px; height: 42px; color: #55dd78; }
+  body:has(.feed-page) .account-control { position: fixed; z-index: 150; bottom: 0; left: 0; width: calc(100vw / 6); height: calc(54px + env(safe-area-inset-bottom)); display: grid; place-items: center; }
+  body:has(.feed-page) .account-control > .account-profile-link { position: static; left: auto; bottom: auto; width: 42px; height: 42px; color: #55dd78; }
   body:has(.feed-page) .account-control > .account-profile-link svg { width: 27px; height: 27px; }
   body:has(.feed-page) .account-popover { position: absolute; top: auto; right: auto; bottom: calc(100% + 9px); left: 0; width: min(220px, calc(100vw - 24px)); }
-  body:has(.feed-page) .bottom-nav { justify-content: flex-end; gap: clamp(12px, 4vw, 22px); padding-left: 62px; border: 0; background: transparent !important; box-shadow: none; pointer-events: none; }
+  body:has(.feed-page) .bottom-nav { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); justify-content: stretch; gap: 0; padding: 0; border: 0; background: transparent !important; box-shadow: none; pointer-events: none; }
+  body:has(.feed-page) .bottom-nav > a[aria-label='Social'] { grid-column: 2; }
+  body:has(.feed-page) .bottom-nav > a[aria-label='Businesses'] { grid-column: 3; }
+  body:has(.feed-page) .bottom-nav > a[aria-label='Jobs'] { grid-column: 4; }
+  body:has(.feed-page) .bottom-nav > a[aria-label='Messages'] { grid-column: 5; }
+  body:has(.feed-page) .bottom-nav > a[aria-label='Notifications'] { grid-column: 6; }
+  body:has(.feed-page) .bottom-nav > a,
+  body:has(.feed-page) .bottom-nav > button { justify-self: center; }
   body:has(.feed-page) .bottom-nav > a,
   body:has(.feed-page) .bottom-nav > button { pointer-events: auto; filter: drop-shadow(0 1px 3px #000c); }
 }
