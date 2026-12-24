@@ -155,13 +155,13 @@ function FeedMedia({ post, onDoubleLike, onView, preload = false }: { readonly p
 }
 
 const REACTION_PRESENTATION = {
-  like: { label: 'Like', icon: 'heart' },
-  love: { label: 'Love', icon: 'heart' },
-  support: { label: 'Support', icon: 'star' },
+  like: { label: 'Like', icon: 'endorse' },
+  love: { label: 'Love', icon: 'endorse' },
+  support: { label: 'Support', icon: 'medal' },
   celebrate: { label: 'Celebrate', icon: 'sparkle' },
   insightful: { label: 'Insightful', icon: 'sparkle' },
   curious: { label: 'Curious', icon: 'search' },
-} as const satisfies Record<SocialReaction, { label: string; icon: 'heart' | 'star' | 'sparkle' | 'search' }>;
+} as const satisfies Record<SocialReaction, { label: string; icon: 'endorse' | 'medal' | 'sparkle' | 'search' }>;
 
 function FeedReactionButton({ post, onReact, onShowReactions }: { readonly post: FeedPost; readonly onReact: (reaction: SocialReaction | null) => void; readonly onShowReactions: () => void }) {
   const [open, setOpen] = useState(false);
@@ -232,7 +232,7 @@ function FeedReactionButton({ post, onReact, onShowReactions }: { readonly post:
           onReact(reaction === 'like' ? null : 'like');
         }}
       >
-        <FeedIcon name={reaction ? REACTION_PRESENTATION[reaction].icon : 'heart'}/>
+        <FeedIcon name={reaction ? REACTION_PRESENTATION[reaction].icon : 'endorse'}/>
         <span className="feed-action-label">{reaction ? REACTION_PRESENTATION[reaction].label : 'Like'}</span>
       </button>
       {(post.counts?.likes ?? 0) > 0 && <button className="feed-reaction-count" type="button" aria-label={`View ${post.counts?.likes} people who reacted`} onClick={onShowReactions}>{new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(post.counts?.likes ?? 0)}</button>}
@@ -1125,7 +1125,7 @@ export default function HomePage() {
           {!comment.deletedAt && comment.mediaUrls && comment.mediaUrls.length > 0 && <div className="feed-comment-media" aria-label="Comment attachments">{comment.mediaUrls.map((url, index) => /\.(?:gif|jpe?g|png|webp)$/iu.test(url.split('?')[0] ?? '') ? <img key={url} src={url} alt={`Image attached by ${comment.authorName ?? 'member'}, ${index + 1}`} loading="lazy" decoding="async" /> : <a className="feed-comment-file" key={url} href={url} target="_blank" rel="noreferrer" aria-label={`Open document attachment ${index + 1}`}><FeedIcon name="paperclip"/><span>Document attachment {index + 1}</span><FeedIcon name="download"/></a>)}</div>}
           <footer>
             <time>{comment.pending ? 'Sending…' : comment.deletedAt ? `Deleted ${formatPostTime(comment.deletedAt)}` : `${formatPostTime(comment.createdAt)}${comment.updatedAt && comment.updatedAt !== comment.createdAt ? ' · Edited' : ''}`}</time>
-            {!comment.deletedAt && typeof comment.likeCount === 'number' && <button className="feed-comment-like" type="button" aria-label={comment.viewerLiked ? 'Unlike comment' : 'Like comment'} aria-pressed={Boolean(comment.viewerLiked)} disabled={comment.pending || comment.likePending || comment.actionPending} onClick={() => void likeComment(comment)}><FeedIcon name="heart"/>{new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(comment.likeCount)}</button>}
+            {!comment.deletedAt && typeof comment.likeCount === 'number' && <button className="feed-comment-like" type="button" aria-label={comment.viewerLiked ? 'Unlike comment' : 'Like comment'} aria-pressed={Boolean(comment.viewerLiked)} disabled={comment.pending || comment.likePending || comment.actionPending} onClick={() => void likeComment(comment)}><FeedIcon name="endorse"/>{new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(comment.likeCount)}</button>}
             {!comment.deletedAt && depth < 2 && <button type="button" disabled={comment.pending || comment.actionPending} onClick={() => { setReplyTo(comment); setCommentText(''); }}>Reply</button>}
             {typeof comment.viewerOwns === 'boolean' && !comment.deletedAt && !comment.pending && !comment.actionPending && editingCommentId !== comment.id && (
               <details className="feed-comment-more" onClick={(event) => { if (event.target instanceof Element && event.target.closest('button')) event.currentTarget.open = false; }}>
@@ -1276,13 +1276,13 @@ export default function HomePage() {
                     aria-label={`${action === 'like' ? 'Like' : action === 'comment' ? 'Comment on' : action === 'share' ? 'Share' : action === 'favourite' ? 'Favourite' : 'Save'} post`}
                     onClick={action === 'save' ? () => void openSavePicker(post) : action === 'favourite' ? () => void favouritePost(post) : action === 'share' ? () => void sharePost(post) : () => void showComments(post)}
                   >
-                    <FeedIcon name={action === 'favourite' ? 'heart' : action === 'comment' ? 'comment' : action === 'share' ? 'share' : 'bookmark'}/>
+                    <FeedIcon name={action === 'favourite' ? 'rosette' : action === 'comment' ? 'comment' : action === 'share' ? 'share' : 'bookmark'}/>
                     <span className="feed-action-label">{action === 'favourite' ? 'Favourite' : action === 'save' ? 'Save' : action.charAt(0).toUpperCase() + action.slice(1)}</span>
                     <span className="feed-action-count">{new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(action === 'comment' ? post.counts?.comments ?? 0 : action === 'share' ? post.counts?.shares ?? 0 : action === 'save' ? post.counts?.saves ?? 0 : 0)}</span>
                   </button>
                 ))}
                 <details className="feed-post-more" onClick={(event) => { if (event.target instanceof Element && event.target.closest('button')) event.currentTarget.open = false; }}>
-                  <summary aria-label="More post actions">More</summary>
+                  <summary aria-label="More post actions"><FeedIcon name="options"/><span>More</span></summary>
                   <div className="feed-post-more-menu" role="group" aria-label="More post actions">
                     <header><strong>Post actions</strong><button type="button" aria-label="Close post actions"><FeedIcon name="close"/></button></header>
                     {(post.mediaUrl || post.mediaUrls?.length) && <button className="feed-more-menu-action" type="button" onClick={() => void downloadPostMedia(post)}><FeedIcon name="download"/>Download media</button>}
