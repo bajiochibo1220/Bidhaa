@@ -101,7 +101,7 @@ export default function ProfilePage({ params }: { params: Promise<{ id: string }
     <header className="customer-profile-heading">
       <span className="customer-profile-avatar" aria-hidden="true">{profile.profile.avatarUrl ? <img src={profile.profile.avatarUrl} alt=""/> : profile.profile.fullName.slice(0, 1).toUpperCase()}</span>
       <div><p className="eyebrow">Customer profile</p><h1 id="customer-profile-title">{profile.profile.fullName}</h1><p>@{profile.profile.username}</p>{profile.profile.bio && <p>{profile.profile.bio}</p>}</div>
-      {profile.profile.viewerOwns && <a href="/settings">Edit profile</a>}
+      {profile.profile.viewerOwns && <nav className="customer-profile-owner-actions" aria-label="Your account"><a href="/settings">Edit profile and settings</a><a href="/saved">Saved</a><a href="/favourites">Favourites</a><a href="/cart">Cart</a><button type="button" onClick={async () => { await fetch('/api/auth/logout', { method: 'POST' }); window.location.assign('/'); }}>Sign out</button></nav>}
       {(profile.profile.email || profile.profile.phone) && <div className="customer-profile-contact">
         {profile.profile.email && <a href={`mailto:${profile.profile.email}`}>Email</a>}
         {profile.profile.phone && <a href={`tel:${profile.profile.phone}`}>Phone</a>}

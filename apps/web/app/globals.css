@@ -1426,6 +1426,8 @@ body:has(.feed-page) .chat-launcher { display: grid; }
   box-shadow: 0 3px 18px rgba(23, 65, 42, .06);
 }
 .top-bar .brand { flex: 0 0 auto; color: #126c3b; font-size: 18px; font-weight: 760; text-decoration: none; }
+.top-bar .account-profile-link { width: 40px; height: 40px; display: grid; place-items: center; color: #176d3c; text-decoration: none; }
+.top-bar .account-profile-link svg { width: 22px; height: 22px; }
 .brand-mark { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px; background: #168246; color: white; }
 .brand-mark svg { width: 21px; height: 21px; }
 .primary-nav, .header-shortcuts, .guest-actions { display: flex; align-items: center; gap: clamp(10px, 2vw, 28px); }
@@ -3717,3 +3719,160 @@ body:has(.feed-page) .feed-card-actions {
 .customer-profile-connection-list small { color: #aac5b0; }
 .customer-profile-connection-list .customer-profile-avatar { width: 42px; height: 42px; flex: 0 0 42px; }
 .account-avatar-preview { display: block; margin: 8px 0; border-radius: 50%; object-fit: cover; }
+
+/* Mobile feed media follows the source file's intrinsic ratio. */
+@media (max-width: 767px) {
+  .feed-page,
+  .feed-page .feed-layout,
+  .feed-page .feed-main-column { min-height: 0; }
+  .feed-page .feed-stream {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scroll-snap-type: y proximity;
+    scroll-padding-block: 0;
+  }
+  .feed-page .feed-card {
+    position: relative;
+    display: block;
+    flex: 0 0 auto;
+    width: 100%;
+    height: auto;
+    min-height: 100%;
+    overflow: visible;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: #050706;
+    scroll-snap-align: start;
+  }
+  .feed-page .feed-media-frame {
+    position: relative;
+    inset: auto;
+    display: block;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+    background: transparent;
+  }
+  .feed-page .feed-media-frame > img.feed-media-main,
+  .feed-page .feed-media-frame > video {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: auto;
+    max-width: 100%;
+    max-height: none;
+    object-fit: initial !important;
+    object-position: initial;
+    border-radius: 0;
+    background: transparent;
+  }
+  .feed-page .feed-post-seller {
+    position: absolute;
+    z-index: 4;
+    inset: 0;
+    display: block;
+    padding: 0;
+    background: transparent;
+    pointer-events: none;
+  }
+  .feed-page .feed-post-seller .feed-card-author {
+    position: absolute;
+    top: 10px;
+    left: 12px;
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    align-items: center;
+    gap: 3px 9px;
+    width: auto;
+    max-width: calc(100% - 70px);
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+    pointer-events: auto;
+  }
+  .feed-page .feed-card-author > .feed-avatar-link { grid-column: 1; grid-row: 1 / span 2; }
+  .feed-page .feed-card-author .feed-avatar { width: 42px; height: 42px; border: 1px solid #d7f7df; box-shadow: 0 1px 6px #0008; }
+  .feed-page .feed-card-author > .feed-author-meta { grid-column: 2 / 4; grid-row: 1; min-width: 0; }
+  .feed-page .feed-author-link strong { color: #fff; text-shadow: 0 1px 5px #000; }
+  .feed-page .feed-post-time { color: #e7f2e9; text-shadow: 0 1px 5px #000; }
+  .feed-page .feed-card-author > .feed-follow-button {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: start;
+    min-height: 26px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: #62e887;
+    padding: 1px 0;
+    font-size: 13px;
+    font-weight: 750;
+    text-shadow: 0 1px 5px #000;
+  }
+  .feed-page .feed-card-author > .feed-follow-button:hover { background: transparent; text-decoration: underline; text-underline-offset: 3px; }
+  .feed-page .feed-inline-assistant {
+    grid-column: 3;
+    grid-row: 2;
+    width: 30px;
+    min-width: 30px;
+    height: 28px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: #72ed91;
+    padding: 2px;
+    filter: drop-shadow(0 1px 4px #000);
+    animation: feed-assistant-blink 1.55s ease-in-out infinite;
+  }
+  .feed-page .feed-inline-assistant svg { width: 22px; height: 22px; }
+  .feed-page .feed-post-seller .feed-commerce-actions { position: absolute; top: 66px; left: 12px; display: flex; max-width: calc(100% - 78px); padding: 0; pointer-events: auto; }
+  .feed-page .feed-post-seller .feed-post-info { position: absolute; right: 66px; bottom: 12px; left: 12px; width: auto; max-width: none; margin: 0; padding: 0; pointer-events: auto; text-shadow: 0 1px 5px #000; }
+  .feed-page .feed-card-actions {
+    position: absolute;
+    z-index: 5;
+    top: 50%;
+    right: 5px;
+    bottom: auto;
+    width: 54px;
+    height: max-content;
+    margin: 0;
+    padding: 4px 0;
+    transform: translateY(-50%);
+    border: 0;
+    background: transparent;
+  }
+  .top-bar .feed-create-trigger { position: fixed; z-index: 140; right: auto; bottom: calc(5px + env(safe-area-inset-bottom)); left: 58px; width: 42px; min-width: 42px; height: 42px; min-height: 42px; display: grid; place-items: center; margin: 0; border-radius: 11px; background: #15803d; color: #fff; padding: 0; }
+  .top-bar .feed-create-trigger svg { width: 25px; height: 25px; }
+  .bottom-nav { justify-content: flex-end; gap: clamp(12px, 4vw, 22px); padding-left: 108px; }
+  .account-profile-link {
+    position: fixed;
+    z-index: 140;
+    bottom: calc(5px + env(safe-area-inset-bottom));
+    left: 12px;
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    border-radius: 11px;
+    background: transparent;
+    color: #55dd78;
+    text-decoration: none;
+  }
+  .top-bar .account-profile-link { position: fixed; bottom: calc(5px + env(safe-area-inset-bottom)); left: 12px; width: 42px; height: 42px; color: #55dd78; }
+  .top-bar .account-profile-link svg { width: 27px; height: 27px; }
+  .account-profile-link svg { width: 27px; height: 27px; }
+}
+
+.customer-profile-owner-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.customer-profile-owner-actions a,
+.customer-profile-owner-actions button { min-height: 38px; display: inline-flex; align-items: center; border: 1px solid #315e3c; border-radius: 9px; background: #101b13; color: #e8f6eb; padding: 7px 10px; font: inherit; text-decoration: none; cursor: pointer; }

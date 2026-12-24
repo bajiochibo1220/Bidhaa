@@ -1,20 +1,12 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import ChatPanel from './ChatPanel';
 
 interface AppShellProps {
   children: ReactNode;
 }
 
-const kernelRouteLinks = [
-  { href: '/calendar', label: 'Calendar' },
-  { href: '/emergency', label: 'Emergency' },
-  { href: '/saved', label: 'Saved' },
-  { href: '/plain-language', label: 'Plain language' },
-  { href: '/security-vault', label: 'Security vault' },
-  { href: '/data-governance', label: 'Data governance' },
-] as const;
 const iconPaths: Readonly<Record<string, ReactNode>> = {
   business: <><path d="M3 10h18l-1.2-6H4.2z"/><path d="M5 10v10h14V10M9 20v-6h6v6"/><path d="M3 10a2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0"/></>,
   social: <><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m10 9 5 3-5 3z"/></>,
@@ -64,7 +56,6 @@ export default function AppShell({ children }: AppShellProps) {
   const [chatOpen, setChatOpen] = useState(false);
   const [pathname, setPathname] = useState('/');
   const [currentUser, setCurrentUser] = useState<{ id: string; fullName: string; username: string; role: string } | null>(null);
-  const accountMenuRef = useRef<HTMLDetailsElement>(null);
 
   useEffect(() => {
     setPathname(window.location.pathname);
@@ -82,23 +73,6 @@ export default function AppShell({ children }: AppShellProps) {
     return () => window.removeEventListener('bidhaalink:open-assistant', openAssistant);
   }, []);
 
-  useEffect(() => {
-    const closeAccountMenu = (event: PointerEvent) => {
-      if (!accountMenuRef.current?.contains(event.target as Node)) accountMenuRef.current?.removeAttribute('open');
-    };
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || !accountMenuRef.current?.open) return;
-      accountMenuRef.current.open = false;
-      accountMenuRef.current.querySelector('summary')?.focus();
-    };
-    document.addEventListener('pointerdown', closeAccountMenu);
-    document.addEventListener('keydown', closeOnEscape);
-    return () => {
-      document.removeEventListener('pointerdown', closeAccountMenu);
-      document.removeEventListener('keydown', closeOnEscape);
-    };
-  }, []);
-
   const isCommunityPage = pathname === '/' || pathname.startsWith('/businesses');
 
   return (
@@ -113,7 +87,7 @@ export default function AppShell({ children }: AppShellProps) {
           <a href="/notifications" aria-label="Notifications"><Icon name="notifications" /><span>Notifications</span></a>
         </nav>
         {pathname === '/' && currentUser && <a className="feed-create-trigger" href="/create" aria-label="Create a post"><Icon name="plus"/><span>Create</span></a>}
-        {currentUser ? <details className="account-menu" ref={accountMenuRef}><summary aria-label={`Account: ${currentUser.fullName}`}><Icon name="user" /><span>{currentUser.fullName}</span></summary><div><header><strong>Account</strong><button type="button" aria-label="Close account menu" onClick={() => { if (accountMenuRef.current) accountMenuRef.current.open = false; }}><Icon name="close"/></button></header><a href={`/u/${encodeURIComponent(currentUser.username)}`}>Profile</a><a href="/settings">Settings</a><a href="/favourites">Favourites</a><a href="/cart">Cart</a>{kernelRouteLinks.filter((link) => link.href !== '/saved').map((link) => <a key={link.href} href={link.href}>{link.label}</a>)}<a href="/saved">Saved</a>{currentUser.role === 'provider' && <a href="/dashboard">My business</a>}<button type="button" onClick={async () => { await fetch('/api/auth/logout', { method: 'POST' }); window.location.assign('/'); }}>Sign out</button></div></details> : <div className="guest-actions" aria-label="Account"><a href="/login" aria-label="Login"><Icon name="login" /><span>Login</span></a><a href="/register" className="register-link" aria-label="Register"><Icon name="register" /><span>Register</span></a></div>}
+        {currentUser ? <a className="account-profile-link" href={`/u/${encodeURIComponent(currentUser.username)}`} aria-label={`Profile for ${currentUser.fullName}`}><Icon name="user" /></a> : <div className="guest-actions" aria-label="Account"><a href="/login" aria-label="Login"><Icon name="login" /><span>Login</span></a><a href="/register" className="register-link" aria-label="Register"><Icon name="register" /><span>Register</span></a></div>}
       </header>
 
       {isCommunityPage && (
