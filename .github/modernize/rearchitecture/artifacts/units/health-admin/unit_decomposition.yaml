@@ -1,0 +1,7 @@
+unit: health-admin
+commit: false
+candidate_splits:
+  - id: apps/web/app/api/health/admin/_access.ts:1
+    drivers: [concern_split, data_ownership_split]
+    rationale: "Authorization, personal-data reads, audit logging, and catalog mutations have separable responsibilities."
+    source_slice: {file: apps/web/app/api/health/admin/_access.ts, lines: [1, 220]}

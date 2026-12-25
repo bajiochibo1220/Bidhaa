@@ -1,0 +1,9 @@
+unit: business-profile
+bindings:
+  - type: route-declaration
+    name: /businesses/[category]/[businessId]
+    source_loc: apps/web/app/businesses/[category]/[businessId]/page.tsx:1
+    target: business profile page
+    must_appear_in_target: true
+    notes: "Category-specific public sections are configuration-driven."
+runtime_config: []

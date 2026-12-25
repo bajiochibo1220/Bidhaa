@@ -1,0 +1,7 @@
+unit: registry-admin
+commit: false
+candidate_splits:
+  - id: apps/web/app/api/registry/provision/route.ts:1
+    drivers: [data_ownership_split, concern_split]
+    rationale: "Registry definitions, provisioning policy, and generated dashboard modules can evolve independently."
+    source_slice: {file: apps/web/app/api/registry/provision/route.ts, lines: [1, 220]}

@@ -1,0 +1,30 @@
+unit: governance-audit
+side_effects:
+  - source_loc: apps/web/app/api/audit/me/route.ts:1
+    effect: "Returns the subject's audit-accessible events."
+    must_preserve: true
+  - source_loc: apps/web/app/api/audit/admin/route.ts:1
+    effect: "Records and reads staff access audit events."
+    must_preserve: true
+branches:
+  - source_loc: apps/web/app/api/audit/me/route.ts:1
+    condition: "User requests data export or deletion"
+    behavior: "Create a governed data-rights request rather than silently mutating data."
+    must_preserve: true
+  - source_loc: apps/web/app/data-governance/page.tsx:1
+    condition: "A provider integration is unavailable"
+    behavior: "Expose an explicit unconfigured state."
+    must_preserve: true
+error_paths:
+  - source_loc: apps/web/app/api/audit/admin/route.ts:1
+    trigger: "Actor lacks audit access"
+    outcome: "Return HTTP 403."
+    contract: "HTTP 403"
+    must_preserve: true
+concurrency:
+  model: event-loop
+  tx_boundary:
+    source_loc: apps/web/app/api/audit/me/route.ts:1
+    scope: "Sensitive personal-data reads create audit entries alongside the read operation."
+    isolation: "database transaction default"
+    must_preserve: true

@@ -1,0 +1,7 @@
+unit: inbox-jobs-notifications
+commit: false
+candidate_splits:
+  - id: apps/web/app/AppShell.tsx:180
+    drivers: [concern_split, lifecycle_split]
+    rationale: "Messages, jobs, and notifications share top-level navigation but represent independent account workflows."
+    source_slice: {file: apps/web/app/AppShell.tsx, lines: [180, 260]}

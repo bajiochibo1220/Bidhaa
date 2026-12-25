@@ -1,0 +1,15 @@
+unit: directory-search
+bindings:
+  - type: route-declaration
+    name: GET /api/directory
+    source_loc: apps/web/app/api/directory/route.ts:1
+    target: directory API
+    must_appear_in_target: true
+    notes: "Public entity discovery."
+  - type: route-declaration
+    name: GET /api/search
+    source_loc: apps/web/app/api/search/route.ts:1
+    target: unified search API
+    must_appear_in_target: true
+    notes: "Preserve typed result groups."
+runtime_config: []

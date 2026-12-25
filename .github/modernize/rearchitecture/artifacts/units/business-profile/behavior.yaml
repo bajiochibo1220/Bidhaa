@@ -1,0 +1,24 @@
+unit: business-profile
+side_effects: []
+branches:
+  - source_loc: apps/web/app/businesses/[category]/[businessId]/page.tsx:1
+    condition: "Business is demo or not published"
+    behavior: "Do not expose it as a public profile."
+    must_preserve: true
+  - source_loc: apps/web/app/businesses/[category]/[businessId]/page.tsx:1
+    condition: "Profile field or action is unsupported"
+    behavior: "Hide the action rather than render dead controls."
+    must_preserve: true
+error_paths:
+  - source_loc: apps/web/app/api/profiles/business/[category]/[id]/route.ts:1
+    trigger: "Unknown category or business"
+    outcome: "Return profile unavailable or 404 behavior."
+    contract: "public profile error contract"
+    must_preserve: true
+concurrency:
+  model: event-loop
+  tx_boundary:
+    source_loc: apps/web/app/api/profiles/business/[category]/[id]/route.ts:1
+    scope: "Profile reads are not transactional."
+    isolation: "none"
+    must_preserve: false

@@ -1,0 +1,7 @@
+unit: ai-assistant
+commit: false
+candidate_splits:
+  - id: apps/web/app/api/ai/chat/route.ts:1
+    drivers: [protocol_split, concern_split]
+    rationale: "Chat transport, retrieval, provider integration, and citation shaping are independently replaceable concerns."
+    source_slice: {file: apps/web/app/api/ai/chat/route.ts, lines: [1, 220]}

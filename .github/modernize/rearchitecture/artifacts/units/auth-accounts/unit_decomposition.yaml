@@ -1,0 +1,7 @@
+unit: auth-accounts
+commit: false
+candidate_splits:
+  - id: apps/web/app/api/auth/_runtime.ts:1
+    drivers: [concern_split, reuse_split]
+    rationale: "Password verification, session issuance, signup, verification, and reset behavior can separate identity and credential concerns."
+    source_slice: {file: apps/web/app/api/auth/_runtime.ts, lines: [1, 240]}

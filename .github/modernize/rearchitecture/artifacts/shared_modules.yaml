@@ -1,0 +1,76 @@
+modules:
+  - name: category-registry
+    kind: config
+    source_loc: packages/shared-kernel/src/category-registry/index.ts:1
+    used_by_units: [app-navigation, business-discovery, directory-search, registry-admin]
+    fields:
+      - name: DEFAULT_CATEGORIES
+        type: readonly CategoryDefinition[]
+      - name: getBusinessCategoryConfig
+        type: function
+    god_class: false
+    split_candidate: false
+    migration_strategy: copy
+    notes: "Ordered category source of truth used across navigation, discovery, and registry administration."
+  - name: social-domain
+    kind: utility
+    source_loc: domains/social-platform/src/feed/index.ts:1
+    used_by_units: [social-feed, app-navigation]
+    fields:
+      - name: createSocialFeedCardLinks
+        type: function
+      - name: filterSocialFeedByCategory
+        type: function
+      - name: normalizeFeedView
+        type: function
+      - name: SOCIAL_REACTIONS
+        type: readonly SocialReaction[]
+    god_class: false
+    split_candidate: false
+    migration_strategy: extract
+    notes: "Keep feed contracts and normalization independent from Next.js route handlers."
+  - name: security-session
+    kind: utility
+    source_loc: packages/security/src/session/index.ts:1
+    used_by_units: [auth-accounts, app-navigation, super-admin]
+    fields:
+      - name: signSessionToken
+        type: function
+      - name: verifySessionToken
+        type: function
+      - name: readSessionCookie
+        type: function
+      - name: serializeSessionCookie
+        type: function
+    god_class: false
+    split_candidate: false
+    migration_strategy: wrap
+    notes: "Session primitives are shared across proxy, API, and UI session resolution."
+  - name: health-domain
+    kind: utility
+    source_loc: domains/health/src/index.ts:1
+    used_by_units: [health-public, health-admin]
+    fields:
+      - name: HealthConfig
+        type: object
+      - name: facilityFilter
+        type: function
+      - name: facilityAccess
+        type: function
+    god_class: false
+    split_candidate: false
+    migration_strategy: extract
+    notes: "Health access and filtering must preserve facility scoping and sensitive-data boundaries."
+  - name: audit-runtime
+    kind: utility
+    source_loc: apps/web/app/api/audit/_runtime.ts:1
+    used_by_units: [governance-audit, health-admin, super-admin]
+    fields:
+      - name: createAuditEvent
+        type: function
+      - name: resolveAuditActor
+        type: function
+    god_class: false
+    split_candidate: false
+    migration_strategy: extract
+    notes: "Centralize audit actor resolution and event creation."

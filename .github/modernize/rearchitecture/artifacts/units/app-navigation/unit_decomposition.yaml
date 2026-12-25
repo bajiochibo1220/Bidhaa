@@ -1,0 +1,7 @@
+unit: app-navigation
+commit: false
+candidate_splits:
+  - id: apps/web/app/AppShell.tsx:1
+    drivers: [concern_split, reuse_split]
+    rationale: "Navigation, session resolution, account menu, and assistant state are distinct concerns that may share a common app shell."
+    source_slice: {file: apps/web/app/AppShell.tsx, lines: [1, 260]}

@@ -1,0 +1,21 @@
+unit: ai-assistant
+bindings:
+  - type: route-declaration
+    name: POST /api/ai/chat
+    source_loc: apps/web/app/api/ai/chat/route.ts:1
+    target: AI chat route
+    must_appear_in_target: true
+    notes: "Provider-backed responses must expose sourced versus generated information."
+  - type: convention
+    name: bidhaalink:open-assistant
+    source_loc: apps/web/app/AppShell.tsx:180
+    target: ChatPanel
+    must_appear_in_target: true
+    notes: "Browser event opens the assistant without route navigation."
+runtime_config:
+  - key: AI provider environment
+    source_loc: apps/web/app/api/ai/_runtime.ts:1
+    source: env
+    default_value: unconfigured
+    must_appear_in_target: true
+    notes: "Live provider integration must remain explicitly unavailable until configured."

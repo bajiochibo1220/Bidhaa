@@ -1,0 +1,21 @@
+unit: health-public
+bindings:
+  - type: route-declaration
+    name: /health/facility/[id]
+    source_loc: apps/web/app/health/facility/[id]/page.tsx:1
+    target: public facility profile
+    must_appear_in_target: true
+    notes: "Public profile only exposes verified non-demo active facilities."
+  - type: route-declaration
+    name: POST /api/health/appointments
+    source_loc: apps/web/app/api/health/appointments/route.ts:1
+    target: appointment intake
+    must_appear_in_target: true
+    notes: "Minimum personal data and consent are required."
+runtime_config:
+  - key: HEALTH_DATA_ENCRYPTION_KEY
+    source_loc: apps/web/app/api/health/appointments/route.ts:1
+    source: env
+    default_value: none
+    must_appear_in_target: true
+    notes: "AES-GCM key for name, phone, and optional reason."

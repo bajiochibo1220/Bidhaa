@@ -1,0 +1,27 @@
+unit: ai-assistant
+side_effects:
+  - source_loc: apps/web/app/api/ai/chat/route.ts:1
+    effect: "Creates or updates an AI chat turn and provider attempt record."
+    must_preserve: true
+branches:
+  - source_loc: apps/web/app/api/ai/chat/route.ts:1
+    condition: "Live AI provider is not configured"
+    behavior: "Report unconfigured rather than fabricating a provider response."
+    must_preserve: true
+  - source_loc: apps/web/app/ChatPanel.tsx:1
+    condition: "Chat is opened on a small viewport"
+    behavior: "Render as a fixed/overlay sheet without covering primary fixed controls."
+    must_preserve: true
+error_paths:
+  - source_loc: apps/web/app/api/ai/chat/route.ts:1
+    trigger: "Provider call fails or times out"
+    outcome: "Return a service unavailable or provider failure contract."
+    contract: "explicit provider unavailable response"
+    must_preserve: true
+concurrency:
+  model: async
+  tx_boundary:
+    source_loc: apps/web/app/api/ai/chat/route.ts:1
+    scope: "Chat persistence and provider call are separate; provider failure must not claim success."
+    isolation: "none"
+    must_preserve: true

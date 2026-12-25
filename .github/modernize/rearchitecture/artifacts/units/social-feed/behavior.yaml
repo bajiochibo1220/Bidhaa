@@ -1,0 +1,42 @@
+unit: social-feed
+side_effects:
+  - source_loc: apps/web/app/api/feed/posts/route.ts:1
+    effect: "Creates a published or scheduled Social post."
+    must_preserve: true
+  - source_loc: apps/web/app/api/feed/posts/[id]/reaction/route.ts:1
+    effect: "Transactionally creates, switches, or removes one reaction per user and post."
+    must_preserve: true
+  - source_loc: apps/web/app/api/feed/posts/[id]/view/route.ts:1
+    effect: "Records view analytics and social post reach."
+    must_preserve: true
+branches:
+  - source_loc: apps/web/app/api/feed/route.ts:35
+    condition: "Following view is requested without an authenticated actor"
+    behavior: "Return an empty posts page with requiresLogin=true."
+    must_preserve: true
+  - source_loc: apps/web/app/api/feed/route.ts:35
+    condition: "Nearby view is requested without location"
+    behavior: "Return LOCATION_REQUIRED."
+    must_preserve: true
+  - source_loc: apps/web/app/api/feed/route.ts:1
+    condition: "A row is isDemo=true"
+    behavior: "Exclude it from public feed results."
+    must_preserve: true
+error_paths:
+  - source_loc: apps/web/app/api/feed/route.ts:1
+    trigger: "Invalid cursor or filters"
+    outcome: "Return a 400 validation response."
+    contract: "{ error, code }"
+    must_preserve: true
+  - source_loc: apps/web/app/api/feed/route.ts:1
+    trigger: "Database is unavailable"
+    outcome: "Return 503 FEED_DATABASE_UNCONFIGURED."
+    contract: "HTTP 503"
+    must_preserve: true
+concurrency:
+  model: event-loop
+  tx_boundary:
+    source_loc: apps/web/app/api/feed/posts/[id]/reaction/route.ts:1
+    scope: "Reaction toggle and post engagement updates are atomic."
+    isolation: "database transaction default"
+    must_preserve: true

@@ -1,0 +1,43 @@
+flows:
+  - name: HttpOnly session cookie
+    medium: cookie
+    key: session
+    writer:
+      unit: auth-accounts
+      source_loc: apps/web/app/api/auth/login/route.ts:1
+    reader:
+      unit: app-navigation
+      source_loc: apps/web/app/AppShell.tsx:1
+    pairing: matched
+    must_preserve: true
+    must_confirm: null
+    verification_hint: "Verify authenticated navigation and account menu after login, reload, and logout."
+    notes: "The proxy injects server identity headers for API route handlers; client-supplied identity headers are removed."
+  - name: Assistant open event
+    medium: framework-context
+    key: bidhaalink:open-assistant
+    writer:
+      unit: app-navigation
+      source_loc: apps/web/app/AppShell.tsx:180
+    reader:
+      unit: ai-assistant
+      source_loc: apps/web/app/ChatPanel.tsx:1
+    pairing: matched
+    must_preserve: true
+    must_confirm: null
+    verification_hint: "Verify opening the assistant from Social and Businesses at mobile and desktop sizes."
+    notes: "Assistant state is browser event-driven rather than URL-driven."
+  - name: Health staff facility scope
+    medium: database
+    key: HealthStaffMembership
+    writer:
+      unit: auth-accounts
+      source_loc: apps/web/app/api/auth/login/route.ts:1
+    reader:
+      unit: health-admin
+      source_loc: apps/web/app/api/health/admin/_access.ts:1
+    pairing: matched
+    must_preserve: true
+    must_confirm: null
+    verification_hint: "Verify a facility manager cannot read or mutate another facility."
+    notes: "Authorization is resolved server-side and uses membership plus permissions."

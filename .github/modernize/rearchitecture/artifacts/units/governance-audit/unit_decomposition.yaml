@@ -1,0 +1,7 @@
+unit: governance-audit
+commit: false
+candidate_splits:
+  - id: apps/web/app/api/audit/_runtime.ts:1
+    drivers: [concern_split, data_ownership_split]
+    rationale: "Audit, retention, data-rights, consent, and privacy settings have distinct governance lifecycles."
+    source_slice: {file: apps/web/app/api/audit/_runtime.ts, lines: [1, 220]}

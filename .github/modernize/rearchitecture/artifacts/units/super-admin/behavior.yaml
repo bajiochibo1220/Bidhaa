@@ -1,0 +1,30 @@
+unit: super-admin
+side_effects:
+  - source_loc: apps/web/app/api/admin/reports/route.ts:1
+    effect: "Updates moderation report status and creates audit records."
+    must_preserve: true
+  - source_loc: apps/web/app/api/admin/applications/route.ts:1
+    effect: "Approves or rejects business applications."
+    must_preserve: true
+branches:
+  - source_loc: apps/web/app/api/admin/_auth.ts:1
+    condition: "Administrator has no valid TOTP-backed session"
+    behavior: "Reject protected admin access."
+    must_preserve: true
+  - source_loc: apps/web/app/api/admin/reports/route.ts:1
+    condition: "Reported post is removed"
+    behavior: "Set post status to removed and prevent it from public feed queries."
+    must_preserve: true
+error_paths:
+  - source_loc: apps/web/app/api/admin/auth/login/route.ts:1
+    trigger: "Missing second factor or invalid TOTP"
+    outcome: "Reject administrator login."
+    contract: "HTTP 401/403"
+    must_preserve: true
+concurrency:
+  model: event-loop
+  tx_boundary:
+    source_loc: apps/web/app/api/admin/reports/route.ts:1
+    scope: "Report decision and audit event should persist together."
+    isolation: "database transaction default"
+    must_preserve: true

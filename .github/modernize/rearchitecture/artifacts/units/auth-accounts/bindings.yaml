@@ -1,0 +1,27 @@
+unit: auth-accounts
+bindings:
+  - type: route-declaration
+    name: POST /api/auth/login
+    source_loc: apps/web/app/api/auth/login/route.ts:1
+    target: login route
+    must_appear_in_target: true
+    notes: "Customer and business account types are distinct."
+  - type: route-declaration
+    name: POST /api/auth/register
+    source_loc: apps/web/app/api/auth/register/route.ts:1
+    target: registration route
+    must_appear_in_target: true
+    notes: "Registration must not reveal existing account presence."
+runtime_config:
+  - key: AUTH_SECRET
+    source_loc: apps/web/app/api/auth/_runtime.ts:1
+    source: env
+    default_value: "development-only process secret when enabled"
+    must_appear_in_target: true
+    notes: "Required for signed sessions outside local development."
+  - key: AUTH_PREVIEW_NO_SMS
+    source_loc: apps/web/app/api/auth/_signup-mode.ts:1
+    source: env
+    default_value: false
+    must_appear_in_target: true
+    notes: "Opt-in test-only signup behavior."

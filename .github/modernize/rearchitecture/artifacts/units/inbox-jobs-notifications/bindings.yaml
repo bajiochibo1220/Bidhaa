@@ -1,0 +1,21 @@
+unit: inbox-jobs-notifications
+bindings:
+  - type: route-declaration
+    name: /inbox
+    source_loc: apps/web/app/inbox/page.tsx:1
+    target: inbox page
+    must_appear_in_target: true
+    notes: "Guest-safe account surface."
+  - type: route-declaration
+    name: /jobs
+    source_loc: apps/web/app/jobs/page.tsx:1
+    target: jobs page
+    must_appear_in_target: true
+    notes: "Desktop and mobile navigation include Jobs."
+  - type: route-declaration
+    name: /notifications
+    source_loc: apps/web/app/notifications/page.tsx:1
+    target: notifications page
+    must_appear_in_target: true
+    notes: "Guest-safe account surface."
+runtime_config: []

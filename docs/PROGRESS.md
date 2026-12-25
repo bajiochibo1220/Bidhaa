@@ -1,5 +1,14 @@
 # BidhaaLink build progress
 
+## Architecture analysis completed (2026-12-25)
+
+- Produced source-anchored architecture artifacts under `.github/modernize/rearchitecture/artifacts/`.
+- Mapped 13 primary units across the application shell, Social, authentication, business discovery/profiles, Health public/admin, search, AI, registry/admin, super-admin, governance/audit, and account surfaces.
+- Recorded the 118-model Prisma data inventory, Next.js/React/PostgreSQL stack, shared modules, cross-unit session and facility-scope state, external AI provider seam, and current runtime boundary.
+- Per-unit completeness check: 13 unit graph entries and 13 behavior artifacts; all bindings and decomposition artifacts are present.
+- No implementation rewrite or cleanup scope was inferred; migration strategy is `phased` with `must_rewrite: []`.
+- User-facing implementation tasks remain uncompleted until a specific build milestone is selected.
+
 ## Current milestone: Social customer accounts and feed verification (in progress; Health paused)
 
 ### Implemented in the workspace

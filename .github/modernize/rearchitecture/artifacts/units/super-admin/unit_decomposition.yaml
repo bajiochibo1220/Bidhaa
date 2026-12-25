@@ -1,0 +1,7 @@
+unit: super-admin
+commit: false
+candidate_splits:
+  - id: apps/web/app/api/admin/reports/route.ts:1
+    drivers: [concern_split, data_ownership_split]
+    rationale: "Application review, moderation, category administration, and report decisions are separate admin responsibilities."
+    source_slice: {file: apps/web/app/api/admin/reports/route.ts, lines: [1, 220]}

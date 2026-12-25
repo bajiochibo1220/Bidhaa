@@ -1,0 +1,15 @@
+unit: business-discovery
+bindings:
+  - type: route-declaration
+    name: /businesses
+    source_loc: apps/web/app/businesses/page.tsx:1
+    target: BusinessExplorer
+    must_appear_in_target: true
+    notes: "Ordered category sections with lazy loading."
+  - type: route-declaration
+    name: /businesses/[category]
+    source_loc: apps/web/app/businesses/[category]/page.tsx:1
+    target: category page
+    must_appear_in_target: true
+    notes: "Category route must use the shared category registry."
+runtime_config: []

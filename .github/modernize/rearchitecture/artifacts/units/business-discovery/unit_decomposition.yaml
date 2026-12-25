@@ -1,0 +1,7 @@
+unit: business-discovery
+commit: false
+candidate_splits:
+  - id: apps/web/app/businesses/BusinessExplorer.tsx:20
+    drivers: [concern_split, nfr_split]
+    rationale: "Twenty independent category sections combine lazy loading, data mapping, and carousel presentation in one explorer."
+    source_slice: {file: apps/web/app/businesses/BusinessExplorer.tsx, lines: [20, 100]}

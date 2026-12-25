@@ -1,0 +1,15 @@
+unit: app-navigation
+bindings:
+  - type: route-declaration
+    name: RootLayout
+    source_loc: apps/web/app/layout.tsx:1
+    target: apps/web/app/AppShell.tsx
+    must_appear_in_target: true
+    notes: "Global shell surrounds every route."
+  - type: filter
+    name: /api/:path* proxy identity injection
+    source_loc: apps/web/proxy.ts:1
+    target: API route handlers
+    must_appear_in_target: true
+    notes: "Remove client identity headers and add verified session identity only."
+runtime_config: []

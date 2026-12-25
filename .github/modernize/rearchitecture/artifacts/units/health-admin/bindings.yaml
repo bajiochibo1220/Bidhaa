@@ -1,0 +1,15 @@
+unit: health-admin
+bindings:
+  - type: route-declaration
+    name: /health/admin
+    source_loc: apps/web/app/health/admin/page.tsx:1
+    target: Health dashboard
+    must_appear_in_target: true
+    notes: "Dashboard modules come from facility role and category configuration."
+  - type: interceptor
+    name: facility staff access guard
+    source_loc: apps/web/app/api/health/admin/_access.ts:1
+    target: Health admin route handlers
+    must_appear_in_target: true
+    notes: "Resolve server-side membership and permission before each write or protected read."
+runtime_config: []

@@ -1,0 +1,11 @@
+unit: social-feed
+commit: false
+candidate_splits:
+  - id: apps/web/app/page.tsx:1
+    drivers: [concern_split, execution_model_split]
+    rationale: "Feed rendering, engagement mutations, comments, media, and snap behavior are large independent concerns within one client page."
+    source_slice: {file: apps/web/app/page.tsx, lines: [1, 900]}
+  - id: apps/web/app/api/feed/route.ts:1
+    drivers: [concern_split, data_ownership_split]
+    rationale: "Feed query assembly and post presentation could separate query policy from social response shaping."
+    source_slice: {file: apps/web/app/api/feed/route.ts, lines: [1, 220]}

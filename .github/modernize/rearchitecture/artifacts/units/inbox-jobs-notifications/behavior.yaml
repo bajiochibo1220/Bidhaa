@@ -1,0 +1,28 @@
+unit: inbox-jobs-notifications
+side_effects: []
+branches:
+  - source_loc: apps/web/app/inbox/page.tsx:1
+    condition: "The visitor is a guest"
+    behavior: "Show sign-in prompt rather than account data."
+    must_preserve: true
+  - source_loc: apps/web/app/jobs/page.tsx:1
+    condition: "No jobs are available"
+    behavior: "Render an empty state."
+    must_preserve: true
+  - source_loc: apps/web/app/notifications/page.tsx:1
+    condition: "The visitor is a guest"
+    behavior: "Show sign-in prompt rather than notification data."
+    must_preserve: true
+error_paths:
+  - source_loc: apps/web/app/inbox/page.tsx:1
+    trigger: "Account-scoped content cannot load"
+    outcome: "Show loading/empty/error states."
+    contract: "user-visible error state"
+    must_preserve: true
+concurrency:
+  model: event-loop
+  tx_boundary:
+    source_loc: apps/web/app/inbox/page.tsx:1
+    scope: "Account surfaces use independent read operations."
+    isolation: "none"
+    must_preserve: false

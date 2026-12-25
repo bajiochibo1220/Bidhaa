@@ -1,0 +1,35 @@
+unit: auth-accounts
+side_effects:
+  - source_loc: apps/web/app/api/auth/login/route.ts:1
+    effect: "Creates an auth session and HttpOnly signed cookie."
+    must_preserve: true
+  - source_loc: apps/web/app/api/auth/register/route.ts:1
+    effect: "Creates or activates a customer account and optional verification challenge."
+    must_preserve: true
+branches:
+  - source_loc: apps/web/app/api/auth/login/route.ts:20
+    condition: "Identifier or password is invalid"
+    behavior: "Return a generic sign-in failure."
+    must_preserve: true
+  - source_loc: apps/web/app/api/auth/login/route.ts:32
+    condition: "Business login has no approved workspace"
+    behavior: "Reject with HTTP 403."
+    must_preserve: true
+error_paths:
+  - source_loc: apps/web/app/api/auth/login/route.ts:80
+    trigger: "AUTH_SECRET or database is absent"
+    outcome: "Return explicit 503 configuration errors."
+    contract: "HTTP 503 with service-specific code"
+    must_preserve: true
+  - source_loc: apps/web/app/api/auth/login/route.ts:20
+    trigger: "Too many login attempts"
+    outcome: "Return HTTP 429 and retry-after."
+    contract: "HTTP 429"
+    must_preserve: true
+concurrency:
+  model: event-loop
+  tx_boundary:
+    source_loc: apps/web/app/api/auth/login/route.ts:48
+    scope: "Session creation and cookie issuance occur after account verification."
+    isolation: "none"
+    must_preserve: true

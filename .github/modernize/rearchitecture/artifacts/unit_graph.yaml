@@ -1,0 +1,238 @@
+units:
+  - name: app-navigation
+    trigger: page
+    trigger_detail: "Global layout for all routes"
+    source_anchors:
+      - path: apps/web/app/layout.tsx
+      - path: apps/web/app/AppShell.tsx
+    exported_signature:
+      - method: "ReactNode RootLayout(children)"
+        source_loc: apps/web/app/layout.tsx:1
+        stability: frozen
+    dynamic_entrypoints: []
+    depends_on:
+      - unit: auth-accounts
+        via: GET /api/auth/session
+      - unit: ai-assistant
+        via: bidhaalink:open-assistant and ChatPanel
+    shared_refs:
+      - module: category-registry
+        used_fields: [DEFAULT_CATEGORIES]
+      - module: social-domain
+        used_fields: [createSocialFeedCardLinks]
+  - name: social-feed
+    trigger: page
+    trigger_detail: "GET / and Social feed actions"
+    source_anchors:
+      - path: apps/web/app/page.tsx
+    exported_signature:
+      - method: "Response GET /api/feed"
+        source_loc: apps/web/app/api/feed/route.ts:1
+        stability: frozen
+    dynamic_entrypoints: []
+    depends_on:
+      - unit: auth-accounts
+        via: session and signed mutations
+    shared_refs:
+      - module: social-domain
+        used_fields: [createSocialFeedCardLinks, filterSocialFeedByCategory, normalizeFeedView, SOCIAL_REACTIONS]
+  - name: auth-accounts
+    trigger: api
+    trigger_detail: "POST /api/auth/login, register, verify, reset and session endpoints"
+    source_anchors:
+      - path: apps/web/app/api/auth/login/route.ts
+      - path: apps/web/app/api/auth/register/route.ts
+      - path: apps/web/app/api/auth/session/route.ts
+      - path: apps/web/app/api/auth/_runtime.ts
+    exported_signature:
+      - method: "Response POST /api/auth/login"
+        source_loc: apps/web/app/api/auth/login/route.ts:1
+        stability: frozen
+      - method: "Response GET /api/auth/session"
+        source_loc: apps/web/app/api/auth/session/route.ts:1
+        stability: frozen
+    dynamic_entrypoints: []
+    depends_on:
+      - unit: app-navigation
+        via: session cookie and user menu
+    shared_refs:
+      - module: security-session
+        used_fields: [signSessionToken, verifySessionToken, readSessionCookie, serializeSessionCookie]
+  - name: business-discovery
+    trigger: page
+    trigger_detail: "GET /businesses and /businesses/[category]"
+    source_anchors:
+      - path: apps/web/app/businesses/BusinessExplorer.tsx
+      - path: apps/web/app/businesses/page.tsx
+      - path: apps/web/app/businesses/[category]/page.tsx
+    exported_signature:
+      - method: "GET /api/aggregation/[category]"
+        source_loc: apps/web/app/api/aggregation/[category]/route.ts:1
+        stability: must_preserve
+    dynamic_entrypoints: []
+    depends_on:
+      - unit: directory-search
+        via: category directory APIs
+    shared_refs:
+      - module: category-registry
+        used_fields: [DEFAULT_CATEGORIES]
+  - name: business-profile
+    trigger: page
+    trigger_detail: "GET /businesses/[category]/[businessId]"
+    source_anchors:
+      - path: apps/web/app/businesses/[category]/[businessId]/page.tsx
+      - path: apps/web/app/api/profiles/business/[category]/[id]/route.ts
+    exported_signature:
+      - method: "GET /api/profiles/business/[category]/[id]"
+        source_loc: apps/web/app/api/profiles/business/[category]/[id]/route.ts:1
+        stability: frozen
+    dynamic_entrypoints: []
+    depends_on:
+      - unit: business-discovery
+        via: category and listing navigation
+    shared_refs: []
+  - name: health-public
+    trigger: page
+    trigger_detail: "GET /health and /health/facility/[id]"
+    source_anchors:
+      - path: apps/web/app/health/page.tsx
+      - path: apps/web/app/health/facility/[id]/page.tsx
+      - path: apps/web/app/api/health/facilities/route.ts
+      - path: apps/web/app/api/health/facilities/[id]/route.ts
+    exported_signature:
+      - method: "GET /api/health/facilities"
+        source_loc: apps/web/app/api/health/facilities/route.ts:1
+        stability: frozen
+    dynamic_entrypoints: []
+    depends_on:
+      - unit: auth-accounts
+        via: optional session for bookings
+    shared_refs:
+      - module: health-domain
+        used_fields: [HealthConfig, facilityFilter]
+  - name: health-admin
+    trigger: api
+    trigger_detail: "GET/POST /api/health/admin/*"
+    source_anchors:
+      - path: apps/web/app/health/admin/page.tsx
+      - path: apps/web/app/api/health/admin/_access.ts
+      - path: apps/web/app/api/health/admin/appointments/route.ts
+    exported_signature:
+      - method: "facility-scoped Health admin APIs"
+        source_loc: apps/web/app/api/health/admin/_access.ts:1
+        stability: frozen
+    dynamic_entrypoints: []
+    depends_on:
+      - unit: auth-accounts
+        via: signed session and staff membership
+    shared_refs:
+      - module: health-domain
+        used_fields: [facilityAccess]
+  - name: directory-search
+    trigger: api
+    trigger_detail: "GET /api/directory and /api/search"
+    source_anchors:
+      - path: apps/web/app/api/directory/route.ts
+      - path: apps/web/app/api/search/route.ts
+      - path: apps/web/app/api/aggregation/route.ts
+    exported_signature:
+      - method: "GET /api/directory"
+        source_loc: apps/web/app/api/directory/route.ts:1
+        stability: frozen
+    dynamic_entrypoints: []
+    depends_on:
+      - unit: business-discovery
+        via: directory entities
+    shared_refs:
+      - module: category-registry
+        used_fields: [DEFAULT_CATEGORIES]
+  - name: ai-assistant
+    trigger: api
+    trigger_detail: "POST /api/ai/chat and chat management endpoints"
+    source_anchors:
+      - path: apps/web/app/ChatPanel.tsx
+      - path: apps/web/app/useAIChat.ts
+      - path: apps/web/app/api/ai/chat/route.ts
+    exported_signature:
+      - method: "POST /api/ai/chat"
+        source_loc: apps/web/app/api/ai/chat/route.ts:1
+        stability: must_preserve
+    dynamic_entrypoints: []
+    depends_on:
+      - unit: auth-accounts
+        via: optional or required chat session
+    shared_refs:
+      - module: ai-provider
+        used_fields: [chatRuntime]
+  - name: registry-admin
+    trigger: api
+    trigger_detail: "GET/POST /api/registry/* and /api/admin/categories"
+    source_anchors:
+      - path: apps/web/app/api/registry/categories/route.ts
+      - path: apps/web/app/api/registry/provision/route.ts
+      - path: apps/web/app/api/admin/categories/route.ts
+    exported_signature:
+      - method: "category registry and provisioning APIs"
+        source_loc: apps/web/app/api/registry/categories/route.ts:1
+        stability: frozen
+    dynamic_entrypoints: []
+    depends_on:
+      - unit: super-admin
+        via: admin authorization
+    shared_refs:
+      - module: category-registry
+        used_fields: [DEFAULT_CATEGORIES, getBusinessCategoryConfig]
+  - name: super-admin
+    trigger: page
+    trigger_detail: "GET /admin and /api/admin/*"
+    source_anchors:
+      - path: apps/web/app/admin/page.tsx
+      - path: apps/web/app/api/admin/_auth.ts
+      - path: apps/web/app/api/admin/reports/route.ts
+    exported_signature:
+      - method: "TOTP and report moderation APIs"
+        source_loc: apps/web/app/api/admin/auth/login/route.ts:1
+        stability: frozen
+    dynamic_entrypoints: []
+    depends_on:
+      - unit: auth-accounts
+        via: separate administrator session
+    shared_refs:
+      - module: security-admin
+        used_fields: [verifyTotp, requireAdmin]
+  - name: governance-audit
+    trigger: page
+    trigger_detail: "GET /audit-log, /data-governance, /safety-privacy"
+    source_anchors:
+      - path: apps/web/app/audit-log/page.tsx
+      - path: apps/web/app/data-governance/page.tsx
+      - path: apps/web/app/api/audit/me/route.ts
+      - path: apps/web/app/api/audit/admin/route.ts
+    exported_signature:
+      - method: "audit and compliance read APIs"
+        source_loc: apps/web/app/api/audit/me/route.ts:1
+        stability: frozen
+    dynamic_entrypoints: []
+    depends_on:
+      - unit: auth-accounts
+        via: subject and staff authorization
+    shared_refs:
+      - module: audit-runtime
+        used_fields: [createAuditEvent, resolveAuditActor]
+  - name: inbox-jobs-notifications
+    trigger: page
+    trigger_detail: "GET /inbox, /jobs, /notifications"
+    source_anchors:
+      - path: apps/web/app/inbox/page.tsx
+      - path: apps/web/app/jobs/page.tsx
+      - path: apps/web/app/notifications/page.tsx
+    exported_signature:
+      - method: "navigation and in-app account surfaces"
+        source_loc: apps/web/app/AppShell.tsx:180
+        stability: must_preserve
+    dynamic_entrypoints: []
+    depends_on:
+      - unit: auth-accounts
+        via: account-scoped surfaces
+    shared_refs: []
+

@@ -1,0 +1,26 @@
+unit: registry-admin
+side_effects:
+  - source_loc: apps/web/app/api/admin/categories/route.ts:1
+    effect: "Persists category configuration and audit changes."
+    must_preserve: true
+  - source_loc: apps/web/app/api/registry/provision/route.ts:1
+    effect: "Creates a provisioned business and admin workspace record."
+    must_preserve: true
+branches:
+  - source_loc: apps/web/app/api/registry/categories/route.ts:1
+    condition: "Database category config is incomplete"
+    behavior: "Use static registry defaults for the bootstrap source."
+    must_preserve: true
+error_paths:
+  - source_loc: apps/web/app/api/admin/categories/route.ts:1
+    trigger: "Invalid category config"
+    outcome: "Reject before persistence."
+    contract: "HTTP 400 validation response"
+    must_preserve: true
+concurrency:
+  model: event-loop
+  tx_boundary:
+    source_loc: apps/web/app/api/registry/provision/route.ts:1
+    scope: "Provisioning and related audit/admin records should share a database transaction."
+    isolation: "database transaction default"
+    must_preserve: true

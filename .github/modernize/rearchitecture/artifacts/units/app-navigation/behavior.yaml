@@ -1,0 +1,30 @@
+unit: app-navigation
+side_effects:
+  - source_loc: apps/web/app/AppShell.tsx:180
+    effect: "Opens or closes the assistant and account popovers."
+    must_preserve: true
+  - source_loc: apps/web/app/AppShell.tsx:90
+    effect: "Fetches the current session and updates the account navigation state."
+    must_preserve: true
+branches:
+  - source_loc: apps/web/app/AppShell.tsx:180
+    condition: "The user is authenticated"
+    behavior: "Show profile/create account actions and the floating create action on Social."
+    must_preserve: true
+  - source_loc: apps/web/app/AppShell.tsx:180
+    condition: "The user is a guest"
+    behavior: "Show Login and Register actions."
+    must_preserve: true
+error_paths:
+  - source_loc: apps/web/app/AppShell.tsx:90
+    trigger: "Session endpoint fails"
+    outcome: "Treat the visitor as a guest."
+    contract: "No session user in UI state"
+    must_preserve: true
+concurrency:
+  model: event-loop
+  tx_boundary:
+    source_loc: apps/web/app/AppShell.tsx:90
+    scope: "Session read and UI state update are not transactional."
+    isolation: "none"
+    must_preserve: false

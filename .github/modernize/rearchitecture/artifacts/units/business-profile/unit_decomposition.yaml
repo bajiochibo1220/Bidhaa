@@ -1,0 +1,7 @@
+unit: business-profile
+commit: false
+candidate_splits:
+  - id: apps/web/app/businesses/[category]/[businessId]/page.tsx:1
+    drivers: [concern_split, reuse_split]
+    rationale: "Public profile hero, category sections, and commerce actions have different rendering and action lifecycles."
+    source_slice: {file: apps/web/app/businesses/[category]/[businessId]/page.tsx, lines: [1, 260]}

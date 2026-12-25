@@ -1,0 +1,15 @@
+unit: governance-audit
+bindings:
+  - type: route-declaration
+    name: GET /api/audit/me
+    source_loc: apps/web/app/api/audit/me/route.ts:1
+    target: subject audit API
+    must_appear_in_target: true
+    notes: "Subject-scoped."
+  - type: route-declaration
+    name: GET /api/audit/admin
+    source_loc: apps/web/app/api/audit/admin/route.ts:1
+    target: staff audit API
+    must_appear_in_target: true
+    notes: "Requires staff authorization and creates access evidence."
+runtime_config: []

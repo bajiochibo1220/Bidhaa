@@ -1,0 +1,71 @@
+contracts:
+  - name: Social feed
+    unit: social-feed
+    type: rest
+    stability: frozen
+    source_loc: apps/web/app/api/feed/route.ts:1
+    contract:
+      method: GET
+      path: /api/feed
+      request: "query: limit, cursor, view, category, type, source, location, lat, lng, minPrice, maxPrice"
+      response: "{ posts, nextCursor, requiresLogin }"
+      error: "{ error, code }"
+      auth: "optional session; following view requires login"
+    target_contract:
+      method: GET /api/feed
+      notes: "Preserve cursor, filtering, empty, 400/503, and guest behavior."
+    semantic_divergence:
+      - field: cursor
+        issue: "Cursor combines publishedAt and id; both must remain stable across pagination."
+        source_loc: apps/web/app/api/feed/route.ts:35
+  - name: Authentication login
+    unit: auth-accounts
+    type: rest
+    stability: frozen
+    source_loc: apps/web/app/api/auth/login/route.ts:1
+    contract:
+      method: POST
+      path: /api/auth/login
+      request: "{ identifier, password, accountType, sessionDays }"
+      response: "{ user } plus HttpOnly session cookie"
+      error: "generic sign-in details or 429/403/503"
+      auth: "phone/email/username plus password"
+    target_contract:
+      method: POST /api/auth/login
+      notes: "Never reveal whether an account exists."
+    semantic_divergence: []
+  - name: Health facilities
+    unit: health-public
+    type: rest
+    stability: frozen
+    source_loc: apps/web/app/api/health/facilities/route.ts:1
+    contract:
+      method: GET
+      path: /api/health/facilities
+      request: "q, type, ownership, location"
+      response: "{ facilities }"
+      error: "HEALTH_DATABASE_UNCONFIGURED or HEALTH_UNAVAILABLE"
+      auth: "public"
+    target_contract:
+      method: GET /api/health/facilities
+      notes: "Return only active, verified, non-demo facilities."
+    semantic_divergence:
+      - field: isDemo
+        issue: "Public discovery must exclude demo records at query and UI boundaries."
+        source_loc: apps/web/app/api/health/facilities/route.ts:20
+  - name: Category registry
+    unit: registry-admin
+    type: rest
+    stability: frozen
+    source_loc: apps/web/app/api/registry/categories/route.ts:1
+    contract:
+      method: GET
+      path: /api/registry/categories
+      request: "none"
+      response: "ordered category configuration records"
+      error: "registry unavailable response"
+      auth: "public read"
+    target_contract:
+      method: GET /api/registry/categories
+      notes: "Preserve registry order and complete-set fallback behavior."
+    semantic_divergence: []

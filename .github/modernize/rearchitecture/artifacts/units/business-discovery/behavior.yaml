@@ -1,0 +1,27 @@
+unit: business-discovery
+side_effects:
+  - source_loc: apps/web/app/businesses/BusinessExplorer.tsx:20
+    effect: "Lazily loads one category section and caches it in component state."
+    must_preserve: true
+branches:
+  - source_loc: apps/web/app/businesses/BusinessExplorer.tsx:20
+    condition: "A category is Health"
+    behavior: "Load verified public facilities from the Health endpoint."
+    must_preserve: true
+  - source_loc: apps/web/app/businesses/BusinessExplorer.tsx:20
+    condition: "Category data is empty or demo-only"
+    behavior: "Show an empty category state, not fake sample records."
+    must_preserve: true
+error_paths:
+  - source_loc: apps/web/app/businesses/BusinessExplorer.tsx:20
+    trigger: "Category API fails"
+    outcome: "Show an inline category error and allow retry on remount."
+    contract: "user-visible category unavailable state"
+    must_preserve: true
+concurrency:
+  model: event-loop
+  tx_boundary:
+    source_loc: apps/web/app/businesses/BusinessExplorer.tsx:20
+    scope: "Independent category section loads are not transactional."
+    isolation: "none"
+    must_preserve: false

@@ -1,0 +1,15 @@
+unit: registry-admin
+bindings:
+  - type: route-declaration
+    name: GET /api/registry/categories
+    source_loc: apps/web/app/api/registry/categories/route.ts:1
+    target: registry API
+    must_appear_in_target: true
+    notes: "Only complete database category sets should replace bootstrap defaults."
+  - type: route-declaration
+    name: POST /api/registry/provision
+    source_loc: apps/web/app/api/registry/provision/route.ts:1
+    target: provisioning API
+    must_appear_in_target: true
+    notes: "Admin authorization is required."
+runtime_config: []

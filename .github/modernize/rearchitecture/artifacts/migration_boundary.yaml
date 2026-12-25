@@ -1,0 +1,32 @@
+user_intent:
+  raw_request: "Deeply analyze and understand the BidhaaLink system."
+  inferred_acceptance:
+    - "Map architecture, entry points, contracts, data model, and implementation boundaries"
+  cleanup_required: false
+strategy: phased
+runtime_reachable:
+  - apps/web/app/layout.tsx
+  - apps/web/app/page.tsx
+  - apps/web/app/businesses/page.tsx
+  - apps/web/app/api/
+  - packages/database/prisma/schema.prisma
+must_rewrite: []
+copy_as_is:
+  - packages/shared-kernel/src/
+  - packages/security/src/
+  - packages/ui/src/
+  - domains/
+legacy_allowed_to_remain:
+  - apps/web/app/design-system/
+  - apps/web/app/nav-demo/
+  - apps/web/app/directory/
+  - apps/web/app/profile/
+  - apps/web/app/recommendations/
+  - apps/web/app/plain-language/
+  - apps/web/app/time-bank/
+defer_cleanup:
+  - "No rewrite or cleanup was requested; implementation scope remains deferred until a future implementation task."
+full_rewrite_reason: null
+implementation_rule: >
+  This artifact is an architecture analysis result, not an implementation request.
+  Source anchors are evidence only and must not be treated as rewrite targets.

@@ -1,0 +1,20 @@
+seams:
+  - id: apps/web/app/api/ai/_runtime.ts:1
+    description: "AI chat route meets an optionally configured external provider."
+    source: inferred
+    cut_between:
+      migrated_side: ai-assistant
+      frozen_side: external-ai-provider
+    protocol_shift: {from: provider-sdk, to: rest}
+    frozen_side_rule: "The provider side and its credentials are not part of the repository migration scope."
+    bridge_points:
+      - at: "apps/web/app/api/ai/chat/route.ts:1"
+        from_form: "configured provider SDK or HTTP response"
+        to_form: "POST /api/ai/chat response"
+        mapping_rule: "Map provider success to an assistant chat response; map provider unavailable or timeout to an explicit unconfigured/provider-failure response."
+        edge_cases:
+          - "No provider credentials → do not synthesize an answer."
+          - "Timeout or partial response → surface failure and preserve prior chat state."
+        idempotency_retry: "Chat turns are not retry-safe unless provider and persistence contracts explicitly identify a turn key."
+        fallback: "Return explicit provider unavailable; do not claim a sourced answer."
+        must_preserve: true

@@ -1,0 +1,21 @@
+unit: super-admin
+bindings:
+  - type: route-declaration
+    name: POST /api/admin/auth/login
+    source_loc: apps/web/app/api/admin/auth/login/route.ts:1
+    target: secure administrator login
+    must_appear_in_target: true
+    notes: "Public routes must not create super administrators."
+  - type: route-declaration
+    name: /admin
+    source_loc: apps/web/app/admin/page.tsx:1
+    target: super-admin surface
+    must_appear_in_target: true
+    notes: "Separate from public login and customer/business login."
+runtime_config:
+  - key: SUPER_ADMIN_SEED environment variables
+    source_loc: scripts/create-super-admin.mjs:1
+    source: env
+    default_value: none
+    must_appear_in_target: true
+    notes: "Used only by server-side command or seed script."

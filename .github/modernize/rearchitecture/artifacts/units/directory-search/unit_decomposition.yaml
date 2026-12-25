@@ -1,0 +1,7 @@
+unit: directory-search
+commit: false
+candidate_splits:
+  - id: apps/web/app/api/search/route.ts:1
+    drivers: [concern_split, nfr_split]
+    rationale: "Post, business, and people search have separate indexing and authorization concerns."
+    source_slice: {file: apps/web/app/api/search/route.ts, lines: [1, 220]}

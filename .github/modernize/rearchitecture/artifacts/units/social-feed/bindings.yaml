@@ -1,0 +1,21 @@
+unit: social-feed
+bindings:
+  - type: route-declaration
+    name: GET /api/feed
+    source_loc: apps/web/app/api/feed/route.ts:1
+    target: feed route handler
+    must_appear_in_target: true
+    notes: "Cursor pagination, calm batch size, and stable ordering."
+  - type: route-declaration
+    name: POST /api/feed/posts/[id]/reaction
+    source_loc: apps/web/app/api/feed/posts/[id]/reaction/route.ts:1
+    target: reaction route handler
+    must_appear_in_target: true
+    notes: "Requires a public published non-demo post."
+runtime_config:
+  - key: DATABASE_URL
+    source_loc: apps/web/app/api/feed/route.ts:1
+    source: env
+    default_value: none
+    must_appear_in_target: true
+    notes: "Required for feed database access."

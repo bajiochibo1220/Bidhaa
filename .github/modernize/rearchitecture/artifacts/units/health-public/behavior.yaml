@@ -1,0 +1,32 @@
+unit: health-public
+side_effects:
+  - source_loc: apps/web/app/api/health/appointments/route.ts:1
+    effect: "Creates an encrypted minimum-data appointment request and consent/audit records."
+    must_preserve: true
+branches:
+  - source_loc: apps/web/app/api/health/facilities/route.ts:20
+    condition: "Facility is active, verified, and non-demo"
+    behavior: "Include it in public discovery."
+    must_preserve: true
+  - source_loc: apps/web/app/api/health/appointments/route.ts:1
+    condition: "Appointment payload contains unsupported sensitive data"
+    behavior: "Reject the request rather than persist it."
+    must_preserve: true
+error_paths:
+  - source_loc: apps/web/app/api/health/appointments/route.ts:1
+    trigger: "Required minimum-data fields are missing"
+    outcome: "Return HTTP 400 with friendly field validation."
+    contract: "validation error response"
+    must_preserve: true
+  - source_loc: apps/web/app/api/health/appointments/route.ts:1
+    trigger: "Encryption key or database is absent"
+    outcome: "Return a service unavailable response."
+    contract: "HTTP 503"
+    must_preserve: true
+concurrency:
+  model: event-loop
+  tx_boundary:
+    source_loc: apps/web/app/api/health/appointments/route.ts:1
+    scope: "Appointment and consent/audit persistence must remain within the same request's database transaction."
+    isolation: "database transaction default"
+    must_preserve: true

@@ -1,0 +1,30 @@
+unit: health-admin
+side_effects:
+  - source_loc: apps/web/app/api/health/admin/appointments/route.ts:1
+    effect: "Updates facility appointment queue records and creates audit entries."
+    must_preserve: true
+  - source_loc: apps/web/app/api/health/admin/profile/route.ts:1
+    effect: "Updates facility public profile and writes an audit event."
+    must_preserve: true
+branches:
+  - source_loc: apps/web/app/api/health/admin/_access.ts:1
+    condition: "Staff is owner, manager, or scoped staff"
+    behavior: "Check resource-specific permission before access."
+    must_preserve: true
+  - source_loc: apps/web/app/api/health/admin/_access.ts:1
+    condition: "Facility membership is missing or inactive"
+    behavior: "Return authorization failure."
+    must_preserve: true
+error_paths:
+  - source_loc: apps/web/app/api/health/admin/_access.ts:1
+    trigger: "Unauthorized facility or action"
+    outcome: "Return 401 or 403."
+    contract: "HTTP 401/403"
+    must_preserve: true
+concurrency:
+  model: event-loop
+  tx_boundary:
+    source_loc: apps/web/app/api/health/admin/profile/route.ts:1
+    scope: "Public profile updates and audit entries should be atomic."
+    isolation: "database transaction default"
+    must_preserve: true

@@ -1,0 +1,27 @@
+unit: directory-search
+side_effects:
+  - source_loc: apps/web/app/api/directory/route.ts:1
+    effect: "Records directory result and comparison analytics where implemented."
+    must_preserve: false
+branches:
+  - source_loc: apps/web/app/api/directory/route.ts:1
+    condition: "Category or location filter is active"
+    behavior: "Filter public directory entities accordingly."
+    must_preserve: true
+  - source_loc: apps/web/app/api/search/route.ts:1
+    condition: "The query spans posts, businesses, or people"
+    behavior: "Return tabbed or typed search groups without merging authorization scopes."
+    must_preserve: true
+error_paths:
+  - source_loc: apps/web/app/api/search/route.ts:1
+    trigger: "Search provider or database unavailable"
+    outcome: "Return an explicit unavailable response."
+    contract: "HTTP 503 or 500"
+    must_preserve: true
+concurrency:
+  model: event-loop
+  tx_boundary:
+    source_loc: apps/web/app/api/directory/route.ts:1
+    scope: "Search and directory reads are not transactional."
+    isolation: "none"
+    must_preserve: false
