@@ -35,8 +35,8 @@ export default function ChatPanel({ open, onClose }: ChatPanelProps) {
   const [expanded, setExpanded] = useState(false);
   const [panelSide, setPanelSide] = useState<'left' | 'right'>('right');
   const [panelVertical, setPanelVertical] = useState<'top' | 'bottom'>('bottom');
-  const [panelWidth, setPanelWidth] = useState(400);
-  const [panelHeight, setPanelHeight] = useState(540);
+  const [panelWidth, setPanelWidth] = useState(440);
+  const [panelHeight, setPanelHeight] = useState(600);
   const [draft, setDraft] = useState('');
   const [attachments, setAttachments] = useState<readonly string[]>([]);
   const [historyOpen, setHistoryOpen] = useState(false);

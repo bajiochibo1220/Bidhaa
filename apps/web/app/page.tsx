@@ -323,8 +323,8 @@ export default function HomePage() {
   const [productQuantities, setProductQuantities] = useState<Record<string, number>>({});
   const [commentPanelSide, setCommentPanelSide] = useState<'left' | 'right'>('right');
   const [commentPanelVertical, setCommentPanelVertical] = useState<'top' | 'bottom'>('top');
-  const [commentPanelWidth, setCommentPanelWidth] = useState(460);
-  const [commentPanelHeight, setCommentPanelHeight] = useState(620);
+  const [commentPanelWidth, setCommentPanelWidth] = useState(500);
+  const [commentPanelHeight, setCommentPanelHeight] = useState(680);
   const loadMoreRef = useRef<HTMLDivElement>(null);
   const feedStreamRef = useRef<HTMLDivElement>(null);
   const feedFilterRef = useRef<HTMLDetailsElement>(null);
@@ -1239,7 +1239,7 @@ export default function HomePage() {
                   {post.format === 'photo' && (post.mediaUrls?.[0] ?? post.mediaUrl) && <img className="feed-media-backdrop" src={post.mediaUrls?.[0] ?? post.mediaUrl ?? ''} alt="" aria-hidden="true" loading={postIndex === 0 ? 'eager' : 'lazy'} decoding="async" />}
                   <div className="feed-post-seller">
                     <header className="feed-card-author">
-                      <button type="button" className="feed-avatar-link" aria-label={`View ${post.authorName} profile`} onClick={() => saveAndNavigate(getFeedAuthorHref(post))}><span className="feed-avatar" aria-hidden="true">{post.authorAvatarUrl ? <img src={post.authorAvatarUrl} alt=""/> : post.authorName.trim().slice(0, 1).toUpperCase() || 'B'}</span></button>
+                      <a className="feed-avatar-link" href={getFeedAuthorHref(post)} aria-label={`View ${post.authorName} profile`} onClick={(event) => { event.preventDefault(); saveAndNavigate(getFeedAuthorHref(post)); }}><span className="feed-avatar" aria-hidden="true">{post.authorAvatarUrl ? <img src={post.authorAvatarUrl} alt=""/> : post.authorName.trim().slice(0, 1).toUpperCase() || 'B'}</span></a>
                       <div className="feed-author-meta"><button className="feed-author-link" type="button" onClick={() => saveAndNavigate(getFeedAuthorHref(post))}><strong>{post.authorName}</strong></button>{post.authorVerified && <span className="feed-verified" aria-label="Verified business">Verified</span>}<span className="feed-post-time">{formatPostTime(post.createdAt)}{(post.locationLabel || post.landmark) ? ` · ${post.landmark ?? post.locationLabel}` : ''}</span></div>
                     </header>
                     <div className="feed-commerce-actions">
@@ -1315,7 +1315,7 @@ export default function HomePage() {
           <aside className="feed-context-panel feed-comments-panel" role="dialog" aria-modal="false" aria-labelledby="feed-comments-title" data-window-side={commentPanelSide} data-window-vertical={commentPanelVertical}>
             <header>
               <div>
-                <p className="feed-thread-kicker"><FeedIcon name="comment"/><span>{comments.length === 0 ? 'Start the thread' : `Thread notes · ${comments.length}`}</span></p>
+                <p className="feed-thread-kicker"><FeedIcon name="comment"/><span>{comments.length === 0 ? 'Start the conversation' : `${comments.length} comments`}</span></p>
                 <h2 id="feed-comments-title">{selectedPost.title ?? selectedPost.authorName}</h2>
               </div>
               <PanelLayoutMenu side={commentPanelSide} vertical={commentPanelVertical} onWidthStep={(direction) => stepPanelDimension('width', direction)} onHeightStep={(direction) => stepPanelDimension('height', direction)} onSideChange={setCommentPanelSide} onVerticalChange={setCommentPanelVertical}/>
