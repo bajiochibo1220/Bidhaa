@@ -5,6 +5,13 @@
   --surface: #ffffff;
   --green: #147d64;
   --line: #dce5df;
+  --social-like: #f27cab;
+  --social-favourite: #f3bd55;
+  --social-comment: #72d3df;
+  --social-share: #b7a0f4;
+  --social-save: #a7d983;
+  --social-follow: #78d69a;
+  --social-mutual: #8bc7ec;
   font-family: Georgia, 'Times New Roman', serif;
   color: var(--ink);
   background: var(--paper);
@@ -3707,6 +3714,34 @@ body:has(.feed-page) .feed-card-actions {
 .customer-profile-connections button { min-height: 42px; border: 1px solid #315e3c; border-radius: 11px; background: #101b13; color: #e8f6eb; padding: 8px 13px; }
 .customer-profile-connections button[aria-pressed='true'] { border-color: #42d36b; background: #173b20; }
 .customer-profile-connections strong { color: #70e48b; }
+
+.feed-media-text > svg { width: clamp(56px, 12vw, 104px); height: clamp(56px, 12vw, 104px); align-self: center; color: var(--social-like); opacity: .8; }
+.feed-card-actions button { transition: transform 150ms ease; }
+.feed-card-actions button[data-action='like'] svg { color: var(--social-like); }
+.feed-card-actions button[data-action='favourite'] svg { color: var(--social-favourite); }
+.feed-card-actions button[data-action='comment'] svg { color: var(--social-comment); }
+.feed-card-actions button[data-action='share'] svg { color: var(--social-share); }
+.feed-card-actions button[data-action='save'] svg { color: var(--social-save); }
+.feed-card-actions button[data-action='like'][aria-pressed='true'],
+.feed-card-actions button[data-action='like'][aria-pressed='true'] svg { color: var(--social-like); }
+.feed-card-actions button[data-action='favourite'][aria-pressed='true'],
+.feed-card-actions button[data-action='favourite'][aria-pressed='true'] svg { color: var(--social-favourite); }
+.feed-card-actions button[data-action='like'][aria-pressed='true'] .feed-bloom-petals,
+.feed-card-actions button[data-action='favourite'][aria-pressed='true'] .feed-bloom-petals { fill: currentColor; }
+.feed-card-actions button[aria-pressed='true'] svg { transform: scale(1.12); }
+.customer-profile-follow { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.customer-profile-follow svg { width: 19px; height: 19px; color: var(--social-follow); }
+.customer-profile-connections { flex-wrap: wrap; }
+.customer-profile-connections button { display: inline-flex; align-items: center; gap: 8px; }
+.customer-profile-connections button svg { width: 18px; height: 18px; color: var(--social-follow); }
+.customer-profile-connections button:last-child svg { color: var(--social-mutual); }
+.customer-profile-hidden-label { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; }
+.customer-profile-hidden-label svg { width: 16px; height: 16px; }
+.customer-profile-post audio { display: block; width: calc(100% - 24px); margin: 12px; }
+.customer-profile-post-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 12px 12px; }
+.customer-profile-visibility-action { display: inline-flex; align-items: center; justify-content: center; margin: 0 12px 12px; min-height: 38px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--green); padding: 0 12px; font-weight: 700; text-decoration: none; }
+.customer-profile-post-actions .customer-profile-visibility-action { margin: 0; }
+.customer-profile-visibility-action:disabled { opacity: .65; }
 .customer-profile-connection-list { display: grid; gap: 8px; border: 1px solid #33513a; border-radius: 14px; background: #0c130e; padding: 14px; }
 .customer-profile-connection-list h2 { margin: 0; color: #ecf7ef; font-size: 17px; }
 .customer-profile-connection-list > a { min-height: 54px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #22372a; color: #f0f8f2; padding: 5px 0; text-decoration: none; }

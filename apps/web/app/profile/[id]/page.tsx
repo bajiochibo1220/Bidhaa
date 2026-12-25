@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import FeedIcon from '../../FeedIcon';
 
 type ProfilePost = {
   readonly id: string;
@@ -10,6 +11,7 @@ type ProfilePost = {
   readonly mediaUrl: string | null;
   readonly mediaUrls: readonly string[];
   readonly mediaAlt: string | null;
+  readonly visibility: 'public' | 'authorized' | 'private';
   readonly createdAt: string;
 };
 
@@ -23,6 +25,7 @@ type PublicProfile = {
   readonly phone: string | null;
   readonly location: string | null;
   readonly viewerOwns: boolean;
+  readonly viewerAuthenticated: boolean;
   readonly viewerFollowing: boolean;
   readonly postCount: number;
   readonly followerCount: number;
@@ -31,7 +34,7 @@ type PublicProfile = {
 
 type Connection = { readonly id: string; readonly name: string; readonly username: string; readonly avatarUrl: string | null };
 
-type ProfileResult = { readonly profile: PublicProfile; readonly posts: readonly ProfilePost[] };
+type ProfileResult = { readonly profile: PublicProfile; readonly posts: readonly ProfilePost[]; readonly nextPostCursor?: string | null };
 
 export default function ProfilePage({ params }: { params: Promise<{ id: string }> }) {
   const [id, setId] = useState('');
@@ -39,7 +42,10 @@ export default function ProfilePage({ params }: { params: Promise<{ id: string }
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
-  const [connectionType, setConnectionType] = useState<'followers' | 'following' | null>(null);
+  const [postCursor, setPostCursor] = useState<string | null>(null);
+  const [postLoading, setPostLoading] = useState(false);
+  const [postError, setPostError] = useState('');
+  const [connectionType, setConnectionType] = useState<'followers' | 'following' | 'mutual' | null>(null);
   const [connections, setConnections] = useState<readonly Connection[]>([]);
   const [connectionCursor, setConnectionCursor] = useState<string | null>(null);
   const [connectionLoading, setConnectionLoading] = useState(false);
@@ -47,6 +53,8 @@ export default function ProfilePage({ params }: { params: Promise<{ id: string }
   const [following, setFollowing] = useState(false);
   const [followPending, setFollowPending] = useState(false);
   const [followError, setFollowError] = useState('');
+  const [visibilityBusyId, setVisibilityBusyId] = useState<string | null>(null);
+  const [visibilityError, setVisibilityError] = useState('');
 
   useEffect(() => {
     void params.then((value) => setId(value.id));
@@ -57,10 +65,12 @@ export default function ProfilePage({ params }: { params: Promise<{ id: string }
     let active = true;
     setLoading(true);
     setError('');
+    setPostCursor(null);
+    setPostError('');
     void fetch(`/api/profiles/user/${encodeURIComponent(id)}`, { cache: 'no-store' }).then(async (response) => {
       const result = await response.json() as ProfileResult & { error?: string };
       if (!response.ok || !result.profile || !Array.isArray(result.posts)) throw new Error(result.error ?? 'Profile could not be loaded.');
-      if (active) { setProfile(result); setFollowing(result.profile.viewerFollowing); }
+      if (active) { setProfile(result); setFollowing(result.profile.viewerFollowing); setPostCursor(result.nextPostCursor ?? null); }
     }).catch((cause: unknown) => {
       if (active) setError(cause instanceof Error ? cause.message : 'Profile could not be loaded.');
     }).finally(() => {
@@ -97,6 +107,24 @@ export default function ProfilePage({ params }: { params: Promise<{ id: string }
     finally { setConnectionLoading(false); }
   }
 
+  async function loadMorePosts() {
+    if (!postCursor || postLoading) return;
+    setPostLoading(true);
+    setPostError('');
+    try {
+      const query = new URLSearchParams({ cursor: postCursor });
+      const response = await fetch(`/api/profiles/user/${encodeURIComponent(id)}?${query}`, { cache: 'no-store' });
+      const result = await response.json() as { posts?: ProfilePost[]; nextPostCursor?: string | null; error?: string };
+      if (!response.ok || !Array.isArray(result.posts)) throw new Error(result.error ?? 'More posts could not be loaded.');
+      setProfile((current) => current ? { ...current, posts: [...current.posts, ...result.posts!] } : current);
+      setPostCursor(result.nextPostCursor ?? null);
+    } catch (cause) {
+      setPostError(cause instanceof Error ? cause.message : 'More posts could not be loaded.');
+    } finally {
+      setPostLoading(false);
+    }
+  }
+
   async function toggleFollowing() {
     if (!profile || profile.profile.viewerOwns || followPending) return;
     setFollowPending(true);
@@ -121,6 +149,31 @@ export default function ProfilePage({ params }: { params: Promise<{ id: string }
     }
   }
 
+  async function togglePostVisibility(post: ProfilePost) {
+    if (!profile?.profile.viewerOwns || visibilityBusyId) return;
+    const visibility = post.visibility === 'private' ? 'public' : 'private';
+    setVisibilityBusyId(post.id);
+    setVisibilityError('');
+    try {
+      const response = await fetch(`/api/feed/posts/${encodeURIComponent(post.id)}`, {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ visibility }),
+      });
+      const result = await response.json() as { error?: string };
+      if (response.status === 401) {
+        window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`);
+        return;
+      }
+      if (!response.ok) throw new Error(result.error ?? 'Post visibility could not be updated.');
+      setProfile((current) => current ? { ...current, posts: current.posts.map((item) => item.id === post.id ? { ...item, visibility } : item) } : current);
+    } catch (cause) {
+      setVisibilityError(cause instanceof Error ? cause.message : 'Post visibility could not be updated.');
+    } finally {
+      setVisibilityBusyId(null);
+    }
+  }
+
   if (loading) return <section className="customer-profile-page"><p role="status">Loading profile…</p></section>;
   if (error) return <section className="customer-profile-page"><p role="alert" className="auth-message">{error}</p><button className="feed-return" type="button" onClick={() => setRetry((value) => value + 1)}>Try again</button></section>;
   if (!profile) return <section className="customer-profile-page"><p role="status">This profile is not available.</p></section>;
@@ -131,24 +184,35 @@ export default function ProfilePage({ params }: { params: Promise<{ id: string }
       <span className="customer-profile-avatar" aria-hidden="true">{profile.profile.avatarUrl ? <img src={profile.profile.avatarUrl} alt=""/> : profile.profile.fullName.slice(0, 1).toUpperCase()}</span>
       <div className="customer-profile-identity"><p className="eyebrow">Customer profile</p><h1 id="customer-profile-title">{profile.profile.fullName}</h1><p>@{profile.profile.username}</p>{profile.profile.bio && <p>{profile.profile.bio}</p>}{profile.profile.location && <p className="customer-profile-location">{profile.profile.location}</p>}</div>
       {profile.profile.viewerOwns && <nav className="customer-profile-owner-actions" aria-label="Your account"><a href="/settings">Edit profile and settings</a><a href="/saved">Saved</a><a href="/favourites">Favourites</a><a href="/cart">Cart</a><button type="button" onClick={async () => { await fetch('/api/auth/logout', { method: 'POST' }); window.location.assign('/'); }}>Sign out</button></nav>}
-      {!profile.profile.viewerOwns && <div className="customer-profile-follow-area"><button className="customer-profile-follow" type="button" aria-pressed={following} disabled={followPending} onClick={() => void toggleFollowing()}>{followPending ? 'Updating…' : following ? 'Following' : 'Follow'}</button>{followError && <p role="alert">{followError}</p>}</div>}
+      {!profile.profile.viewerOwns && <div className="customer-profile-follow-area"><button className="customer-profile-follow" type="button" aria-pressed={following} disabled={followPending} onClick={() => void toggleFollowing()}><FeedIcon name={following ? 'following' : 'follow'}/>{followPending ? 'Updating…' : following ? 'Following' : 'Follow'}</button>{followError && <p role="alert">{followError}</p>}</div>}
       {(profile.profile.email || profile.profile.phone) && <div className="customer-profile-contact">
         {profile.profile.email && <a href={`mailto:${profile.profile.email}`}>Email</a>}
         {profile.profile.phone && <a href={`tel:${profile.profile.phone}`}>Phone</a>}
       </div>}
     </header>
-    <nav className="customer-profile-connections" aria-label="Profile connections"><button type="button" aria-pressed={connectionType === 'followers'} onClick={() => setConnectionType((current) => current === 'followers' ? null : 'followers')}><strong>{profile.profile.followerCount}</strong> Followers</button><button type="button" aria-pressed={connectionType === 'following'} onClick={() => setConnectionType((current) => current === 'following' ? null : 'following')}><strong>{profile.profile.followingCount}</strong> Following</button></nav>
-    {connectionType && <section className="customer-profile-connection-list" aria-label={connectionType}><h2>{connectionType === 'followers' ? 'Followers' : 'Following'}</h2>{connectionError && <p role="alert">{connectionError}</p>}{connections.length === 0 && !connectionLoading && !connectionError && <p>No accounts in this list yet.</p>}{connections.map((person) => <a key={person.id} href={`/u/${encodeURIComponent(person.username)}`}><span className="customer-profile-avatar" aria-hidden="true">{person.avatarUrl ? <img src={person.avatarUrl} alt=""/> : person.name.slice(0, 1).toUpperCase()}</span><span><strong>{person.name}</strong><small>@{person.username}</small></span></a>)}{connectionLoading && <p role="status">Loading accounts…</p>}{connectionCursor && !connectionLoading && <button type="button" onClick={() => void loadMoreConnections()}>Load more</button>}</section>}
+    <nav className="customer-profile-connections" aria-label="Profile connections"><button type="button" aria-pressed={connectionType === 'followers'} onClick={() => setConnectionType((current) => current === 'followers' ? null : 'followers')}><FeedIcon name="followers"/><strong>{profile.profile.followerCount || 'New'}</strong> Followers</button><button type="button" aria-pressed={connectionType === 'following'} onClick={() => setConnectionType((current) => current === 'following' ? null : 'following')}><FeedIcon name="following"/><strong>{profile.profile.followingCount || 'New'}</strong> Following</button>{profile.profile.viewerAuthenticated && !profile.profile.viewerOwns && <button type="button" aria-pressed={connectionType === 'mutual'} onClick={() => setConnectionType((current) => current === 'mutual' ? null : 'mutual')}><FeedIcon name="mutual"/>Mutual</button>}</nav>
+    {connectionType && <section className="customer-profile-connection-list" aria-label={connectionType}><h2>{connectionType === 'followers' ? 'Followers' : connectionType === 'following' ? 'Following' : 'Shared followers'}</h2>{connectionError && <p role="alert">{connectionError}</p>}{connections.length === 0 && !connectionLoading && !connectionError && <p>{connectionType === 'mutual' ? 'No shared followers yet.' : 'No accounts in this list yet.'}</p>}{connections.map((person) => <a key={person.id} href={`/u/${encodeURIComponent(person.username)}`}><span className="customer-profile-avatar" aria-hidden="true">{person.avatarUrl ? <img src={person.avatarUrl} alt=""/> : person.name.slice(0, 1).toUpperCase()}</span><span><strong>{person.name}</strong><small>@{person.username}</small></span></a>)}{connectionLoading && <p role="status">Loading accounts…</p>}{connectionCursor && !connectionLoading && <button type="button" onClick={() => void loadMoreConnections()}>Load more</button>}</section>}
     <div className="customer-profile-posts-heading"><h2>Posts</h2><span>{profile.profile.postCount}</span></div>
     {profile.posts.length ? <div className="customer-profile-posts">{profile.posts.map((post) => {
-      const media = [...post.mediaUrls, ...(post.mediaUrl && !post.mediaUrls.includes(post.mediaUrl) ? [post.mediaUrl] : [])].find((url) => {
+      const mediaUrls = [...new Set([...post.mediaUrls, ...(post.mediaUrl ? [post.mediaUrl] : [])])].filter((url) => {
         try { return new URL(url).protocol === 'https:'; } catch { return false; }
       });
       return <article className="customer-profile-post" key={post.id}>
+        {post.visibility === 'private' && profile.profile.viewerOwns && <p className="customer-profile-hidden-label"><FeedIcon name="lock"/>Only you can see this post</p>}
         {post.title && <h3>{post.title}</h3>}
-        {media && post.format === 'video' ? <video src={media} controls playsInline preload="none" aria-label={post.mediaAlt ?? 'Post video'} /> : media && post.format === 'audio' ? <audio src={media} controls preload="none" aria-label={post.title ?? 'Post audio'} /> : media && post.format === 'file' ? <a href={media} target="_blank" rel="noopener noreferrer">{post.title ?? 'Open attached document'}</a> : media ? <img src={media} alt={post.mediaAlt ?? ''} loading="lazy" decoding="async" /> : null}
+        {mediaUrls.map((url, index) => post.format === 'video'
+          ? <video key={url} src={url} controls playsInline preload="none" aria-label={post.mediaAlt ?? `Post video ${index + 1}`} />
+          : post.format === 'audio'
+            ? <audio key={url} src={url} controls preload="none" aria-label={post.title ?? `Post audio ${index + 1}`} />
+            : post.format === 'file'
+              ? <a key={url} href={url} target="_blank" rel="noopener noreferrer">{post.title ?? `Open attached document ${index + 1}`}</a>
+              : <img key={url} src={url} alt={post.mediaAlt ?? ''} loading="lazy" decoding="async" />)}
         {post.body && <p>{post.body}</p>}
+        {profile.profile.viewerOwns && <div className="customer-profile-post-actions"><a className="customer-profile-visibility-action" href={`/create?edit=${encodeURIComponent(post.id)}`}>Edit post</a><button className="customer-profile-visibility-action" type="button" disabled={visibilityBusyId === post.id} onClick={() => void togglePostVisibility(post)}>{visibilityBusyId === post.id ? 'Updating…' : post.visibility === 'private' ? 'Make post public' : 'Hide from public profile'}</button></div>}
       </article>;
-    })}</div> : <p className="customer-profile-empty">No public posts yet.</p>}
+    })}</div> : <p className="customer-profile-empty">{profile.profile.viewerOwns ? 'No posts yet.' : 'No public posts yet.'}</p>}
+    {postError && <p role="alert" className="auth-message">{postError}</p>}
+    {postCursor && <button className="customer-profile-visibility-action" type="button" disabled={postLoading} onClick={() => void loadMorePosts()}>{postLoading ? 'Loading…' : 'Load more posts'}</button>}
+    {visibilityError && <p role="alert" className="auth-message">{visibilityError}</p>}
   </section>;
 }

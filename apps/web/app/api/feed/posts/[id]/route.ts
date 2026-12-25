@@ -31,7 +31,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   const actor = await resolveFeedActor(request);
   if (!actor) return Response.json({ error: 'Authentication is required', code: 'UNAUTHORIZED' }, { status: 401 });
   const { id } = await context.params;
-  let body: { body?: unknown; title?: unknown; privacy?: unknown; status?: unknown; mediaUrls?: unknown };
+  let body: { body?: unknown; title?: unknown; privacy?: unknown; visibility?: unknown; status?: unknown; mediaUrls?: unknown; allowComments?: unknown; allowShares?: unknown; allowSaves?: unknown };
   try { body = await request.json(); } catch { return Response.json({ error: 'Request body must be valid JSON', code: 'VALIDATION' }, { status: 400 }); }
   if (!process.env.DATABASE_URL) return Response.json({ error: 'DATABASE_URL is required', code: 'FEED_DATABASE_UNCONFIGURED' }, { status: 503 });
   try {
@@ -42,6 +42,20 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       const text = typeof body.body === 'string' ? body.body.trim() : feedPost.body;
       const title = typeof body.title === 'string' ? body.title.trim().slice(0, 180) : feedPost.title;
       const mediaUrls = body.mediaUrls === undefined ? feedPost.mediaUrls : body.mediaUrls;
+      const requestedVisibility = body.visibility ?? body.privacy;
+      let visibility: 'public' | 'authorized' | 'private' | undefined;
+      if (requestedVisibility !== undefined) {
+        if (requestedVisibility === 'public') visibility = 'public';
+        else if (requestedVisibility === 'private') visibility = 'private';
+        else if (requestedVisibility === 'authorized' || requestedVisibility === 'followers' || requestedVisibility === 'friends') visibility = 'authorized';
+        else return Response.json({ error: 'Choose a valid post privacy setting.', code: 'VALIDATION' }, { status: 400 });
+      }
+      const interactionUpdates: { allowComments?: boolean; allowShares?: boolean; allowSaves?: boolean } = {};
+      for (const key of ['allowComments', 'allowShares', 'allowSaves'] as const) {
+        if (body[key] === undefined) continue;
+        if (typeof body[key] !== 'boolean') return Response.json({ error: 'Interaction settings must be true or false.', code: 'VALIDATION' }, { status: 400 });
+        interactionUpdates[key] = body[key];
+      }
       if (!Array.isArray(mediaUrls) || mediaUrls.length > 10 || new Set(mediaUrls).size !== mediaUrls.length || mediaUrls.some((url) => typeof url !== 'string' || url.length > 2048 || !url.startsWith('https://'))) return Response.json({ error: 'Choose up to 10 unique secure media files.' }, { status: 400 });
       if (text.length > 5000 || (!text && mediaUrls.length === 0)) return Response.json({ error: 'Add a caption or media to your post.' }, { status: 400 });
       const previous = new Set(feedPost.mediaUrls);
@@ -64,7 +78,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       }
       if (formats.size > 1) return Response.json({ error: 'Keep all attached media in one format.' }, { status: 400 });
       const updatedFormat = formats.size ? [...formats][0] as 'photo' | 'video' | 'audio' | 'file' : 'text';
-      const updated = await database.socialFeedPost.update({ where: { id }, data: { body: text, title: title || null, format: updatedFormat, mediaUrls: mediaUrls as string[], mediaUrl: (mediaUrls as string[])[0] ?? null, updatedAt: new Date() } });
+      const updated = await database.socialFeedPost.update({ where: { id }, data: { body: text, title: title || null, format: updatedFormat, mediaUrls: mediaUrls as string[], mediaUrl: (mediaUrls as string[])[0] ?? null, ...(visibility ? { visibility } : {}), ...interactionUpdates, updatedAt: new Date() } });
       return Response.json({ post: updated, event: 'feed.post.updated' });
     }
     const existing = await database.post.findUnique({ where: { id } });

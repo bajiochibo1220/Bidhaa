@@ -26,6 +26,7 @@ type FeedPost = {
   authorKind: 'user' | 'business' | 'institution';
   authorVerified: boolean;
   format: 'text' | 'photo' | 'video' | 'audio' | 'file' | 'article';
+  visibility?: 'public' | 'authorized' | 'private';
   category: string;
   title?: string;
   body: string;
@@ -148,7 +149,7 @@ function FeedMedia({ post, onDoubleLike, onView, preload = false }: { readonly p
   }, [post.format, current]);
 
   return <div className="feed-media-frame" ref={frameRef} onDoubleClick={onDoubleLike}>
-    {current && post.format === 'video' ? <video ref={videoRef} src={current} muted={muted} playsInline loop preload="none" aria-label={post.mediaAlt ?? 'Feed video'} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} /> : current && post.format === 'audio' ? <div className="feed-audio-card"><span>Audio post</span><audio src={current} controls preload="none" aria-label={post.title ?? 'Feed audio'} /></div> : current && post.format === 'file' ? <a className="feed-file-card" href={current} target="_blank" rel="noopener noreferrer" aria-label={post.title ? `Open ${post.title}` : 'Open attached document'}><span>Document attachment</span><strong>{post.title ?? 'Open document'}</strong><small>Opens in a new tab</small></a> : current ? <img className="feed-media-main" src={current} alt={post.mediaAlt ?? ''} loading={preload ? 'eager' : 'lazy'} decoding="async" fetchPriority={preload ? 'high' : 'low'}/> : <div className="feed-media-text">{post.category && <span>{post.category}</span>}<p>{post.title ?? post.body}</p></div>}
+    {current && post.format === 'video' ? <video ref={videoRef} src={current} muted={muted} playsInline loop preload="none" aria-label={post.mediaAlt ?? 'Feed video'} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} /> : current && post.format === 'audio' ? <div className="feed-audio-card"><span>Audio post</span><audio src={current} controls preload="none" aria-label={post.title ?? 'Feed audio'} /></div> : current && post.format === 'file' ? <a className="feed-file-card" href={current} target="_blank" rel="noopener noreferrer" aria-label={post.title ? `Open ${post.title}` : 'Open attached document'}><span>Document attachment</span><strong>{post.title ?? 'Open document'}</strong><small>Opens in a new tab</small></a> : current ? <img className="feed-media-main" src={current} alt={post.mediaAlt ?? ''} loading={preload ? 'eager' : 'lazy'} decoding="async" fetchPriority={preload ? 'high' : 'low'}/> : <div className="feed-media-text" aria-hidden="true"><FeedIcon name="sparkle"/></div>}
     {post.format === 'video' && current && <div className="feed-video-controls"><button type="button" onClick={() => { const video = videoRef.current; if (!video) return; if (video.paused) void video.play().then(() => setPlaying(true)); else { video.pause(); setPlaying(false); } }} aria-label={playing ? 'Pause video' : 'Play video'}>{playing ? 'Pause' : 'Play'}</button><button type="button" onClick={() => setMuted((value) => !value)} aria-label={muted ? 'Unmute video' : 'Mute video'}>{muted ? 'Unmute' : 'Mute'}</button></div>}
     {media.length > 1 && <div className="feed-media-dots" aria-label="Post images">{media.map((item, itemIndex) => <button key={`${item}-${itemIndex}`} type="button" aria-label={`Show image ${itemIndex + 1}`} aria-current={itemIndex === index} onClick={() => setIndex(itemIndex)} />)}</div>}
   </div>;
@@ -215,6 +216,7 @@ function FeedReactionButton({ post, onReact, onShowReactions }: { readonly post:
         type="button"
         aria-pressed={reaction !== null}
         aria-label="Like post"
+        data-action="like"
         aria-description={reaction
           ? `${REACTION_PRESENTATION[reaction].label} reaction selected. Hold or press ArrowDown to change it.`
           : 'Press to like. Hold or press ArrowDown to choose a reaction.'}
@@ -232,7 +234,7 @@ function FeedReactionButton({ post, onReact, onShowReactions }: { readonly post:
           onReact(reaction === 'like' ? null : 'like');
         }}
       >
-        <FeedIcon name={reaction ? REACTION_PRESENTATION[reaction].icon : 'endorse'}/>
+        <FeedIcon name="like-bloom"/>
         <span className="feed-action-label">{reaction ? REACTION_PRESENTATION[reaction].label : 'Like'}</span>
       </button>
       {(post.counts?.likes ?? 0) > 0 && <button className="feed-reaction-count" type="button" aria-label={`View ${post.counts?.likes} people who reacted`} onClick={onShowReactions}>{new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(post.counts?.likes ?? 0)}</button>}
@@ -681,6 +683,16 @@ export default function HomePage() {
     if (!post.viewer?.owns || !window.confirm('Delete this post from your feed?')) return;
     const removed = await runPostAction(`/api/feed/posts/${encodeURIComponent(post.id)}`, { method: 'DELETE' }, 'Post deleted.');
     if (removed) setPosts((current) => current.filter((item) => item.id !== post.id));
+  };
+
+  const hidePostFromPublic = async (post: FeedPost) => {
+    if (!post.viewer?.owns) return;
+    const hidden = await runPostAction(`/api/feed/posts/${encodeURIComponent(post.id)}`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ visibility: 'private' }),
+    }, 'Post hidden from your public profile.');
+    if (hidden) setPosts((current) => current.filter((item) => item.id !== post.id));
   };
 
   const recordShare = async (post: FeedPost, channel: 'feed' | 'copy_link' | 'whatsapp' | 'sms' | 'email' | 'external' | 'facebook' | 'twitter') => {
@@ -1273,12 +1285,13 @@ export default function HomePage() {
                     type="button"
                     key={action}
                     aria-pressed={action === 'save' ? Boolean(post.viewer?.saved) : action === 'favourite' ? Boolean(post.viewer?.favourited) : undefined}
-                    aria-label={`${action === 'like' ? 'Like' : action === 'comment' ? 'Comment on' : action === 'share' ? 'Share' : action === 'favourite' ? 'Favourite' : 'Save'} post`}
+                    aria-label={action === 'favourite' && post.viewer?.favourited ? 'Remove favourite from post' : `${action === 'like' ? 'Like' : action === 'comment' ? 'Comment on' : action === 'share' ? 'Share' : action === 'favourite' ? 'Favourite' : 'Save'} post`}
+                    data-action={action}
                     onClick={action === 'save' ? () => void openSavePicker(post) : action === 'favourite' ? () => void favouritePost(post) : action === 'share' ? () => void sharePost(post) : () => void showComments(post)}
                   >
-                    <FeedIcon name={action === 'favourite' ? 'rosette' : action === 'comment' ? 'comment' : action === 'share' ? 'share' : 'bookmark'}/>
+                    <FeedIcon name={action === 'favourite' ? 'favorite-bloom' : action === 'comment' ? 'comment-bloom' : action === 'share' ? 'share-seed' : 'save-leaf'}/>
                     <span className="feed-action-label">{action === 'favourite' ? 'Favourite' : action === 'save' ? 'Save' : action.charAt(0).toUpperCase() + action.slice(1)}</span>
-                    <span className="feed-action-count">{new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(action === 'comment' ? post.counts?.comments ?? 0 : action === 'share' ? post.counts?.shares ?? 0 : action === 'save' ? post.counts?.saves ?? 0 : 0)}</span>
+                    {((action === 'comment' ? post.counts?.comments : action === 'share' ? post.counts?.shares : action === 'save' ? post.counts?.saves : 0) ?? 0) > 0 && <span className="feed-action-count">{new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(action === 'comment' ? post.counts?.comments ?? 0 : action === 'share' ? post.counts?.shares ?? 0 : post.counts?.saves ?? 0)}</span>}
                   </button>
                 ))}
                 <details className="feed-post-more" onClick={(event) => { if (event.target instanceof Element && event.target.closest('button')) event.currentTarget.open = false; }}>
@@ -1286,7 +1299,7 @@ export default function HomePage() {
                   <div className="feed-post-more-menu" role="group" aria-label="More post actions">
                     <header><strong>Post actions</strong><button type="button" aria-label="Close post actions"><FeedIcon name="close"/></button></header>
                     {(post.mediaUrl || post.mediaUrls?.length) && <button className="feed-more-menu-action" type="button" onClick={() => void downloadPostMedia(post)}><FeedIcon name="download"/>Download media</button>}
-                    {post.viewer?.owns ? <><button className="feed-more-menu-action" type="button" onClick={() => saveAndNavigate(`/create?edit=${encodeURIComponent(post.id)}`)}>Edit post</button><button className="feed-more-menu-action" type="button" onClick={() => void deletePost(post)}>Delete post</button></> : <><button className="feed-more-menu-action" type="button" onClick={() => void hidePost(post)}>Not interested</button><button className="feed-more-menu-action" type="button" onClick={() => { setSelectedPost(post); setActivePanel('report'); }}>Report post</button><button className="feed-more-menu-action" type="button" onClick={() => void moderateAuthor(post, 'mute')}>Mute author</button><button className="feed-more-menu-action" type="button" onClick={() => void moderateAuthor(post, 'block')}>Block author</button></>}
+                    {post.viewer?.owns ? <><button className="feed-more-menu-action" type="button" onClick={() => saveAndNavigate(`/create?edit=${encodeURIComponent(post.id)}`)}>Edit post</button>{post.visibility !== 'private' && <button className="feed-more-menu-action" type="button" onClick={() => void hidePostFromPublic(post)}>Hide from public profile</button>}<button className="feed-more-menu-action" type="button" onClick={() => void deletePost(post)}>Delete post</button></> : <><button className="feed-more-menu-action" type="button" onClick={() => void hidePost(post)}>Not interested</button><button className="feed-more-menu-action" type="button" onClick={() => { setSelectedPost(post); setActivePanel('report'); }}>Report post</button><button className="feed-more-menu-action" type="button" onClick={() => void moderateAuthor(post, 'mute')}>Mute author</button><button className="feed-more-menu-action" type="button" onClick={() => void moderateAuthor(post, 'block')}>Block author</button></>}
                   </div>
                 </details>
               </div>

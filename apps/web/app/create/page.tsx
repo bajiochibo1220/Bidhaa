@@ -95,11 +95,15 @@ export default function CreatePostPage() {
       setEditId(requestedEditId);
       setBusy(true);
       void fetch(`/api/feed/posts/${encodeURIComponent(requestedEditId)}`, { cache: 'no-store' }).then(async (response) => {
-        const result = await response.json() as { post?: { body?: string; title?: string | null; format?: string; mediaUrls?: readonly string[]; mediaUrl?: string | null }; viewerOwns?: boolean; error?: string };
+        const result = await response.json() as { post?: { body?: string; title?: string | null; format?: string; mediaUrls?: readonly string[]; mediaUrl?: string | null; visibility?: string; allowComments?: boolean; allowShares?: boolean; allowSaves?: boolean }; viewerOwns?: boolean; error?: string };
         if (!response.ok || !result.post || !result.viewerOwns) throw new Error(result.error ?? 'This post cannot be edited.');
         const media = result.post.mediaUrls?.length ? result.post.mediaUrls : result.post.mediaUrl ? [result.post.mediaUrl] : [];
         setBody(result.post.body ?? ''); setTitle(result.post.title ?? ''); setMediaUrls(media);
         setFormat(result.post.format ?? (media.length ? 'photo' : 'text'));
+        setPrivacy(result.post.visibility === 'private' ? 'private' : result.post.visibility === 'public' ? 'public' : 'followers');
+        setAllowComments(result.post.allowComments ?? true);
+        setAllowShares(result.post.allowShares ?? true);
+        setAllowSaves(result.post.allowSaves ?? true);
       }).catch((cause: unknown) => setStatus(cause instanceof Error ? cause.message : 'This post could not be loaded for editing.')).finally(() => setBusy(false));
       return;
     }

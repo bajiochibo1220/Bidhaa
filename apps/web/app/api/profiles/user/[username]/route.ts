@@ -4,6 +4,7 @@ import { publicCustomerLocation } from '../../../../customer-location';
 
 export async function GET(request: Request, context: { params: Promise<{ username: string }> }): Promise<Response> {
   const { username: requestedName } = await context.params;
+  const cursor = new URL(request.url).searchParams.get('cursor');
   if (!requestedName || requestedName.length > 100) return Response.json({ error: 'Profile not found.' }, { status: 404 });
   if (!process.env.DATABASE_URL) return Response.json({ error: 'Profile storage is not configured.' }, { status: 503 });
 
@@ -22,20 +23,31 @@ export async function GET(request: Request, context: { params: Promise<{ usernam
     });
     if (!account) return Response.json({ error: 'Profile not found.' }, { status: 404 });
 
-    const [posts, postCount, followerCount, followingCount, viewer] = await Promise.all([
+    const viewer = await resolveFeedActor(request);
+    const viewerOwns = viewer?.userId === account.id;
+    const visiblePostsWhere = {
+      authorId: account.id,
+      authorKind: 'user' as const,
+      status: 'published' as const,
+      isDemo: false,
+      ...(!viewerOwns ? { visibility: 'public' as const } : {}),
+    };
+    const [rows, postCount, followerCount, followingCount] = await Promise.all([
       database.socialFeedPost.findMany({
-        where: { authorId: account.id, authorKind: 'user', status: 'published', visibility: 'public', isDemo: false },
+        where: visiblePostsWhere,
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-        take: 30,
-        select: { id: true, cardType: true, format: true, title: true, body: true, mediaUrl: true, mediaUrls: true, mediaAlt: true, createdAt: true },
+        take: 31,
+        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+        select: { id: true, cardType: true, format: true, title: true, body: true, mediaUrl: true, mediaUrls: true, mediaAlt: true, visibility: true, createdAt: true },
       }),
       database.socialFeedPost.count({
-        where: { authorId: account.id, authorKind: 'user', status: 'published', visibility: 'public', isDemo: false },
+        where: visiblePostsWhere,
       }),
       database.socialFollow.count({ where: { followingId: account.id } }),
       database.socialFollow.count({ where: { followerId: account.id } }),
-      resolveFeedActor(request),
     ]);
+    const hasMorePosts = rows.length > 30;
+    const posts = hasMorePosts ? rows.slice(0, 30) : rows;
     const viewerFollowing = viewer?.userId && viewer.userId !== account.id
       ? Boolean(await database.socialFollow.findUnique({ where: { followerId_followingId: { followerId: viewer.userId, followingId: account.id } }, select: { id: true } }))
       : false;
@@ -50,7 +62,8 @@ export async function GET(request: Request, context: { params: Promise<{ usernam
         email: account.showEmail ? account.email : null,
         phone: account.showPhone ? account.phoneE164 : null,
         location: publicCustomerLocation(account, account.showLocation),
-        viewerOwns: viewer?.userId === account.id,
+        viewerOwns,
+        viewerAuthenticated: Boolean(viewer?.userId),
         viewerFollowing,
         postCount,
         followerCount,
@@ -60,6 +73,7 @@ export async function GET(request: Request, context: { params: Promise<{ usernam
         ...post,
         createdAt: post.createdAt.toISOString(),
       })),
+      nextPostCursor: hasMorePosts ? posts.at(-1)?.id ?? null : null,
     }, { headers: { 'cache-control': 'private, no-store' } });
   } catch {
     return Response.json({ error: 'Profile could not be loaded. Please retry.' }, { status: 500 });
