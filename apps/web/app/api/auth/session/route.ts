@@ -8,7 +8,7 @@ export async function GET(request: Request): Promise<Response> {
     if (!claims) return authJson({ user: null }, 200, { 'cache-control': 'no-store' });
     const session = await authDatabase().authSession.findFirst({
       where: { id: claims.sessionId, accountId: claims.subjectId, role: claims.role, revokedAt: null, expiresAt: { gt: new Date() }, account: { status: 'active' } },
-      select: { account: { select: { id: true, fullName: true, username: true, email: true, phoneE164: true } }, role: true },
+      select: { account: { select: { id: true, fullName: true, username: true, avatarUrl: true, email: true, phoneE164: true } }, role: true },
     });
     return authJson({ user: session ? { ...session.account, role: session.role } : null }, 200, { 'cache-control': 'no-store' });
   } catch (error) {

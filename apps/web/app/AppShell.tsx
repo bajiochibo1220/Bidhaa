@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import ChatPanel from './ChatPanel';
@@ -54,12 +54,10 @@ export default function AppShell({ children }: AppShellProps) {
   const [chatOpen, setChatOpen] = useState(false);
   const pathname = usePathname() ?? '/';
   const [sessionLoaded, setSessionLoaded] = useState(false);
-  const [currentUser, setCurrentUser] = useState<{ id: string; fullName: string; username: string; role: string } | null>(null);
-  const [accountOpen, setAccountOpen] = useState(false);
-  const accountControlRef = useRef<HTMLDivElement>(null);
+  const [currentUser, setCurrentUser] = useState<{ id: string; fullName: string; username: string; avatarUrl: string | null; role: string } | null>(null);
 
   useEffect(() => {
-    void fetch('/api/auth/session', { cache: 'no-store' }).then((response) => response.ok ? response.json() : null).then((data: { user?: { id: string; fullName: string; username: string; role: string } | null } | null) => setCurrentUser(data?.user ?? null)).catch(() => setCurrentUser(null)).finally(() => setSessionLoaded(true));
+    void fetch('/api/auth/session', { cache: 'no-store' }).then((response) => response.ok ? response.json() : null).then((data: { user?: { id: string; fullName: string; username: string; avatarUrl: string | null; role: string } | null } | null) => setCurrentUser(data?.user ?? null)).catch(() => setCurrentUser(null)).finally(() => setSessionLoaded(true));
   }, []);
 
   useEffect(() => {
@@ -68,49 +66,45 @@ export default function AppShell({ children }: AppShellProps) {
     return () => window.removeEventListener('bidhaalink:open-assistant', openAssistant);
   }, []);
 
-  useEffect(() => {
-    if (!accountOpen) return;
-    const closeOutside = (event: PointerEvent) => {
-      if (!accountControlRef.current?.contains(event.target as Node)) setAccountOpen(false);
-    };
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      setAccountOpen(false);
-      accountControlRef.current?.querySelector('button')?.focus();
-    };
-    document.addEventListener('pointerdown', closeOutside);
-    document.addEventListener('keydown', closeOnEscape);
-    return () => {
-      document.removeEventListener('pointerdown', closeOutside);
-      document.removeEventListener('keydown', closeOnEscape);
-    };
-  }, [accountOpen]);
-
   const isCommunityPage = pathname === '/' || pathname.startsWith('/businesses');
 
   return (
     <div className="app-shell">
       <a className="skip-link" href="#main-content">Skip to content</a>
 
-      {isCommunityPage && (
-        <button className="desktop-assistant-trigger" type="button" onClick={() => setChatOpen(true)}>
+      <header className="top-bar" aria-label="Main site navigation">
+        <Link className="brand" href="/" aria-label="BidhaaLink home">BidhaaLink</Link>
+        <nav className="primary-nav" aria-label="Explore">
+          <Link href="/" aria-current={pathname === '/' ? 'page' : undefined}><Icon name="social"/><span>Social</span></Link>
+          <Link href="/businesses" aria-current={pathname.startsWith('/businesses') ? 'page' : undefined}><Icon name="business"/><span>Businesses</span></Link>
+        </nav>
+        <nav className="header-shortcuts" aria-label="Your updates">
+          <Link href="/jobs"><Icon name="jobs"/><span>Jobs</span></Link>
+          <Link href="/inbox"><Icon name="messages"/><span>Messages</span></Link>
+          <Link href="/notifications"><Icon name="notifications"/><span>Notifications</span></Link>
+        </nav>
+        {isCommunityPage && <button className="desktop-assistant-trigger" type="button" onClick={() => setChatOpen(true)}>
           <Icon name="wand" /><span>Ask BidhaaLink</span><span className="assistant-online-dot" aria-label="Assistant ready" />
-        </button>
-      )}
+        </button>}
+        {!sessionLoaded
+          ? <span className="account-session-placeholder" aria-hidden="true"/>
+          : currentUser
+            ? <Link className="account-profile-link" href={currentUser.role === 'admin' ? '/admin' : `/profile/${encodeURIComponent(currentUser.id)}`} aria-label={currentUser.role === 'admin' ? 'Open admin area' : `Open ${currentUser.fullName} profile`}>
+              {currentUser.avatarUrl ? <img src={currentUser.avatarUrl} alt="" width="34" height="34" /> : <Icon name="user"/>}
+            </Link>
+            : <nav className="guest-actions" aria-label="Account">
+              <Link className="guest-login" href="/login"><Icon name="login"/><span>Login</span></Link>
+              <Link className="guest-register" href="/register"><Icon name="register"/><span>Register</span></Link>
+            </nav>}
+      </header>
       <div className={pathname === '/' ? 'content-column home-content-column' : 'content-column'}>
         <main id="main-content">{children}</main>
       </div>
 
       <nav className="bottom-nav" aria-label="Main navigation">
-        <div className="account-control bottom-account-control" ref={accountControlRef}>
-          <button className="account-profile-link" type="button" aria-label={currentUser ? `Profile and create menu for ${currentUser.fullName}` : 'Account menu'} aria-expanded={accountOpen} aria-busy={!sessionLoaded} onClick={() => { if (sessionLoaded) setAccountOpen((open) => !open); }}><Icon name="user" /></button>
-          {accountOpen && sessionLoaded && <div className="account-popover"><header><strong>Account</strong><button type="button" aria-label="Close account menu" onClick={() => setAccountOpen(false)}><Icon name="close"/></button></header>{currentUser ? <><Link href={`/u/${encodeURIComponent(currentUser.username)}`} onClick={() => setAccountOpen(false)}>View profile</Link>{pathname === '/' && <Link className="account-create-link" href="/create" onClick={() => setAccountOpen(false)}><Icon name="plus"/><span>Create a post</span></Link>}</> : <><Link href="/login" onClick={() => setAccountOpen(false)}>Login</Link><Link href="/register" onClick={() => setAccountOpen(false)}>Register</Link></>}</div>}
-        </div>
         <Link href="/" aria-label="Social" aria-current={pathname === '/' ? 'page' : undefined}><Icon name="social" /></Link>
         <Link href="/businesses" aria-label="Businesses" aria-current={pathname.startsWith('/businesses') ? 'page' : undefined}><Icon name="business" /></Link>
-        <Link href="/jobs" aria-label="Jobs" aria-current={pathname.startsWith('/jobs') ? 'page' : undefined}><Icon name="jobs" /></Link>
-        <Link href="/notifications" aria-label="Notifications" aria-current={pathname.startsWith('/notifications') ? 'page' : undefined}><Icon name="notifications" /></Link>
-        <Link href="/inbox" aria-label="Messages" aria-current={pathname.startsWith('/inbox') ? 'page' : undefined}><Icon name="messages" /></Link>
+        <button type="button" aria-label="Ask BidhaaLink" aria-expanded={chatOpen} onClick={() => setChatOpen(true)}><Icon name="wand" /></button>
       </nav>
 
       <ChatPanel open={chatOpen} onClose={() => setChatOpen(false)} />

@@ -25,14 +25,17 @@ export async function GET(request: Request, context: { params: Promise<{ usernam
 
     const viewer = await resolveFeedActor(request);
     const viewerOwns = viewer?.userId === account.id;
+    const viewerFollowing = viewer?.userId && !viewerOwns
+      ? Boolean(await database.socialFollow.findUnique({ where: { followerId_followingId: { followerId: viewer.userId, followingId: account.id } }, select: { id: true } }))
+      : false;
     const visiblePostsWhere = {
       authorId: account.id,
       authorKind: 'user' as const,
       status: 'published' as const,
       isDemo: false,
-      ...(!viewerOwns ? { visibility: 'public' as const } : {}),
+      ...(!viewerOwns ? { visibility: viewerFollowing ? { in: ['public', 'authorized'] as ('public' | 'authorized')[] } : 'public' as const } : {}),
     };
-    const [rows, postCount, followerCount, followingCount] = await Promise.all([
+    const [rows, postCount, followerCount, followingCount, stories] = await Promise.all([
       database.socialFeedPost.findMany({
         where: visiblePostsWhere,
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
@@ -45,13 +48,15 @@ export async function GET(request: Request, context: { params: Promise<{ usernam
       }),
       database.socialFollow.count({ where: { followingId: account.id } }),
       database.socialFollow.count({ where: { followerId: account.id } }),
+      database.story.findMany({
+        where: { userId: account.id, expiresAt: { gt: new Date() } },
+        orderBy: { createdAt: 'desc' },
+        take: 20,
+        select: { id: true, mediaUrl: true, text: true, duration: true, createdAt: true, expiresAt: true },
+      }),
     ]);
     const hasMorePosts = rows.length > 30;
     const posts = hasMorePosts ? rows.slice(0, 30) : rows;
-    const viewerFollowing = viewer?.userId && viewer.userId !== account.id
-      ? Boolean(await database.socialFollow.findUnique({ where: { followerId_followingId: { followerId: viewer.userId, followingId: account.id } }, select: { id: true } }))
-      : false;
-
     return Response.json({
       profile: {
         id: account.id,
@@ -74,6 +79,11 @@ export async function GET(request: Request, context: { params: Promise<{ usernam
         createdAt: post.createdAt.toISOString(),
       })),
       nextPostCursor: hasMorePosts ? posts.at(-1)?.id ?? null : null,
+      stories: stories.map((story) => ({
+        ...story,
+        createdAt: story.createdAt.toISOString(),
+        expiresAt: story.expiresAt.toISOString(),
+      })),
     }, { headers: { 'cache-control': 'private, no-store' } });
   } catch {
     return Response.json({ error: 'Profile could not be loaded. Please retry.' }, { status: 500 });

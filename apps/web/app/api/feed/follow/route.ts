@@ -12,6 +12,11 @@ export async function POST(request: Request): Promise<Response> {
   if (followingId === followerId) return Response.json({ error: 'You cannot follow your own account.', code: 'SELF_FOLLOW' }, { status: 400 });
   try {
     const database = createDatabaseClient();
+    const [account, business] = await Promise.all([
+      database.platformAccount.findFirst({ where: { id: followingId, status: 'active', roles: { has: 'public' } }, select: { id: true } }),
+      database.directoryEntityRecord.findFirst({ where: { id: followingId, isPublished: true, isDemo: false }, select: { id: true } }),
+    ]);
+    if (!account && !business) return Response.json({ error: 'This profile is not available to follow.', code: 'NOT_FOUND' }, { status: 404 });
     await database.socialFollow.upsert({
       where: { followerId_followingId: { followerId, followingId } },
       create: { id: crypto.randomUUID(), followerId, followingId },
