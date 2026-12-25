@@ -67,6 +67,12 @@ export default function AppShell({ children }: AppShellProps) {
   }, []);
 
   const isCommunityPage = pathname === '/' || pathname.startsWith('/businesses');
+  const accountHref = currentUser
+    ? currentUser.role === 'admin' ? '/admin' : `/profile/${encodeURIComponent(currentUser.id)}`
+    : '/login';
+  const accountLabel = currentUser
+    ? currentUser.role === 'admin' ? 'Open admin area' : `Open ${currentUser.fullName} profile`
+    : 'Sign in';
 
   return (
     <div className="app-shell">
@@ -102,9 +108,21 @@ export default function AppShell({ children }: AppShellProps) {
       </div>
 
       <nav className="bottom-nav" aria-label="Main navigation">
+        <div className="bottom-account-control">
+          <Link
+            className="account-profile-link"
+            href={accountHref}
+            aria-label={accountLabel}
+          >
+            {currentUser?.avatarUrl ? <img src={currentUser.avatarUrl} alt="" width="34" height="34" /> : <Icon name="user" />}
+          </Link>
+        </div>
         <Link href="/" aria-label="Social" aria-current={pathname === '/' ? 'page' : undefined}><Icon name="social" /></Link>
         <Link href="/businesses" aria-label="Businesses" aria-current={pathname.startsWith('/businesses') ? 'page' : undefined}><Icon name="business" /></Link>
-        <button type="button" aria-label="Ask BidhaaLink" aria-expanded={chatOpen} onClick={() => setChatOpen(true)}><Icon name="wand" /></button>
+        <Link className="mobile-utility-link" href="/jobs" aria-label="Jobs" aria-current={pathname.startsWith('/jobs') ? 'page' : undefined}><Icon name="jobs" /></Link>
+        <Link className="mobile-utility-link" href="/inbox" aria-label="Messages" aria-current={pathname.startsWith('/inbox') ? 'page' : undefined}><Icon name="messages" /></Link>
+        <Link className="mobile-utility-link" href="/notifications" aria-label="Notifications" aria-current={pathname.startsWith('/notifications') ? 'page' : undefined}><Icon name="notifications" /></Link>
+        <button className="dock-assistant-button" type="button" aria-label="Ask BidhaaLink" aria-expanded={chatOpen} onClick={() => setChatOpen(true)}><Icon name="wand" /></button>
       </nav>
 
       <ChatPanel open={chatOpen} onClose={() => setChatOpen(false)} />
