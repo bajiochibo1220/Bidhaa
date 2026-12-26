@@ -1,5 +1,14 @@
 # BidhaaLink build progress
 
+## Responsive Social and Businesses navigation (2026-12-26)
+
+- Removed the unused pale desktop header band from Social so the feed toolbar starts at the top edge and the freed height expands each post. The desktop search is now a visible field with its search icon inside and the filter control directly beside it.
+- On phones and tablets, moved the account control to the top-left and placed Jobs, Messages, and Notifications in that order across the top. Removed Social and Businesses icons from mobile navigation and added left/right swipe navigation between those two routes; horizontally scrollable controls and interactive elements do not trigger route swipes.
+- Rebuilt the mobile Social footer as one search field with an inset search action, filter button, feed-view dropdown (For you, Following, Nearby, Trending), and Ask BidhaaLink button at the right. Category selection remains in Filters. Other mobile pages retain only the Jobs, Messages, and Notifications footer icons; Ask BidhaaLink sits above the footer at bottom-right.
+- Confined post photos and videos to each media frame while preserving their aspect ratio over the blurred backdrop.
+- Playwright verified 390×844, 800×900 tablet, 1366×768 desktop, and 320×780 narrow phone layouts without horizontal overflow. Posts occupy the full 726px phone and 656px desktop feed streams; the desktop toolbar starts at y=0 and its feed ends exactly at the bottom dock. Swipe tests navigated Social → Businesses → Social. The mobile filter/category and feed-view popovers all remain onscreen.
+- Proof screenshots: [mobile Social](./proof/step-4/feed-mobile-search-navigation-390x844.png), [tablet Social](./proof/step-4/feed-tablet-search-navigation-800x900.png), [desktop Social](./proof/step-4/feed-desktop-toolbar-navigation-1366x768.png), and [mobile Businesses](./proof/step-4/businesses-mobile-header-390x844.png). No accounts or records were changed. Deployed-preview verification was not performed; no deployment or push was performed.
+
 ## Social feed mobile tabs, snapping, and search (2026-12-26)
 
 - Removed the boxed mobile feed-view dock treatment and enlarged its tab labels; the tab row now scrolls horizontally when labels do not fit. Mobile category selection remains in the feed filter picker.

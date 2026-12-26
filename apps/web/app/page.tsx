@@ -63,6 +63,13 @@ type FeedCategory = {
   icon: string;
 };
 type FeedSaveCollection = { readonly id: string; readonly name: string; readonly isDefault: boolean };
+const FEED_VIEWS = [
+  { value: 'for_you', label: 'For you' },
+  { value: 'following', label: 'Following' },
+  { value: 'nearby', label: 'Nearby' },
+  { value: 'trending', label: 'Trending' },
+] as const;
+
 function isFeedSaveCollection(value: unknown): value is FeedSaveCollection {
   if (!value || typeof value !== 'object') return false;
   const collection = value as { id?: unknown; name?: unknown; isDefault?: unknown };
@@ -330,9 +337,11 @@ export default function HomePage() {
   const feedStreamRef = useRef<HTMLDivElement>(null);
   const feedFilterRef = useRef<HTMLDetailsElement>(null);
   const feedCategoryRef = useRef<HTMLDetailsElement>(null);
+  const feedViewRef = useRef<HTMLDetailsElement>(null);
   const loadingMoreRef = useRef(false);
   const closeFeedFilters = () => { if (feedFilterRef.current) feedFilterRef.current.open = false; };
   const closeFeedCategory = () => { if (feedCategoryRef.current) feedCategoryRef.current.open = false; };
+  const closeFeedView = () => { if (feedViewRef.current) feedViewRef.current.open = false; };
   useEffect(() => {
     const details = feedFilterRef.current;
     if (!details) return;
@@ -345,6 +354,16 @@ export default function HomePage() {
 
   useEffect(() => {
     const details = feedCategoryRef.current;
+    if (!details) return;
+    const closeOutside = (event: globalThis.PointerEvent) => {
+      if (!details.contains(event.target as Node)) details.open = false;
+    };
+    document.addEventListener('pointerdown', closeOutside);
+    return () => document.removeEventListener('pointerdown', closeOutside);
+  }, []);
+
+  useEffect(() => {
+    const details = feedViewRef.current;
     if (!details) return;
     const closeOutside = (event: globalThis.PointerEvent) => {
       if (!details.contains(event.target as Node)) details.open = false;
@@ -1168,8 +1187,10 @@ export default function HomePage() {
             <div className="feed-category-row">
               <div className="feed-toolbar">
                 <form className="feed-search-form" onSubmit={(event) => void submitSearch(event)}>
-                  <label className="feed-search-label"><span className="sr-only">Search feed posts</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search posts, products or services" /></label>
-                  <button className="feed-search-submit" type="submit" aria-label="Search posts" title="Search posts"><FeedIcon name="search"/></button>
+                  <div className="feed-search-field">
+                    <label className="feed-search-label"><span className="sr-only">Search feed posts</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search feed posts" /></label>
+                    <button className="feed-search-submit" type="submit" aria-label="Search posts" title="Search posts"><FeedIcon name="search"/></button>
+                  </div>
                   <details className="feed-filter-details" ref={feedFilterRef} onKeyDown={(event) => { if (event.key === 'Escape') closeFeedFilters(); }}>
                     <summary aria-label="Open feed filters"><FeedIcon name="options"/><span className="feed-filter-label">Filters</span>{(type !== 'all' || source !== 'all' || location || minPrice || maxPrice) && <i className="feed-filter-dot"/>}</summary>
                     <div className="feed-filter-popover">
@@ -1188,7 +1209,7 @@ export default function HomePage() {
               </div>
               <div className="feed-bottom-controls">
                 <nav className="feed-tabs" aria-label="Feed view">
-                  {(['for_you', 'following', 'nearby', 'trending'] as const).map((item) => (
+                  {FEED_VIEWS.map(({ value: item, label }) => (
                     <button type="button" key={item} aria-pressed={view === item} onClick={() => {
                       if (item === 'nearby' && typeof navigator.geolocation === 'undefined') {
                         setLocation('Nairobi');
@@ -1203,10 +1224,31 @@ export default function HomePage() {
                         setView(item);
                       }
                     }}>
-                      {item === 'for_you' ? 'For you' : item === 'nearby' ? 'Nearby' : item === 'following' ? 'Following' : 'Trending'}
+                      {label}
                     </button>
                   ))}
                 </nav>
+                <details className="feed-view-menu" ref={feedViewRef} onKeyDown={(event) => { if (event.key === 'Escape') closeFeedView(); }}>
+                  <summary aria-label={`Feed view: ${FEED_VIEWS.find((item) => item.value === view)?.label ?? 'For you'}`}>
+                    <span>{FEED_VIEWS.find((item) => item.value === view)?.label ?? 'For you'}</span><FeedIcon name="chevron-down"/>
+                  </summary>
+                  <div className="feed-view-popover" role="group" aria-label="Feed view">
+                    <header><strong>Choose a feed</strong><button type="button" aria-label="Close feed views" onClick={closeFeedView}><FeedIcon name="close"/></button></header>
+                    {FEED_VIEWS.map(({ value, label }) => <button type="button" key={value} aria-pressed={view === value} onClick={() => {
+                      if (value === 'nearby' && typeof navigator.geolocation !== 'undefined') {
+                        navigator.geolocation.getCurrentPosition(
+                          (position) => { setLatitude(position.coords.latitude); setLongitude(position.coords.longitude); setView(value); },
+                          () => { setLocation('Nairobi'); setView(value); },
+                          { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 },
+                        );
+                      } else {
+                        if (value === 'nearby') setLocation('Nairobi');
+                        setView(value);
+                      }
+                      closeFeedView();
+                    }}>{label}</button>)}
+                  </div>
+                </details>
                 <details className="feed-category-menu" ref={feedCategoryRef} onKeyDown={(event) => { if (event.key === 'Escape') closeFeedCategory(); }}>
                   <summary aria-label={`Categories: ${categoryOptions.find((option) => option.value === category)?.label ?? 'All categories'}`}><span>{categoryOptions.find((option) => option.value === category)?.label ?? 'All categories'}</span><FeedIcon name="chevron-down"/></summary>
                   <div className="feed-category-popover" role="group" aria-label="Feed categories">
@@ -1215,6 +1257,7 @@ export default function HomePage() {
                   </div>
                 </details>
               </div>
+              <button className="feed-inline-assistant" type="button" aria-label="Ask BidhaaLink" onClick={() => window.dispatchEvent(new Event('bidhaalink:open-assistant'))}><FeedIcon name="sparkle"/></button>
             </div>
           </div>
 
@@ -1403,7 +1446,6 @@ export default function HomePage() {
           </form>
         </aside>}
       </div>
-      <button className="feed-inline-assistant" type="button" aria-label="Ask BidhaaLink" onClick={() => window.dispatchEvent(new Event('bidhaalink:open-assistant'))}><FeedIcon name="sparkle"/></button>
     </section>
   );
 }

@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type TouchEvent as ReactTouchEvent } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import ChatPanel from './ChatPanel';
 
 interface AppShellProps {
@@ -84,6 +84,8 @@ function AccountControl({ currentUser, sessionLoaded }: {
 export default function AppShell({ children }: AppShellProps) {
   const [chatOpen, setChatOpen] = useState(false);
   const pathname = usePathname() ?? '/';
+  const router = useRouter();
+  const swipeStart = useRef<{ x: number; y: number; target: EventTarget | null } | null>(null);
   const [sessionLoaded, setSessionLoaded] = useState(false);
   const [currentUser, setCurrentUser] = useState<{ id: string; fullName: string; username: string; avatarUrl: string | null; role: string } | null>(null);
 
@@ -99,7 +101,39 @@ export default function AppShell({ children }: AppShellProps) {
 
   const isCommunityPage = pathname === '/' || pathname.startsWith('/businesses');
   return (
-    <div className="app-shell">
+    <div
+      className="app-shell"
+      onTouchStart={(event: ReactTouchEvent<HTMLDivElement>) => {
+        if (event.touches.length !== 1) {
+          swipeStart.current = null;
+          return;
+        }
+        const touch = event.touches.item(0);
+        if (!touch) return;
+        swipeStart.current = { x: touch.clientX, y: touch.clientY, target: event.target };
+      }}
+      onTouchEnd={(event: ReactTouchEvent<HTMLDivElement>) => {
+        const start = swipeStart.current;
+        swipeStart.current = null;
+        if (!start || event.changedTouches.length !== 1) return;
+        const touch = event.changedTouches.item(0);
+        if (!touch) return;
+        const dx = touch.clientX - start.x;
+        const dy = touch.clientY - start.y;
+        if (Math.abs(dx) < 85 || Math.abs(dx) < Math.abs(dy) * 1.35) return;
+        if (pathname !== '/' && !pathname.startsWith('/businesses')) return;
+        if (!(start.target instanceof Element)) return;
+        if (start.target.closest('a,button,input,textarea,select,summary,[role="dialog"],.mobile-top-nav,.feed-controls-card,.feed-tabs,.feed-category-popover,.feed-filter-popover')) return;
+        let element: HTMLElement | null = start.target instanceof HTMLElement ? start.target : null;
+        while (element && element !== event.currentTarget) {
+          const style = window.getComputedStyle(element);
+          if (element.scrollWidth > element.clientWidth && /(auto|scroll)/u.test(style.overflowX)) return;
+          element = element.parentElement;
+        }
+        if (dx < 0 && pathname === '/') router.push('/businesses');
+        if (dx > 0 && pathname.startsWith('/businesses')) router.push('/');
+      }}
+    >
       <a className="skip-link" href="#main-content">Skip to content</a>
 
       <header className="top-bar" aria-label="Main site navigation" data-community-page={isCommunityPage}>
@@ -118,6 +152,16 @@ export default function AppShell({ children }: AppShellProps) {
         </button>}
         {!isCommunityPage && <div className="header-account-control"><AccountControl currentUser={currentUser} sessionLoaded={sessionLoaded}/></div>}
       </header>
+      <header className="mobile-top-nav" aria-label="Mobile account and updates">
+        <div className="mobile-account-control">
+          <AccountControl currentUser={currentUser} sessionLoaded={sessionLoaded}/>
+        </div>
+        <nav className="mobile-top-shortcuts" aria-label="Your updates">
+          <Link href="/jobs" aria-label="Jobs"><Icon name="jobs"/></Link>
+          <Link href="/inbox" aria-label="Messages"><Icon name="messages"/></Link>
+          <Link href="/notifications" aria-label="Notifications"><Icon name="notifications"/></Link>
+        </nav>
+      </header>
       <div className={pathname === '/' ? 'content-column home-content-column' : 'content-column'}>
         <main id="main-content">{children}</main>
       </div>
@@ -134,6 +178,7 @@ export default function AppShell({ children }: AppShellProps) {
         <button className="dock-assistant-button" type="button" aria-label="Ask BidhaaLink" aria-expanded={chatOpen} onClick={() => setChatOpen(true)}><Icon name="wand" /></button>
       </nav>
 
+      <button className="mobile-assistant-trigger" type="button" aria-label="Ask BidhaaLink" aria-expanded={chatOpen} onClick={() => setChatOpen(true)}><Icon name="wand"/></button>
       <ChatPanel open={chatOpen} onClose={() => setChatOpen(false)} />
     </div>
   );
