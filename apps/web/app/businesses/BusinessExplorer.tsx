@@ -247,6 +247,31 @@ export default function BusinessExplorer() {
         <h1>Find a business for what you need</h1>
         <p>Explore trusted local services and shops by category.</p>
       </header>
+      <section className="business-controls-card" aria-label="Business search and filters">
+        <div className="business-controls-row">
+          <form className="business-search-form" role="search" onSubmit={submitSearch}>
+            <label className="business-search-label">
+              <span className="sr-only">Search businesses</span>
+              <input type="search" value={searchTerm} maxLength={120} onChange={(event) => {
+                setSearchTerm(event.target.value);
+                if (!event.target.value.trim()) {
+                  setSubmittedSearch((current) => ({ query: '', requestId: current.requestId }));
+                  setSearchResults([]);
+                  setSearchError('');
+                  setSearchLoading(false);
+                }
+              }} placeholder="Search businesses" />
+            </label>
+            <button className="business-search-submit" type="submit" aria-label="Search businesses"><FeedIcon name="search"/></button>
+          </form>
+          <div className="business-category-picker">
+            <Picker label="Business category" value={categoryFilter} options={categoryOptions} onChange={(value) => {
+              setCategoryFilter(value);
+            }}/>
+          </div>
+          <button className="community-assistant-button" type="button" aria-label="Ask BidhaaLink" onClick={() => window.dispatchEvent(new Event('bidhaalink:open-assistant'))}><FeedIcon name="wand"/></button>
+        </div>
+      </section>
       {appliedSearch ? (
         <div className="business-category-sections" aria-live="polite">
           {searchLoading && <div className="business-section-state" role="status">Searching businesses…</div>}
@@ -284,31 +309,6 @@ export default function BusinessExplorer() {
             .map((category) => <CategorySection key={category.id} category={category} />)}
         </div>
       )}
-      <section className="business-controls-card" aria-label="Business search and filters">
-        <div className="business-controls-row">
-          <form className="business-search-form" role="search" onSubmit={submitSearch}>
-            <label className="business-search-label">
-              <span className="sr-only">Search businesses</span>
-              <input type="search" value={searchTerm} maxLength={120} onChange={(event) => {
-                setSearchTerm(event.target.value);
-                if (!event.target.value.trim()) {
-                  setSubmittedSearch((current) => ({ query: '', requestId: current.requestId }));
-                  setSearchResults([]);
-                  setSearchError('');
-                  setSearchLoading(false);
-                }
-              }} placeholder="Search businesses" />
-            </label>
-            <button className="business-search-submit" type="submit" aria-label="Search businesses"><FeedIcon name="search"/></button>
-          </form>
-          <div className="business-category-picker">
-            <Picker label="Business category" value={categoryFilter} options={categoryOptions} onChange={(value) => {
-              setCategoryFilter(value);
-            }}/>
-          </div>
-          <button className="community-assistant-button" type="button" aria-label="Ask BidhaaLink" onClick={() => window.dispatchEvent(new Event('bidhaalink:open-assistant'))}><FeedIcon name="wand"/></button>
-        </div>
-      </section>
     </>
   );
 }

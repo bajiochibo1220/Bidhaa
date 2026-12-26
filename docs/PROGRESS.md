@@ -1,5 +1,13 @@
 # BidhaaLink build progress
 
+## Account navigation and Echoes correction (2026-12-26)
+
+- Guest account options now open immediately and are anchored on-screen with a dark panel. Desktop keeps the black top bar and white icons; active navigation uses a blue underline without a filled selection background.
+- Kept Jobs, Messages, and Notifications in the top bar. The mobile dock now has exactly three evenly spaced items—Social, Businesses, and Ask—on feed, marketplace, and secondary routes. Fixed the legacy seven-column feed rule that had clustered the dock items.
+- Echoes now uses a warm background, centered title and compact count badge, 40px Hot/Fresh pills, borderless white rounded comment pods, overlapping 44px avatars, and indented replies with a dotted teal connector on the right. Like and Reply remain; Share and divider lines are absent; the composer is retained.
+- Standalone validation passes all five plan assertions; direct web tests pass 15/15. Browser checks at 390×844 and 1366×768 report no horizontal overflow, the three-item mobile dock, a correctly anchored guest menu, and blue active underlines without filled backgrounds. Proof: [390×844 mobile Social](./proof/step-4/account-navigation-mobile-390x844.png) and [1366×768 desktop Businesses](./proof/step-4/account-navigation-businesses-desktop-1366x768.png).
+- The configured local database fixture is unreachable, so the mobile screenshot shows the feed loading state and desktop category data shows its unavailable state. Live post comments and authenticated account behavior could not be exercised. Echoes layout geometry was checked with a temporary browser-only fixture; no sample data was saved. No deployment or push was performed.
+
 ## Shared Businesses controls and Echoes cleanup (2026-12-26)
 
 - Kept the shared top utility bar in place and removed the duplicate navigation footer on Businesses. Social and Businesses now each have one consistent bottom dock; Businesses keeps its search, category picker, and Ask control together on desktop and mobile.

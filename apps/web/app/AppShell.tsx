@@ -56,9 +56,8 @@ const communityDestinations = [
   { href: '/businesses', label: 'Businesses', icon: 'business' },
 ] as const;
 
-function AccountControl({ currentUser, sessionLoaded }: {
+function AccountControl({ currentUser }: {
   readonly currentUser: { id: string; fullName: string; avatarUrl: string | null; role: string } | null;
-  readonly sessionLoaded: boolean;
 }) {
   if (currentUser) {
     return (
@@ -72,17 +71,16 @@ function AccountControl({ currentUser, sessionLoaded }: {
     <details className="account-menu">
       <summary
         className="account-profile-link"
-        aria-label={sessionLoaded ? 'Account options' : 'Loading account'}
+        aria-label="Account options"
         aria-haspopup="menu"
-        onClick={(event) => { if (!sessionLoaded) event.preventDefault(); }}
       >
         <Icon name="user"/>
       </summary>
-      {sessionLoaded && <div className="account-popover" role="menu" aria-label="Account options">
+      <div className="account-popover" role="menu" aria-label="Account options">
         <Link href="/register" role="menuitem" onClick={(event) => event.currentTarget.closest('details')?.removeAttribute('open')}>Create an account</Link>
         <Link href="/business/register" role="menuitem" onClick={(event) => event.currentTarget.closest('details')?.removeAttribute('open')}>Register a business</Link>
         <Link href="/login" role="menuitem" onClick={(event) => event.currentTarget.closest('details')?.removeAttribute('open')}>Log in</Link>
-      </div>}
+      </div>
     </details>
   );
 }
@@ -92,11 +90,10 @@ export default function AppShell({ children }: AppShellProps) {
   const pathname = usePathname() ?? '/';
   const router = useRouter();
   const swipeStart = useRef<{ x: number; y: number; target: EventTarget | null } | null>(null);
-  const [sessionLoaded, setSessionLoaded] = useState(false);
   const [currentUser, setCurrentUser] = useState<{ id: string; fullName: string; username: string; avatarUrl: string | null; role: string } | null>(null);
 
   useEffect(() => {
-    void fetch('/api/auth/session', { cache: 'no-store' }).then((response) => response.ok ? response.json() : null).then((data: { user?: { id: string; fullName: string; username: string; avatarUrl: string | null; role: string } | null } | null) => setCurrentUser(data?.user ?? null)).catch(() => setCurrentUser(null)).finally(() => setSessionLoaded(true));
+    void fetch('/api/auth/session', { cache: 'no-store' }).then((response) => response.ok ? response.json() : null).then((data: { user?: { id: string; fullName: string; username: string; avatarUrl: string | null; role: string } | null } | null) => setCurrentUser(data?.user ?? null)).catch(() => setCurrentUser(null));
   }, []);
 
   useEffect(() => {
@@ -150,26 +147,26 @@ export default function AppShell({ children }: AppShellProps) {
 
       <header className="top-bar" aria-label="Main site navigation" data-community-page={isCommunityPage}>
         <div className="desktop-account-control">
-          <AccountControl currentUser={currentUser} sessionLoaded={sessionLoaded}/>
+          <AccountControl currentUser={currentUser}/>
         </div>
         <Link className="brand" href="/" aria-label="BidhaaLink home"><span className="brand-mark"><Icon name="link"/></span></Link>
         <nav className="primary-nav" aria-label="Explore">
           {communityDestinations.map(({ href, label, icon }) => <Link key={href} href={href} aria-current={(href === '/' ? pathname === '/' : pathname.startsWith(href)) ? 'page' : undefined}><Icon name={icon}/><span>{label}</span></Link>)}
         </nav>
         <nav className="header-shortcuts" aria-label="Your updates">
-          <Link href="/jobs"><Icon name="jobs"/><span>Jobs</span></Link>
-          <Link href="/inbox"><Icon name="messages"/><span>Messages</span></Link>
-          <Link href="/notifications"><Icon name="notifications"/><span>Notifications</span></Link>
+          <Link href="/jobs" aria-current={pathname.startsWith('/jobs') ? 'page' : undefined}><Icon name="jobs"/><span>Jobs</span></Link>
+          <Link href="/inbox" aria-current={pathname.startsWith('/inbox') ? 'page' : undefined}><Icon name="messages"/><span>Messages</span></Link>
+          <Link href="/notifications" aria-current={pathname.startsWith('/notifications') ? 'page' : undefined}><Icon name="notifications"/><span>Notifications</span></Link>
         </nav>
       </header>
       <header className="mobile-top-nav" aria-label="Mobile account and updates">
         <div className="mobile-account-control">
-          <AccountControl currentUser={currentUser} sessionLoaded={sessionLoaded}/>
+          <AccountControl currentUser={currentUser}/>
         </div>
         <nav className="mobile-top-shortcuts" aria-label="Your updates">
-          <Link href="/jobs" aria-label="Jobs"><Icon name="jobs"/></Link>
-          <Link href="/inbox" aria-label="Messages"><Icon name="messages"/></Link>
-          <Link href="/notifications" aria-label="Notifications"><Icon name="notifications"/></Link>
+          <Link href="/jobs" aria-label="Jobs" aria-current={pathname.startsWith('/jobs') ? 'page' : undefined}><Icon name="jobs"/></Link>
+          <Link href="/inbox" aria-label="Messages" aria-current={pathname.startsWith('/inbox') ? 'page' : undefined}><Icon name="messages"/></Link>
+          <Link href="/notifications" aria-label="Notifications" aria-current={pathname.startsWith('/notifications') ? 'page' : undefined}><Icon name="notifications"/></Link>
         </nav>
       </header>
       <div className={pathname === '/' ? 'content-column home-content-column' : 'content-column'}>
@@ -180,18 +177,11 @@ export default function AppShell({ children }: AppShellProps) {
       </div>
 
       <nav className="bottom-nav" aria-label="Main navigation">
-        <div className="bottom-account-control">
-          <AccountControl currentUser={currentUser} sessionLoaded={sessionLoaded}/>
-        </div>
         <Link href="/" aria-label="Social" aria-current={pathname === '/' ? 'page' : undefined}><Icon name="social" /></Link>
         <Link href="/businesses" aria-label="Businesses" aria-current={pathname.startsWith('/businesses') ? 'page' : undefined}><Icon name="business" /></Link>
-        <Link className="mobile-utility-link" href="/jobs" aria-label="Jobs" aria-current={pathname.startsWith('/jobs') ? 'page' : undefined}><Icon name="jobs" /></Link>
-        <Link className="mobile-utility-link" href="/inbox" aria-label="Messages" aria-current={pathname.startsWith('/inbox') ? 'page' : undefined}><Icon name="messages" /></Link>
-        <Link className="mobile-utility-link" href="/notifications" aria-label="Notifications" aria-current={pathname.startsWith('/notifications') ? 'page' : undefined}><Icon name="notifications" /></Link>
         <button className="dock-assistant-button" type="button" aria-label="Ask BidhaaLink" aria-expanded={chatOpen} onClick={() => setChatOpen(true)}><Icon name="wand" /></button>
       </nav>
 
-      <button className="mobile-assistant-trigger" type="button" aria-label="Ask BidhaaLink" aria-expanded={chatOpen} onClick={() => setChatOpen(true)}><Icon name="wand"/></button>
       <ChatPanel open={chatOpen} onClose={() => setChatOpen(false)} />
     </div>
   );
