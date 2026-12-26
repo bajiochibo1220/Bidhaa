@@ -1,9 +1,17 @@
 # BidhaaLink build progress
 
+## Feed media, reactions, and navigation polish (2026-12-26)
+
+- Kept photos and videos at their natural aspect ratio, fully visible over solid black letterboxing with no blurred reflections or dark media-covering panels. Feed actions remain layered over the media; the description ellipsis and plain “More” action stay inline.
+- Replaced the feed Like, Comment, Favourite, Share, and Save glyphs with distinct colored SVG icons. Fixed overlapping mobile Like/reaction-count hitboxes so Like and Favourite can be pressed and visibly activate.
+- Filter triggers now show the selected category, content type, source, and location. Preserved the mobile profile/update row and the Social/Businesses return links on secondary pages.
+- Verified mocked Like/Favourite interactions at 390×844, including their active colors. Production-browser screenshots are saved at [390×844](./proof/step-4/feed-final-390x844.png) and [1366×768](./proof/step-4/feed-final-1366x768.png); the document width matched the viewport at 390px, and both screenshots have the requested exact pixel dimensions.
+- Standalone runtime validation passed all five plan assertions (lint, typecheck, tests, production build, and home route). Direct web typecheck passed and all 15 tests passed. The validator's test-count parser reported `framework=unknown`; direct test output confirmed the actual count. No deployment or push was performed.
+
 ## Social media, toolbar, and Echoes polish (2026-12-26)
 
 - Centered and vertically aligned the desktop feed tabs/category picker with the visible search, filter, and refresh controls; verified no overlap from 1024px through 1366px. The existing mobile search/footer layout remains in place.
-- Kept portrait media fully visible in each snapped feed card, with blurred image fill instead of black bars and the post actions over the media.
+- Kept portrait media fully visible in each snapped feed card, with solid black letterboxing and the post actions over the media.
 - Added the Echoes comment presentation with Hot/Fresh sorting, author handles and avatars, verified badges for approved business accounts, nested reply pods displayed at one level, reply mentions, and the floating composer. Both comment APIs now reject replies deeper than one level and return the author data needed by Echoes.
 - Confirmed feed search for “Ochieng” returns four matching posts and no unrelated results. Production-browser checks at 390×844, 800×900, 1024×768, 1099×768, 1199×768, and 1366×768 found no horizontal overflow; desktop tabs and search do not overlap.
 - Web typecheck, all 15 web tests, and the production build pass. Production build screenshots: [mobile Social](./proof/step-4/feed-mobile-390x844.png), [tablet Social](./proof/step-4/feed-tablet-800x900.png), [desktop Social](./proof/step-4/feed-desktop-1366x768.png), [mobile Echoes](./proof/step-4/echoes-mobile-390x844.png), [mobile Businesses](./proof/step-4/businesses-mobile-390x844.png), and [desktop Businesses](./proof/step-4/businesses-desktop-1366x768.png).

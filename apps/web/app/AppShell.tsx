@@ -51,6 +51,11 @@ function Icon({ name, className }: { name: string; className?: string }) {
   return <svg className={className} aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{iconPaths[name] ?? iconPaths.business}</svg>;
 }
 
+const communityDestinations = [
+  { href: '/', label: 'Social', icon: 'social' },
+  { href: '/businesses', label: 'Businesses', icon: 'business' },
+] as const;
+
 function AccountControl({ currentUser, sessionLoaded }: {
   readonly currentUser: { id: string; fullName: string; avatarUrl: string | null; role: string } | null;
   readonly sessionLoaded: boolean;
@@ -149,8 +154,7 @@ export default function AppShell({ children }: AppShellProps) {
         </div>
         <Link className="brand" href="/" aria-label="BidhaaLink home"><span className="brand-mark"><Icon name="link"/></span></Link>
         <nav className="primary-nav" aria-label="Explore">
-          <Link href="/" aria-current={pathname === '/' ? 'page' : undefined}><Icon name="social"/><span>Social</span></Link>
-          <Link href="/businesses" aria-current={pathname.startsWith('/businesses') ? 'page' : undefined}><Icon name="business"/><span>Businesses</span></Link>
+          {communityDestinations.map(({ href, label, icon }) => <Link key={href} href={href} aria-current={(href === '/' ? pathname === '/' : pathname.startsWith(href)) ? 'page' : undefined}><Icon name={icon}/><span>{label}</span></Link>)}
         </nav>
         <nav className="header-shortcuts" aria-label="Your updates">
           <Link href="/jobs"><Icon name="jobs"/><span>Jobs</span></Link>
@@ -172,6 +176,9 @@ export default function AppShell({ children }: AppShellProps) {
         </nav>
       </header>
       <div className={pathname === '/' ? 'content-column home-content-column' : 'content-column'}>
+        {!isCommunityPage && <nav className="community-return-nav" aria-label="Return to Social or Businesses">
+          {communityDestinations.map(({ href, label, icon }) => <Link key={href} href={href}><Icon name={icon}/><span>{label}</span></Link>)}
+        </nav>}
         <main id="main-content">{children}</main>
       </div>
 

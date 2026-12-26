@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import FeedIcon from './FeedIcon';
 import { getCloudinaryImageDeliveryUrl } from './social-media';
 import FeedMediaUpload from './FeedMediaUpload';
@@ -141,10 +141,11 @@ function formatEchoTime(value: string): string {
   return new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(timestamp);
 }
 
-function FeedMedia({ post, onDoubleLike, onView, preload = false }: { readonly post: FeedPost; readonly onDoubleLike: () => void; readonly onView: () => void; readonly preload?: boolean }) {
+function FeedMedia({ post, onDoubleLike, onView, preload = false, children }: { readonly post: FeedPost; readonly onDoubleLike: () => void; readonly onView: () => void; readonly preload?: boolean; readonly children?: ReactNode }) {
   const [index, setIndex] = useState(0);
   const [muted, setMuted] = useState(true);
   const [playing, setPlaying] = useState(false);
+  const [mediaAspectRatio, setMediaAspectRatio] = useState<number | null>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const onViewRef = useRef(onView);
@@ -153,6 +154,12 @@ function FeedMedia({ post, onDoubleLike, onView, preload = false }: { readonly p
     try { return new URL(item).protocol === 'https:'; } catch { return false; }
   }).map((item) => post.format === 'photo' ? getCloudinaryImageDeliveryUrl(item, 1280) : item);
   const current = media[Math.min(index, Math.max(0, media.length - 1))];
+
+  const updateMediaAspectRatio = (width: number, height: number) => {
+    if (width > 0 && height > 0) setMediaAspectRatio(width / height);
+  };
+
+  useEffect(() => { setMediaAspectRatio(null); }, [current]);
 
   useEffect(() => {
     const frame = frameRef.current;
@@ -182,9 +189,43 @@ function FeedMedia({ post, onDoubleLike, onView, preload = false }: { readonly p
   }, [post.format, current]);
 
   return <div className="feed-media-frame" ref={frameRef} onDoubleClick={onDoubleLike}>
-    {current && post.format === 'video' ? <video ref={videoRef} src={current} muted={muted} playsInline loop preload="none" aria-label={post.mediaAlt ?? 'Feed video'} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} /> : current && post.format === 'audio' ? <div className="feed-audio-card"><span>Audio post</span><audio src={current} controls preload="none" aria-label={post.title ?? 'Feed audio'} /></div> : current && post.format === 'file' ? <a className="feed-file-card" href={current} target="_blank" rel="noopener noreferrer" aria-label={post.title ? `Open ${post.title}` : 'Open attached document'}><span>Document attachment</span><strong>{post.title ?? 'Open document'}</strong><small>Opens in a new tab</small></a> : current ? <img className="feed-media-main" src={current} alt={post.mediaAlt ?? ''} loading={preload ? 'eager' : 'lazy'} decoding="async" fetchPriority={preload ? 'high' : 'low'}/> : <div className="feed-media-text" aria-hidden="true"><FeedIcon name="sparkle"/></div>}
-    {post.format === 'video' && current && <div className="feed-video-controls"><button type="button" onClick={() => { const video = videoRef.current; if (!video) return; if (video.paused) void video.play().then(() => setPlaying(true)); else { video.pause(); setPlaying(false); } }} aria-label={playing ? 'Pause video' : 'Play video'}>{playing ? 'Pause' : 'Play'}</button><button type="button" onClick={() => setMuted((value) => !value)} aria-label={muted ? 'Unmute video' : 'Mute video'}>{muted ? 'Unmute' : 'Mute'}</button></div>}
-    {media.length > 1 && <div className="feed-media-dots" aria-label="Post images">{media.map((item, itemIndex) => <button key={`${item}-${itemIndex}`} type="button" aria-label={`Show image ${itemIndex + 1}`} aria-current={itemIndex === index} onClick={() => setIndex(itemIndex)} />)}</div>}
+    <div className="feed-media-content" style={mediaAspectRatio ? { aspectRatio: mediaAspectRatio } : undefined}>
+      {current && post.format === 'video' ? (
+        <video
+          ref={videoRef}
+          src={current}
+          muted={muted}
+          playsInline
+          loop
+          preload="none"
+          aria-label={post.mediaAlt ?? 'Feed video'}
+          onLoadedMetadata={(event) => updateMediaAspectRatio(event.currentTarget.videoWidth, event.currentTarget.videoHeight)}
+          onPlay={() => setPlaying(true)}
+          onPause={() => setPlaying(false)}
+        />
+      ) : current && post.format === 'audio' ? (
+        <div className="feed-audio-card"><span>Audio post</span><audio src={current} controls preload="none" aria-label={post.title ?? 'Feed audio'} /></div>
+      ) : current && post.format === 'file' ? (
+        <a className="feed-file-card" href={current} target="_blank" rel="noopener noreferrer" aria-label={post.title ? `Open ${post.title}` : 'Open attached document'}>
+          <span>Document attachment</span><strong>{post.title ?? 'Open document'}</strong><small>Opens in a new tab</small>
+        </a>
+      ) : current ? (
+        <img
+          className="feed-media-main"
+          src={current}
+          alt={post.mediaAlt ?? ''}
+          loading={preload ? 'eager' : 'lazy'}
+          decoding="async"
+          fetchPriority={preload ? 'high' : 'low'}
+          onLoad={(event) => updateMediaAspectRatio(event.currentTarget.naturalWidth, event.currentTarget.naturalHeight)}
+        />
+      ) : (
+        <div className="feed-media-text" aria-hidden="true"><FeedIcon name="sparkle"/></div>
+      )}
+      {post.format === 'video' && current && <div className="feed-video-controls"><button type="button" onClick={() => { const video = videoRef.current; if (!video) return; if (video.paused) void video.play().then(() => setPlaying(true)); else { video.pause(); setPlaying(false); } }} aria-label={playing ? 'Pause video' : 'Play video'}>{playing ? 'Pause' : 'Play'}</button><button type="button" onClick={() => setMuted((value) => !value)} aria-label={muted ? 'Unmute video' : 'Mute video'}>{muted ? 'Unmute' : 'Mute'}</button></div>}
+      {media.length > 1 && <div className="feed-media-dots" aria-label="Post images">{media.map((item, itemIndex) => <button key={`${item}-${itemIndex}`} type="button" aria-label={`Show image ${itemIndex + 1}`} aria-current={itemIndex === index} onClick={() => setIndex(itemIndex)} />)}</div>}
+      {children}
+    </div>
   </div>;
 }
 
@@ -1039,6 +1080,10 @@ export default function HomePage() {
   const categoryOptions: readonly PickerOption[] = [
     { value: 'all', label: 'All categories' }, ...categories.map((item) => ({ value: item.slug, label: item.name })),
   ];
+  const selectedCategoryLabel = categoryOptions.find((option) => option.value === category)?.label ?? 'All categories';
+  const selectedContentLabel = typeOptions.find((option) => option.value === type)?.label ?? 'All content';
+  const selectedSourceLabel = sourceOptions.find((option) => option.value === source)?.label ?? 'Everyone';
+  const selectedLocationLabel = locationOptions.find((option) => option.value === location)?.label ?? 'Town or city';
 
   const loadMore = useCallback(async () => {
     if (!nextCursor || loading || loadingMoreRef.current) return;
@@ -1278,11 +1323,11 @@ export default function HomePage() {
                     <summary aria-label="Open feed filters"><FeedIcon name="options"/><span className="feed-filter-label">Filters</span>{(type !== 'all' || source !== 'all' || location || minPrice || maxPrice) && <i className="feed-filter-dot"/>}</summary>
                     <div className="feed-filter-popover">
                       <header><strong>Feed filters</strong><button type="button" aria-label="Close feed filters" onClick={closeFeedFilters}><FeedIcon name="close"/></button></header>
-                      <div className="feed-filter-row feed-mobile-category-filter"><Picker label="Category" triggerLabel="Category" showPopoverHeading={false} value={category} options={categoryOptions} onChange={(value) => { setCategory(value); closeFeedFilters(); }}/></div>
-                      <div className="feed-filter-row"><Picker label="Content type" triggerLabel="Content type" showPopoverHeading={false} value={type} options={typeOptions} onChange={(value) => { setType(value); closeFeedFilters(); }}/></div>
-                      <div className="feed-filter-row"><Picker label="Posted by" triggerLabel="Posted by" showPopoverHeading={false} value={source} options={sourceOptions} onChange={(value) => { setSource(value); closeFeedFilters(); }}/></div>
+                      <div className="feed-filter-row feed-mobile-category-filter"><Picker label="Category" triggerLabel={selectedCategoryLabel} showPopoverHeading={false} value={category} options={categoryOptions} onChange={(value) => { setCategory(value); closeFeedFilters(); }}/></div>
+                      <div className="feed-filter-row"><Picker label="Content type" triggerLabel={selectedContentLabel} showPopoverHeading={false} value={type} options={typeOptions} onChange={(value) => { setType(value); closeFeedFilters(); }}/></div>
+                      <div className="feed-filter-row"><Picker label="Posted by" triggerLabel={selectedSourceLabel} showPopoverHeading={false} value={source} options={sourceOptions} onChange={(value) => { setSource(value); closeFeedFilters(); }}/></div>
                       <div className="feed-filter-row feed-location-filter">
-                        <Picker label="Town or city" triggerLabel="Town or city" showPopoverHeading={false} value={locationOptions.some((option) => option.value === location) ? location : ''} options={locationOptions} onChange={(value) => { setLocation(value); closeFeedFilters(); }}/>
+                        <Picker label="Town or city" triggerLabel={selectedLocationLabel} showPopoverHeading={false} value={locationOptions.some((option) => option.value === location) ? location : ''} options={locationOptions} onChange={(value) => { setLocation(value); closeFeedFilters(); }}/>
                       </div>
                       <fieldset><legend>Product price (KSh)</legend><label>Minimum<input type="number" min="0" max="10000000000" inputMode="numeric" value={minPrice} onChange={(event) => setMinPrice(event.target.value)}/></label><label>Maximum<input type="number" min="0" max="10000000000" inputMode="numeric" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)}/></label></fieldset>
                     </div>
@@ -1359,7 +1404,6 @@ export default function HomePage() {
             <div ref={feedStreamRef} className="feed-stream" aria-label="Public social feed">
               {posts.map((post, postIndex) => (
                 <article className="feed-card" data-card-type={post.cardType ?? 'user-post'} key={post.id}>
-                  {post.format === 'photo' && (post.mediaUrls?.[0] ?? post.mediaUrl) && <img className="feed-media-backdrop" src={getCloudinaryImageDeliveryUrl(post.mediaUrls?.[0] ?? post.mediaUrl ?? '', 1280)} alt="" aria-hidden="true" loading={postIndex === 0 ? 'eager' : 'lazy'} decoding="async" />}
                   <div className="feed-post-seller">
                     <header className="feed-card-author">
                       <a className="feed-avatar-link" href={getFeedAuthorHref(post)} aria-label={`View ${post.authorName} profile`} onClick={(event) => { event.preventDefault(); saveAndNavigate(getFeedAuthorHref(post)); }}><FeedAvatar src={post.authorAvatarUrl ?? null} name={post.authorName}/></a>
@@ -1390,7 +1434,7 @@ export default function HomePage() {
                         body: JSON.stringify({ durationMs: Date.now() - startedAt }),
                       }).catch(() => undefined);
                     }}
-                  />
+                  >
                   <div className="feed-card-actions" role="group" aria-label="Post actions">
                 {cardActions(post).filter((action) => (
                   ['like', 'comment', 'save', 'share', 'favourite'].includes(action)
@@ -1426,6 +1470,7 @@ export default function HomePage() {
                   </div>
                 </details>
               </div>
+                  </FeedMedia>
                 </article>
               ))}
               <div ref={loadMoreRef} className="feed-load-more" aria-live="polite">{loadingMore ? 'Loading more posts…' : nextCursor ? <button type="button" onClick={() => void loadMore()}>Load more</button> : 'You’re all caught up.'}</div>
