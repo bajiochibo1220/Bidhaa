@@ -11,6 +11,7 @@ interface AppShellProps {
 
 const iconPaths: Readonly<Record<string, ReactNode>> = {
   business: <><path d="M3 10h18l-1.2-6H4.2z"/><path d="M5 10v10h14V10M9 20v-6h6v6"/><path d="M3 10a2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0"/></>,
+  link: <><path d="M10.5 13.5a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1.72 1.72"/><path d="M13.5 10.5a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1.72-1.72"/></>,
   social: <><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m10 9 5 3-5 3z"/></>,
   jobs: <><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18M10 12v2h4v-2"/></>,
   messages: <><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-4.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 4H13a8.5 8.5 0 0 1 8 7.5"/><path d="M8 10h8M8 14h5"/></>,
@@ -123,21 +124,30 @@ export default function AppShell({ children }: AppShellProps) {
         if (Math.abs(dx) < 85 || Math.abs(dx) < Math.abs(dy) * 1.35) return;
         if (pathname !== '/' && !pathname.startsWith('/businesses')) return;
         if (!(start.target instanceof Element)) return;
-        if (start.target.closest('a,button,input,textarea,select,summary,[role="dialog"],.mobile-top-nav,.feed-controls-card,.feed-tabs,.feed-category-popover,.feed-filter-popover')) return;
+        if (start.target.closest('input,textarea,select,summary,[role="dialog"],.mobile-top-nav,.feed-controls-card,.feed-tabs,.feed-category-popover,.feed-filter-popover')) return;
         let element: HTMLElement | null = start.target instanceof HTMLElement ? start.target : null;
         while (element && element !== event.currentTarget) {
           const style = window.getComputedStyle(element);
           if (element.scrollWidth > element.clientWidth && /(auto|scroll)/u.test(style.overflowX)) return;
           element = element.parentElement;
         }
-        if (dx < 0 && pathname === '/') router.push('/businesses');
-        if (dx > 0 && pathname.startsWith('/businesses')) router.push('/');
+        if (dx < 0 && pathname === '/') {
+          event.preventDefault();
+          router.push('/businesses');
+        }
+        if (dx > 0 && pathname.startsWith('/businesses')) {
+          event.preventDefault();
+          router.push('/');
+        }
       }}
     >
       <a className="skip-link" href="#main-content">Skip to content</a>
 
       <header className="top-bar" aria-label="Main site navigation" data-community-page={isCommunityPage}>
-        <Link className="brand" href="/" aria-label="BidhaaLink home">BidhaaLink</Link>
+        <div className="desktop-account-control">
+          <AccountControl currentUser={currentUser} sessionLoaded={sessionLoaded}/>
+        </div>
+        <Link className="brand" href="/" aria-label="BidhaaLink home"><span className="brand-mark"><Icon name="link"/></span></Link>
         <nav className="primary-nav" aria-label="Explore">
           <Link href="/" aria-current={pathname === '/' ? 'page' : undefined}><Icon name="social"/><span>Social</span></Link>
           <Link href="/businesses" aria-current={pathname.startsWith('/businesses') ? 'page' : undefined}><Icon name="business"/><span>Businesses</span></Link>
@@ -150,7 +160,6 @@ export default function AppShell({ children }: AppShellProps) {
         {isCommunityPage && <button className="desktop-assistant-trigger" type="button" onClick={() => setChatOpen(true)}>
           <Icon name="wand" /><span>Ask BidhaaLink</span><span className="assistant-online-dot" aria-label="Assistant ready" />
         </button>}
-        {!isCommunityPage && <div className="header-account-control"><AccountControl currentUser={currentUser} sessionLoaded={sessionLoaded}/></div>}
       </header>
       <header className="mobile-top-nav" aria-label="Mobile account and updates">
         <div className="mobile-account-control">

@@ -1,5 +1,14 @@
 # BidhaaLink build progress
 
+## Social media, toolbar, and Echoes polish (2026-12-26)
+
+- Centered and vertically aligned the desktop feed tabs/category picker with the visible search, filter, and refresh controls; verified no overlap from 1024px through 1366px. The existing mobile search/footer layout remains in place.
+- Kept portrait media fully visible in each snapped feed card, with blurred image fill instead of black bars and the post actions over the media.
+- Added the Echoes comment presentation with Hot/Fresh sorting, author handles and avatars, verified badges for approved business accounts, nested reply pods displayed at one level, reply mentions, and the floating composer. Both comment APIs now reject replies deeper than one level and return the author data needed by Echoes.
+- Confirmed feed search for “Ochieng” returns four matching posts and no unrelated results. Production-browser checks at 390×844, 800×900, 1024×768, 1099×768, 1199×768, and 1366×768 found no horizontal overflow; desktop tabs and search do not overlap.
+- Web typecheck, all 15 web tests, and the production build pass. Production build screenshots: [mobile Social](./proof/step-4/feed-mobile-390x844.png), [tablet Social](./proof/step-4/feed-tablet-800x900.png), [desktop Social](./proof/step-4/feed-desktop-1366x768.png), [mobile Echoes](./proof/step-4/echoes-mobile-390x844.png), [mobile Businesses](./proof/step-4/businesses-mobile-390x844.png), and [desktop Businesses](./proof/step-4/businesses-desktop-1366x768.png).
+- Deployed-preview verification was not performed; no deployment or push was performed.
+
 ## Responsive Social and Businesses navigation (2026-12-26)
 
 - Removed the unused pale desktop header band from Social so the feed toolbar starts at the top edge and the freed height expands each post. The desktop search is now a visible field with its search icon inside and the filter control directly beside it.

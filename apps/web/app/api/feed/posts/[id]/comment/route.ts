@@ -77,8 +77,8 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
         take: 50,
       });
       const authorIds = [...new Set(comments.flatMap((comment) => [comment.userId, ...comment.replies.flatMap((reply) => [reply.userId, ...reply.replies.map((nested) => nested.userId)])]))];
-      const accounts = authorIds.length ? await database.platformAccount.findMany({ where: { id: { in: authorIds } }, select: { id: true, fullName: true }, take: authorIds.length }) : [];
-      const authorNames = new Map(accounts.map(({ id, fullName }) => [id, fullName.trim()]));
+      const accounts = authorIds.length ? await database.platformAccount.findMany({ where: { id: { in: authorIds } }, select: { id: true, fullName: true, username: true, avatarUrl: true, businessApplications: { where: { status: 'approved' }, select: { id: true }, take: 1 } }, take: authorIds.length }) : [];
+      const authors = new Map(accounts.map((account) => [account.id, account]));
       const projectComment = (comment: {
         readonly id: string;
         readonly userId: string;
@@ -93,7 +93,10 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
       }) => ({
         id: comment.id,
         userId: comment.userId,
-        authorName: authorNames.get(comment.userId) || 'BidhaaLink member',
+        authorName: authors.get(comment.userId)?.fullName.trim() || 'BidhaaLink member',
+        authorUsername: authors.get(comment.userId)?.username,
+        authorAvatarUrl: authors.get(comment.userId)?.avatarUrl ?? null,
+        authorVerified: (authors.get(comment.userId)?.businessApplications.length ?? 0) > 0,
         content: comment.content,
         mediaUrls: storedCommentMedia(comment.mediaUrls),
         createdAt: comment.createdAt,
@@ -118,12 +121,15 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     if (!post) return Response.json({ error: 'Post not found', code: 'NOT_FOUND' }, { status: 404 });
     const comments = await database.postComment.findMany({ where: { postId: id, deletedAt: null }, orderBy: { createdAt: 'asc' }, take: 100 });
     const authorIds = [...new Set(comments.map(({ userId }) => userId))];
-    const accounts = authorIds.length ? await database.platformAccount.findMany({ where: { id: { in: authorIds } }, select: { id: true, fullName: true }, take: authorIds.length }) : [];
-    const authorNames = new Map(accounts.map(({ id, fullName }) => [id, fullName.trim()]));
+    const accounts = authorIds.length ? await database.platformAccount.findMany({ where: { id: { in: authorIds } }, select: { id: true, fullName: true, username: true, avatarUrl: true, businessApplications: { where: { status: 'approved' }, select: { id: true }, take: 1 } }, take: authorIds.length }) : [];
+    const authors = new Map(accounts.map((account) => [account.id, account]));
     return Response.json({ comments: comments.map((comment) => ({
       id: comment.id,
       userId: comment.userId,
-      authorName: authorNames.get(comment.userId) || 'BidhaaLink member',
+      authorName: authors.get(comment.userId)?.fullName.trim() || 'BidhaaLink member',
+      authorUsername: authors.get(comment.userId)?.username,
+      authorAvatarUrl: authors.get(comment.userId)?.avatarUrl ?? null,
+      authorVerified: (authors.get(comment.userId)?.businessApplications.length ?? 0) > 0,
       parentCommentId: comment.parentCommentId,
       content: comment.content,
       mediaUrls: storedCommentMedia(comment.media),
@@ -172,19 +178,11 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
           select: { id: true, parentCommentId: true },
         });
         if (!parent) return Response.json({ error: 'The comment to reply to is no longer available.', code: 'NOT_FOUND' }, { status: 404 });
-        if (parent.parentCommentId) {
-          const grandparent = await database.socialFeedComment.findFirst({
-            where: { id: parent.parentCommentId, postId: id },
-            select: { parentCommentId: true },
-          });
-          if (!grandparent || grandparent.parentCommentId) {
-            return Response.json({ error: 'Replies can be nested up to three levels.', code: 'MAX_COMMENT_DEPTH' }, { status: 400 });
-          }
-        }
+        if (parent.parentCommentId) return Response.json({ error: 'Replies can be one level deep.', code: 'MAX_COMMENT_DEPTH' }, { status: 400 });
       }
       const comment = await database.socialFeedComment.create({ data: { id: crypto.randomUUID(), postId: id, userId, content: body.content.trim(), mediaUrls, mentions: mentionedUserIds, ...(typeof body.parentCommentId === 'string' ? { parentCommentId: body.parentCommentId } : {}) } });
-      const author = await database.platformAccount.findUnique({ where: { id: userId }, select: { fullName: true } });
-      return Response.json({ comment: { id: comment.id, userId: comment.userId, authorName: author?.fullName.trim() || 'You', content: comment.content, mediaUrls: comment.mediaUrls, createdAt: comment.createdAt }, event: 'feed.post.commented' }, { status: 201 });
+      const author = await database.platformAccount.findUnique({ where: { id: userId }, select: { fullName: true, username: true, avatarUrl: true, businessApplications: { where: { status: 'approved' }, select: { id: true }, take: 1 } } });
+      return Response.json({ comment: { id: comment.id, userId: comment.userId, authorName: author?.fullName.trim() || 'You', authorUsername: author?.username, authorAvatarUrl: author?.avatarUrl ?? null, authorVerified: (author?.businessApplications.length ?? 0) > 0, parentCommentId: comment.parentCommentId, content: comment.content, mediaUrls: comment.mediaUrls, createdAt: comment.createdAt }, event: 'feed.post.commented' }, { status: 201 });
     }
     const post = await database.post.findUnique({ where: { id } });
     if (!post || post.status !== 'published' || post.privacy !== 'public') return Response.json({ error: 'Post not found', code: 'NOT_FOUND' }, { status: 404 });
@@ -193,6 +191,14 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       if (activeAccounts.length !== mentionedUserIds.length) return Response.json({ error: 'One or more mentioned accounts are no longer available.', code: 'MENTION_UNAVAILABLE' }, { status: 400 });
     }
     if (!(await verifyCommentMedia(mediaUrls, userId))) return Response.json({ error: 'Comment attachments must be verified uploads from your account and meet the image or document size limits.', code: 'MEDIA_INVALID' }, { status: 400 });
+    if (typeof body.parentCommentId === 'string') {
+      const parent = await database.postComment.findFirst({
+        where: { id: body.parentCommentId, postId: id, deletedAt: null },
+        select: { id: true, parentCommentId: true },
+      });
+      if (!parent) return Response.json({ error: 'The comment to reply to is no longer available.', code: 'NOT_FOUND' }, { status: 404 });
+      if (parent.parentCommentId) return Response.json({ error: 'Replies can be one level deep.', code: 'MAX_COMMENT_DEPTH' }, { status: 400 });
+    }
     const comment = await database.postComment.create({
       data: {
         id: crypto.randomUUID(),
@@ -204,8 +210,8 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
         ...(typeof body.parentCommentId === 'string' ? { parentCommentId: body.parentCommentId } : {}),
       },
     });
-    const author = await database.platformAccount.findUnique({ where: { id: userId }, select: { fullName: true } });
-    return Response.json({ comment: { id: comment.id, userId: comment.userId, authorName: author?.fullName.trim() || 'You', content: comment.content, mediaUrls: comment.media, createdAt: comment.createdAt }, event: 'feed.post.commented' }, { status: 201 });
+    const author = await database.platformAccount.findUnique({ where: { id: userId }, select: { fullName: true, username: true, avatarUrl: true, businessApplications: { where: { status: 'approved' }, select: { id: true }, take: 1 } } });
+    return Response.json({ comment: { id: comment.id, userId: comment.userId, authorName: author?.fullName.trim() || 'You', authorUsername: author?.username, authorAvatarUrl: author?.avatarUrl ?? null, authorVerified: (author?.businessApplications.length ?? 0) > 0, content: comment.content, mediaUrls: comment.media, createdAt: comment.createdAt }, event: 'feed.post.commented' }, { status: 201 });
   } catch {
     return Response.json({ error: 'Comment could not be created', code: 'FEED_UNAVAILABLE' }, { status: 500 });
   }
