@@ -373,7 +373,6 @@ export default function HomePage() {
   const [commentSort, setCommentSort] = useState<'hot' | 'fresh'>('hot');
   const [expandedEchoIds, setExpandedEchoIds] = useState<ReadonlySet<string>>(() => new Set());
   const [commentText, setCommentText] = useState('');
-  const [commentShareStatus, setCommentShareStatus] = useState('');
   const [commentMediaUrls, setCommentMediaUrls] = useState<readonly string[]>([]);
   const [commentUploading, setCommentUploading] = useState(false);
   const [commentMentions, setCommentMentions] = useState<readonly MentionSuggestion[]>([]);
@@ -906,7 +905,7 @@ export default function HomePage() {
   };
 
   const showComments = async (post: FeedPost) => {
-    setSelectedPost(post); setSelectedComment(null); setActivePanel('comments'); setCommentError(''); setCommentShareStatus(''); setReplyTo(null); setReplyRootId(null); setCommentSort('hot'); setExpandedEchoIds(new Set()); setCommentText(''); setCommentMediaUrls([]); setCommentMentions([]); setMentionSuggestions([]); setComments([]); setCommentsLoading(true);
+    setSelectedPost(post); setSelectedComment(null); setActivePanel('comments'); setCommentError(''); setReplyTo(null); setReplyRootId(null); setCommentSort('hot'); setExpandedEchoIds(new Set()); setCommentText(''); setCommentMediaUrls([]); setCommentMentions([]); setMentionSuggestions([]); setComments([]); setCommentsLoading(true);
     try {
       const response = await fetch(`/api/feed/posts/${encodeURIComponent(post.id)}/comment`, { cache: 'no-store' });
       const result = await response.json() as { comments?: typeof comments; error?: string };
@@ -1003,24 +1002,6 @@ export default function HomePage() {
     setCommentText(mention ? `@${mention.name} ` : '');
     setCommentMentions(mention ? [mention] : []);
     setExpandedEchoIds((current) => new Set([...current, rootId]));
-  };
-
-  const shareEcho = async (comment: FeedComment) => {
-    if (!selectedPost) return;
-    const url = new URL(`/feed/${encodeURIComponent(selectedPost.id)}#echo-${encodeURIComponent(comment.id)}`, window.location.origin).toString();
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: 'Echoes', text: comment.content, url });
-      } else if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(url);
-        setCommentShareStatus('Echo link copied.');
-      } else {
-        throw new Error('Sharing is unavailable in this browser.');
-      }
-    } catch (cause) {
-      if (cause instanceof DOMException && cause.name === 'AbortError') return;
-      setCommentError(cause instanceof Error ? cause.message : 'This echo could not be shared.');
-    }
   };
 
   const selectCommentMention = (mention: MentionSuggestion) => {
@@ -1247,53 +1228,55 @@ export default function HomePage() {
     return flattened;
   };
 
-  const renderEchoPod = (comment: FeedComment, rootId: string, replyToName?: string) => (
-    <article
-      key={comment.id}
-      id={`echo-${comment.id}`}
-      className={replyToName === undefined && comment.id === rootId ? 'feed-comment-node echo-comment-pod' : 'feed-comment-node echo-reply-pod'}
-      data-depth={comment.id === rootId ? 0 : 1}
-    >
-      <header className="echo-comment-heading">
-        <FeedAvatar src={comment.authorAvatarUrl ?? null} name={comment.authorName ?? 'BidhaaLink member'}/>
-        <div className="echo-comment-byline">
-          <strong>{comment.authorUsername ? `@${comment.authorUsername}` : comment.authorName ?? 'BidhaaLink member'}</strong>
-          {comment.authorVerified && <span className="echo-verified-badge">Verified</span>}
-          <time dateTime={comment.createdAt} title={formatPostTime(comment.createdAt)}>{comment.pending ? 'Sending…' : formatEchoTime(comment.createdAt)}</time>
-        </div>
-        {typeof comment.viewerOwns === 'boolean' && !comment.deletedAt && !comment.pending && !comment.actionPending && editingCommentId !== comment.id && (
-          <details className="feed-comment-more echo-comment-menu" onClick={(event) => { if (event.target instanceof Element && event.target.closest('button')) event.currentTarget.open = false; }}>
-            <summary aria-label="Comment actions"><FeedIcon name="more"/></summary>
-            <div role="group" aria-label="Comment actions">
-              <header><strong>Comment actions</strong><button type="button" aria-label="Close comment actions" onClick={(event) => event.currentTarget.closest('details')?.removeAttribute('open')}><FeedIcon name="close"/></button></header>
-              {comment.viewerOwns ? <>
-                <button type="button" onClick={() => { setEditingCommentId(comment.id); setCommentEditText(comment.content); setCommentError(''); setConfirmDeleteCommentId(null); }}>Edit</button>
-                <button type="button" onClick={() => setConfirmDeleteCommentId(comment.id)}>Delete</button>
-              </> : <button type="button" onClick={() => { setSelectedComment(comment); setCommentReportError(''); setReportReason('spam'); setReportNotes(''); setActivePanel('comment-report'); }}>Report comment</button>}
-            </div>
-          </details>
+  const renderEchoPod = (comment: FeedComment, rootId: string, replyToName?: string) => {
+    const imageUrls = (comment.mediaUrls ?? []).filter((url) => /\.(?:gif|jpe?g|png|webp)$/iu.test(url.split('?')[0] ?? ''));
+    return (
+      <article
+        key={comment.id}
+        id={`echo-${comment.id}`}
+        className={replyToName === undefined && comment.id === rootId ? 'feed-comment-node echo-comment-pod' : 'feed-comment-node echo-reply-pod'}
+        data-depth={comment.id === rootId ? 0 : 1}
+      >
+        <header className="echo-comment-heading">
+          <FeedAvatar src={comment.authorAvatarUrl ?? null} name={comment.authorName ?? 'BidhaaLink member'}/>
+          <div className="echo-comment-byline">
+            <strong>{comment.authorUsername ? `@${comment.authorUsername}` : comment.authorName ?? 'BidhaaLink member'}</strong>
+            {comment.authorVerified && <span className="echo-verified-badge">Verified</span>}
+            <time dateTime={comment.createdAt} title={formatPostTime(comment.createdAt)}>{comment.pending ? 'Sending…' : formatEchoTime(comment.createdAt)}</time>
+          </div>
+          {typeof comment.viewerOwns === 'boolean' && !comment.deletedAt && !comment.pending && !comment.actionPending && editingCommentId !== comment.id && (
+            <details className="feed-comment-more echo-comment-menu" onClick={(event) => { if (event.target instanceof Element && event.target.closest('button')) event.currentTarget.open = false; }}>
+              <summary aria-label="Comment actions"><FeedIcon name="more"/></summary>
+              <div role="group" aria-label="Comment actions">
+                <header><strong>Comment actions</strong><button type="button" aria-label="Close comment actions" onClick={(event) => event.currentTarget.closest('details')?.removeAttribute('open')}><FeedIcon name="close"/></button></header>
+                {comment.viewerOwns ? <>
+                  <button type="button" onClick={() => { setEditingCommentId(comment.id); setCommentEditText(comment.content); setCommentError(''); setConfirmDeleteCommentId(null); }}>Edit</button>
+                  <button type="button" onClick={() => setConfirmDeleteCommentId(comment.id)}>Delete</button>
+                </> : <button type="button" onClick={() => { setSelectedComment(comment); setCommentReportError(''); setReportReason('spam'); setReportNotes(''); setActivePanel('comment-report'); }}>Report comment</button>}
+              </div>
+            </details>
+          )}
+        </header>
+        {editingCommentId === comment.id ? (
+          <form className="feed-comment-edit" onSubmit={(event) => void saveCommentEdit(event, comment)}>
+            <label><span className="sr-only">Edit echo</span><textarea value={commentEditText} onChange={(event) => setCommentEditText(event.target.value)} maxLength={2000} required /></label>
+            <div><button type="button" disabled={comment.actionPending} onClick={() => { setEditingCommentId(null); setCommentEditText(''); }}>Cancel</button><button type="submit" className="auth-primary" disabled={comment.actionPending || !commentEditText.trim()}>Save</button></div>
+          </form>
+        ) : <p className="echo-comment-text">
+          {replyToName && !comment.deletedAt && <span className="echo-mention">@{replyToName}</span>}
+          {comment.deletedAt ? 'This comment was deleted.' : comment.content}
+        </p>}
+        {!comment.deletedAt && imageUrls.length > 0 && <div className="feed-comment-media" aria-label="Echo images">{imageUrls.map((url, index) => <img key={url} src={url} alt={`Image attached by ${comment.authorName ?? 'member'}, ${index + 1}`} loading="lazy" decoding="async" />)}</div>}
+        {!comment.deletedAt && (
+          <div className="echo-action-pills">
+            {typeof comment.likeCount === 'number' && <button className="echo-like-pill" type="button" aria-label={comment.viewerLiked ? 'Unlike echo' : 'Like echo'} aria-pressed={Boolean(comment.viewerLiked)} disabled={comment.pending || comment.likePending || comment.actionPending} onClick={() => void likeComment(comment)}><FeedIcon name="heart"/><span>{new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(comment.likeCount)}</span></button>}
+            <button className="echo-reply-pill" type="button" disabled={comment.pending || comment.actionPending} onClick={() => beginEchoReply(comment, rootId)}><FeedIcon name="message"/><span>Reply</span></button>
+          </div>
         )}
-      </header>
-      {editingCommentId === comment.id ? (
-        <form className="feed-comment-edit" onSubmit={(event) => void saveCommentEdit(event, comment)}>
-          <label><span className="sr-only">Edit echo</span><textarea value={commentEditText} onChange={(event) => setCommentEditText(event.target.value)} maxLength={2000} required /></label>
-          <div><button type="button" disabled={comment.actionPending} onClick={() => { setEditingCommentId(null); setCommentEditText(''); }}>Cancel</button><button type="submit" className="auth-primary" disabled={comment.actionPending || !commentEditText.trim()}>Save</button></div>
-        </form>
-      ) : <p className="echo-comment-text">
-        {replyToName && !comment.deletedAt && <span className="echo-mention">@{replyToName}</span>}
-        {comment.deletedAt ? 'This comment was deleted.' : comment.content}
-      </p>}
-      {!comment.deletedAt && comment.mediaUrls && comment.mediaUrls.length > 0 && <div className="feed-comment-media" aria-label="Echo attachments">{comment.mediaUrls.map((url, index) => /\.(?:gif|jpe?g|png|webp)$/iu.test(url.split('?')[0] ?? '') ? <img key={url} src={url} alt={`Image attached by ${comment.authorName ?? 'member'}, ${index + 1}`} loading="lazy" decoding="async" /> : <a className="feed-comment-file" key={url} href={url} target="_blank" rel="noreferrer" aria-label={`Open document attachment ${index + 1}`}><FeedIcon name="paperclip"/><span>Document attachment {index + 1}</span><FeedIcon name="download"/></a>)}</div>}
-      {!comment.deletedAt && (
-        <div className="echo-action-pills">
-          {typeof comment.likeCount === 'number' && <button className="echo-like-pill" type="button" aria-label={comment.viewerLiked ? 'Unlike echo' : 'Like echo'} aria-pressed={Boolean(comment.viewerLiked)} disabled={comment.pending || comment.likePending || comment.actionPending} onClick={() => void likeComment(comment)}><FeedIcon name="heart"/><span>{new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(comment.likeCount)}</span></button>}
-          <button className="echo-reply-pill" type="button" disabled={comment.pending || comment.actionPending} onClick={() => beginEchoReply(comment, rootId)}><FeedIcon name="message"/><span>Reply</span></button>
-          <button className="echo-share-pill" type="button" aria-label="Share echo" onClick={() => void shareEcho(comment)}><FeedIcon name="share"/></button>
-        </div>
-      )}
-      {confirmDeleteCommentId === comment.id && <div className="feed-comment-delete-confirm" role="group" aria-label="Confirm echo deletion"><span>Delete this echo?</span><button type="button" onClick={() => setConfirmDeleteCommentId(null)}>Cancel</button><button type="button" className="feed-comment-delete-button" disabled={comment.actionPending} onClick={() => void deleteComment(comment)}>Delete</button></div>}
-    </article>
-  );
+        {confirmDeleteCommentId === comment.id && <div className="feed-comment-delete-confirm" role="group" aria-label="Confirm echo deletion"><span>Delete this echo?</span><button type="button" onClick={() => setConfirmDeleteCommentId(null)}>Cancel</button><button type="button" className="feed-comment-delete-button" disabled={comment.actionPending} onClick={() => void deleteComment(comment)}>Delete</button></div>}
+      </article>
+    );
+  };
 
   const sortedEchoes = [...comments].sort((left, right) => commentSort === 'hot'
     ? (right.likeCount ?? 0) - (left.likeCount ?? 0) || Date.parse(right.createdAt) - Date.parse(left.createdAt)
@@ -1385,7 +1368,7 @@ export default function HomePage() {
                   </div>
                 </details>
               </div>
-              <button className="feed-inline-assistant" type="button" aria-label="Ask BidhaaLink" onClick={() => window.dispatchEvent(new Event('bidhaalink:open-assistant'))}><FeedIcon name="sparkle"/></button>
+              <button className="feed-inline-assistant community-assistant-button" type="button" aria-label="Ask BidhaaLink" onClick={() => window.dispatchEvent(new Event('bidhaalink:open-assistant'))}><FeedIcon name="wand"/></button>
             </div>
           </div>
 
@@ -1491,7 +1474,6 @@ export default function HomePage() {
               <button type="button" aria-pressed={commentSort === 'fresh'} onClick={() => setCommentSort('fresh')}><FeedIcon name="clock"/>Fresh</button>
             </div>
             {commentError && <p className="echo-error" role="alert">{commentError}</p>}
-            {commentShareStatus && <p className="echo-status" role="status">{commentShareStatus}</p>}
             <div className="feed-comments-list feed-thread-log echoes-list" role="log" aria-live="polite">
               {commentsLoading ? <p role="status">Loading echoes…</p> : comments.length === 0 && commentError ? <div className="echo-load-error"><span>Echoes could not be loaded.</span><button type="button" onClick={() => void showComments(selectedPost)}>Retry</button></div> : comments.length === 0 ? <p className="echo-empty">No echoes yet. Be the first.</p> : sortedEchoes.map((comment) => {
                 const replies = flattenEchoReplies(comment);

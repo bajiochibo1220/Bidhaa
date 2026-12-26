@@ -1,5 +1,13 @@
 # BidhaaLink build progress
 
+## Shared Businesses controls and Echoes cleanup (2026-12-26)
+
+- Kept the shared top utility bar in place and removed the duplicate navigation footer on Businesses. Social and Businesses now each have one consistent bottom dock; Businesses keeps its search, category picker, and Ask control together on desktop and mobile.
+- Businesses search submits one `scope=businesses` request instead of loading every category while typing. The endpoint returns only published, non-demo directory listings and active verified Health facilities, de-duplicates overlapping Health listings, and the category picker filters those results. Restored lazy category loading and the first-eight carousel limit.
+- Search and category failures now show friendly states. Echoes cards and replies are more compact, retain Like and Reply, omit Share, and no longer render document-style attachment cards.
+- Local standalone validation passed all five assertions: lint, typecheck, tests, production build, and home-route probe. Direct web tests pass 15/15. Browser checks at 390×844 and 1366×768 found no horizontal overflow; screenshots: [mobile Businesses](./proof/step-4/businesses-shared-dock-mobile-390x844.png), [desktop Businesses](./proof/step-4/businesses-shared-dock-desktop-1366x768.png), [mobile Social](./proof/step-4/social-shared-dock-mobile-390x844.png), and [desktop Social](./proof/step-4/social-shared-dock-desktop-1366x768.png).
+- The local fixture database timed out during read-only directory requests, so populated listings and live database search could not be verified. No login, post, database writes, deployment, or push was performed.
+
 ## Feed media, reactions, and navigation polish (2026-12-26)
 
 - Kept photos and videos at their natural aspect ratio, fully visible over solid black letterboxing with no blurred reflections or dark media-covering panels. Feed actions remain layered over the media; the description ellipsis and plain “More” action stay inline.

@@ -42,6 +42,7 @@ const paths: Readonly<Record<string, ReactNode>> = {
   bookmark: <><path d="M4 10h16v10H4zM7 10V6h10v4M12 3v9M9.5 9.5 12 12l2.5-2.5"/><path d="M8 16h8"/></>,
   options: <><path d="M5 5h14M5 12h14M5 19h14"/><circle cx="9" cy="5" r="1.7" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="11" cy="19" r="1.7" fill="currentColor" stroke="none"/></>,
   sparkle: <><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/><path d="m19 16 .9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9z"/></>,
+  wand: <><path d="m15 4 5 5M4 20 17 7M5 7l1 2 2 1-2 1-1 2-1-2-2-1 2-1zM17 14l1.2 2.8L21 18l-2.8 1.2L17 22l-1.2-2.8L13 18l2.8-1.2z"/></>,
   arrow: <><path d="M5 12h14m-6-6 6 6-6 6"/></>,
   'chevron-down': <path d="m6 9 6 6 6-6"/>,
   more: <><circle cx="12" cy="5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="12" cy="19" r="1" fill="currentColor"/></>,

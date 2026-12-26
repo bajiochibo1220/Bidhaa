@@ -161,9 +161,6 @@ export default function AppShell({ children }: AppShellProps) {
           <Link href="/inbox"><Icon name="messages"/><span>Messages</span></Link>
           <Link href="/notifications"><Icon name="notifications"/><span>Notifications</span></Link>
         </nav>
-        {isCommunityPage && <button className="desktop-assistant-trigger" type="button" onClick={() => setChatOpen(true)}>
-          <Icon name="wand" /><span>Ask BidhaaLink</span><span className="assistant-online-dot" aria-label="Assistant ready" />
-        </button>}
       </header>
       <header className="mobile-top-nav" aria-label="Mobile account and updates">
         <div className="mobile-account-control">

@@ -4,9 +4,94 @@ import { createDirectoryCatalog, DirectoryCatalogUnavailableError, type Director
 import { createDatabaseClient } from '@bidhaalink/database';
 
 export async function GET(request: Request): Promise<Response> {
-  const query = new URL(request.url).searchParams.get('q')?.trim() ?? '';
+  const url = new URL(request.url);
+  const query = url.searchParams.get('q')?.trim() ?? '';
+  const scope = url.searchParams.get('scope');
   if (!query || query.length > 500) {
     return Response.json({ error: 'Search query must contain 1-500 characters', code: 'VALIDATION' }, { status: 400 });
+  }
+  if (scope !== null && scope !== 'businesses') {
+    return Response.json({ error: 'Choose a valid search scope', code: 'VALIDATION' }, { status: 400 });
+  }
+  if (scope === 'businesses') {
+    if (!process.env.DATABASE_URL) {
+      return Response.json({ error: 'Business search is temporarily unavailable.', code: 'SEARCH_UNAVAILABLE' }, { status: 503 });
+    }
+    try {
+      const database = createDatabaseClient();
+      const [businesses, facilities] = await Promise.all([
+        database.directoryEntityRecord.findMany({
+          where: {
+            isPublished: true,
+            isDemo: false,
+            OR: [
+              { name: { contains: query, mode: 'insensitive' } },
+              { location: { contains: query, mode: 'insensitive' } },
+              { region: { contains: query, mode: 'insensitive' } },
+              { specialties: { has: query } },
+              { attributes: { path: ['uniqueTag'], string_contains: query } },
+            ],
+          },
+          orderBy: [{ verification: 'desc' }, { name: 'asc' }],
+          take: 50,
+          select: { id: true, name: true, category: true, location: true, region: true, specialties: true, verification: true },
+        }),
+        database.healthFacility.findMany({
+          where: {
+            status: 'active',
+            verified: true,
+            isDemo: false,
+            OR: [
+              { name: { contains: query, mode: 'insensitive' } },
+              { about: { contains: query, mode: 'insensitive' } },
+              { locationId: { contains: query, mode: 'insensitive' } },
+              { type: { contains: query, mode: 'insensitive' } },
+            ],
+          },
+          orderBy: { name: 'asc' },
+          take: 50,
+          select: { id: true, name: true, type: true, locationId: true, verified: true },
+        }),
+      ]);
+      const matches = [
+        ...businesses.map((business) => ({
+          id: business.id,
+          name: business.name,
+          category: business.category,
+          location: [business.location, business.region]
+            .filter((value): value is string => typeof value === 'string' && value.trim().length > 0)
+            .join(', ') || 'Location not listed',
+          specialties: business.specialties,
+          verified: business.verification === 'verified',
+          href: business.category === 'health'
+            ? `/health/facility/${encodeURIComponent(business.id)}`
+            : `/businesses/${encodeURIComponent(business.category)}/${encodeURIComponent(business.id)}`,
+        })),
+        ...facilities.map((facility) => ({
+          id: facility.id,
+          name: facility.name,
+          category: 'health',
+          location: facility.locationId ?? 'Location not listed',
+          specialties: [facility.type],
+          verified: facility.verified,
+          href: `/health/facility/${encodeURIComponent(facility.id)}`,
+        })),
+      ];
+      const seenListings = new Set<string>();
+      const results = matches
+        .filter((business) => {
+          const key = `${business.category}:${business.name.trim().toLowerCase()}:${business.location.trim().toLowerCase()}`;
+          if (seenListings.has(key)) return false;
+          seenListings.add(key);
+          return true;
+        })
+        .sort((left, right) => Number(right.verified) - Number(left.verified) || left.name.localeCompare(right.name))
+        .slice(0, 50);
+      return Response.json({ aggregation: false, query, scope, results: { businesses: results } }, { headers: { 'cache-control': 'private, no-store' } });
+    } catch (error) {
+      console.error('Business search failed.', error);
+      return Response.json({ error: 'Business search is temporarily unavailable. Please try again.', code: 'SEARCH_UNAVAILABLE' }, { status: 503 });
+    }
   }
   const intent = parseDirectoryAggregationIntent(query);
   if (!intent) {

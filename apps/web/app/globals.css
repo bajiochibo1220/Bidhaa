@@ -7288,3 +7288,235 @@ body:has(.feed-page) .mobile-top-shortcuts > a,
 body:has(.feed-page) .mobile-top-shortcuts > a svg {
   color: var(--social-follow) !important;
 }
+
+.community-assistant-button {
+  width: 42px !important;
+  min-width: 42px !important;
+  height: 42px !important;
+  min-height: 42px !important;
+  display: grid !important;
+  flex: 0 0 42px !important;
+  place-items: center;
+  border: 1px solid #2b7540 !important;
+  border-radius: 12px !important;
+  background: #15803d !important;
+  color: #fff !important;
+  padding: 0 !important;
+  box-shadow: 0 3px 10px #0005;
+  animation: none !important;
+}
+.community-assistant-button svg { width: 22px !important; height: 22px !important; }
+
+body:has(.businesses-page) .bottom-nav,
+body:has(.businesses-page) .mobile-assistant-trigger { display: none !important; }
+.business-controls-card {
+  position: fixed;
+  z-index: 500;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  border-top: 1px solid var(--social-divider);
+  background: #000;
+  padding: 8px 16px calc(8px + env(safe-area-inset-bottom));
+}
+.business-controls-row {
+  width: min(100%, 1320px);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 auto;
+}
+.business-search-form { position: relative; min-width: 0; flex: 1 1 auto; }
+.business-search-label {
+  width: 100%;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  border: 1px solid #38463b;
+  border-radius: 10px;
+  background: #111612;
+  padding: 0 43px 0 12px;
+}
+.business-search-label:focus-within { border-color: #6b9b75; box-shadow: 0 0 0 2px #6b9b7540; }
+.business-search-label input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #f4f7f4;
+  font: 14px Inter, ui-sans-serif, system-ui, sans-serif;
+}
+.business-search-label input::placeholder { color: #a1ada4; opacity: 1; }
+.business-search-submit {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #86d99a;
+  padding: 0;
+}
+.business-search-submit svg { width: 20px; height: 20px; }
+.business-category-picker { position: relative; width: 210px; flex: 0 0 210px; }
+.business-category-picker .shared-picker { display: block; }
+.business-category-picker .shared-picker > summary {
+  min-height: 42px;
+  overflow: hidden;
+  border-color: #38463b;
+  border-radius: 10px;
+  background: #111612;
+  color: #f4f7f4;
+  font-size: 13px;
+}
+.business-category-picker .shared-picker > summary > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.business-category-picker .shared-picker > summary > svg { color: #86d99a; }
+.business-category-picker .shared-picker-options {
+  top: auto;
+  right: 0;
+  bottom: calc(100% + 7px);
+  left: auto;
+  width: min(300px, calc(100vw - 24px));
+  max-height: min(62vh, 430px);
+  overflow: auto;
+  border-color: #38463b;
+  background: #111612;
+}
+.business-category-picker .shared-picker-options > header { color: #e5efe6; }
+.business-category-picker .shared-picker-options button { color: #e5efe6; }
+.business-category-picker .shared-picker-options button:hover,
+.business-category-picker .shared-picker-options button[aria-selected='true'] { background: #153d20; color: #91f0a8; }
+.businesses-page.businesses-home { padding-bottom: 92px; }
+
+@media (min-width: 1024px) {
+  body:has(.feed-page) .bottom-nav { display: none !important; }
+  body:has(.feed-page) .content-column:has(.feed-page) { height: calc(100dvh - 52px) !important; }
+  body:has(.feed-page) .content-column:has(.feed-page) main,
+  body:has(.feed-page) .feed-page,
+  body:has(.feed-page) .feed-layout,
+  body:has(.feed-page) .feed-main-column { height: 100%; min-height: 0; }
+  body:has(.feed-page) .feed-page .feed-controls-card {
+    position: fixed !important;
+    z-index: 500;
+    top: auto !important;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    min-height: 62px;
+    margin: 0;
+    border: 0 !important;
+    border-top: 1px solid var(--social-divider) !important;
+    border-radius: 0;
+    background: #000 !important;
+    padding: 7px 20px calc(7px + env(safe-area-inset-bottom));
+    box-shadow: none !important;
+  }
+  body:has(.feed-page) .feed-page .feed-main-column { padding-bottom: 62px; box-sizing: border-box; }
+  body:has(.feed-page) .feed-page .feed-category-row {
+    position: static;
+    width: min(100%, 1400px);
+    min-height: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin: 0 auto;
+    padding: 0;
+  }
+  body:has(.feed-page) .feed-category-row > .feed-toolbar {
+    min-width: 220px;
+    flex: 1 1 400px;
+    margin: 0;
+    padding: 0;
+  }
+  body:has(.feed-page) .feed-category-row .feed-search-form { min-width: 0; }
+  body:has(.feed-page) .feed-category-row > .feed-bottom-controls {
+    position: static !important;
+    inset: auto !important;
+    width: auto !important;
+    display: flex !important;
+    flex: 0 1 auto;
+    transform: none !important;
+    margin: 0 !important;
+  }
+  body:has(.feed-page) .feed-bottom-controls { justify-content: center; }
+  body:has(.feed-page) .feed-bottom-controls .feed-tabs { gap: clamp(10px, 1.4vw, 22px); }
+  body:has(.feed-page) .feed-bottom-controls .feed-tabs button { font-size: 16px !important; }
+  body:has(.feed-page) .feed-view-menu { display: none !important; }
+  body:has(.feed-page) .feed-inline-assistant.community-assistant-button { display: grid !important; }
+  body:has(.feed-page) .feed-controls-card .feed-filter-details[open] > .feed-filter-popover,
+  body:has(.feed-page) .feed-controls-card .feed-category-menu[open] > .feed-category-popover {
+    top: auto !important;
+    bottom: calc(100% + 8px) !important;
+    max-height: min(68vh, 520px);
+    overflow: auto;
+  }
+  body:has(.businesses-page) .bottom-nav { display: none !important; }
+  body:has(.businesses-page) .content-column:has(.businesses-page) main { padding-bottom: 96px; }
+}
+
+@media (max-width: 1023px) {
+  body:has(.businesses-page) .content-column:has(.businesses-page) main {
+    padding-bottom: calc(76px + env(safe-area-inset-bottom)) !important;
+  }
+  body:has(.businesses-page) .businesses-page.businesses-home {
+    padding-bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+  .business-controls-card {
+    right: 0;
+    left: 0;
+    width: min(100%, 720px);
+    box-sizing: border-box;
+    transform: none;
+    padding: 7px 10px calc(7px + env(safe-area-inset-bottom));
+  }
+  .business-controls-row { width: 100%; gap: 7px; }
+  .business-search-form { flex: 1 1 0; }
+  .business-category-picker { width: clamp(96px, 28vw, 180px); flex: 0 0 clamp(96px, 28vw, 180px); }
+  .business-category-picker .shared-picker > summary { min-height: 42px; gap: 5px; padding-inline: 8px; font-size: 12px; }
+  .business-controls-row > .community-assistant-button { width: 38px !important; min-width: 38px !important; height: 38px !important; min-height: 38px !important; flex-basis: 38px !important; }
+}
+
+.feed-comments-panel .echoes-list {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 10px 14px 14px;
+}
+.feed-comments-panel .echo-thread { gap: 5px; }
+.feed-comments-panel .echo-comment-pod,
+.feed-comments-panel .echo-reply-pod {
+  margin: 0 !important;
+  border: 1px solid #efe7e2 !important;
+  border-radius: 14px !important;
+  padding: 11px 12px !important;
+  box-shadow: 0 2px 8px #35302a0c !important;
+}
+.feed-comments-panel .echo-comment-heading { min-height: 34px; gap: 7px; }
+.feed-comments-panel .echo-comment-pod > .echo-comment-heading > .feed-avatar {
+  position: static;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  border: 1px solid #f0ded5;
+  box-shadow: none;
+}
+.feed-comments-panel .echo-comment-text { margin: 6px 0 7px; font-size: 13px; line-height: 1.45; }
+.feed-comments-panel .echo-action-pills { gap: 6px; margin-top: 5px; }
+.feed-comments-panel .echo-reply-pod { margin-left: 24px !important; }
+.feed-comments-panel .echo-reply-pod::before { display: none; }
+.feed-comments-panel .echo-reply-pod .echo-comment-text { margin: 5px 0 6px; }
+.feed-comments-panel .feed-comment-replies { gap: 5px; }
+.feed-comments-panel .echo-view-replies { margin: 0 0 0 24px; }
+
+@media (max-width: 1023px) {
+  .feed-comments-panel .echoes-list { gap: 7px; padding: 9px 10px 12px; }
+  .feed-comments-panel .echo-reply-pod { margin-left: 18px !important; }
+}
