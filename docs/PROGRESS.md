@@ -1,5 +1,13 @@
 # BidhaaLink build progress
 
+## Social feed dock, action rail, and avatar correction
+
+- Desktop feed tabs remain in the top controls row. On tablet and mobile, the tabs/category dock now meets the bottom navigation with no gap; its lower border is removed so the navigation separator is the only divider.
+- Matched “All categories” typography to the feed tabs at each viewport, narrowed the category picker, and made footer icons brand green with only the active destination white and no active background box.
+- Enlarged and shifted the post action rail slightly toward the screen edge without clipping. Post-owner avatars now fill their rounded-rectangle frames with `object-fit: cover`.
+- Verification: standalone runtime validation passed all five assertions; direct web tests passed 15/15. Production-browser checks at 390×844 and 1366×768 reported no horizontal overflow, zero gap between the mobile dock and navigation, desktop tabs in the top row, matching tab/category font sizes, and no page errors. A local image probe confirmed the author avatar fills its 42×42 frame.
+- Proof screenshots: [390×844](./proof/step-4/feed-dock-followup-390x844.png) and [1366×768](./proof/step-4/feed-dock-followup-1366x768.png). They show the navigation/layout, but the isolated local database intentionally cannot serve feed data; `/api/feed` returned HTTP 500, so populated post/action-rail rendering and a real uploaded avatar were not available for screenshot verification. The deployed preview was not changed or checked.
+
 ## Social feed dock and comment-thread follow-up
 
 - Replaced the separate mobile feed-view and category rows with one compact card above the bottom navigation; the search, submit, filter-menu, and refresh controls remain together at the top.
