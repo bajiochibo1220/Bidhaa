@@ -958,6 +958,13 @@ export default function HomePage() {
     { value: 'all', label: 'Everyone' }, { value: 'users', label: 'People' },
     { value: 'businesses', label: 'Businesses' }, { value: 'verified', label: 'Verified' },
   ];
+  const locationOptions: readonly PickerOption[] = [
+    { value: '', label: 'All locations' },
+    ...Array.from(new Set(posts.flatMap((post) => [post.locationLabel, post.landmark])
+      .filter((value): value is string => typeof value === 'string' && Boolean(value.trim()))))
+      .sort((left, right) => left.localeCompare(right))
+      .map((value) => ({ value, label: value })),
+  ];
   const categoryOptions: readonly PickerOption[] = [
     { value: 'all', label: 'All categories' }, ...categories.map((item) => ({ value: item.slug, label: item.name })),
   ];
@@ -1192,14 +1199,20 @@ export default function HomePage() {
                 <summary aria-label="Feed filters"><FeedIcon name="filter"/><span className="feed-filter-label">Filters</span>{(type !== 'all' || source !== 'all' || location || minPrice || maxPrice) && <i className="feed-filter-dot"/>}</summary>
                 <div className="feed-filter-popover">
                   <header><strong>Feed filters</strong><button type="button" aria-label="Close feed filters" onClick={closeFeedFilters}><FeedIcon name="close"/></button></header>
-                  <label>Content type<Picker label="Content type" value={type} options={typeOptions} onChange={(value) => { setType(value); closeFeedFilters(); }}/></label>
-                  <label>Posted by<Picker label="Posted by" value={source} options={sourceOptions} onChange={(value) => { setSource(value); closeFeedFilters(); }}/></label>
-                  <label>Town or county<input value={location} onChange={(event) => setLocation(event.target.value)} placeholder="e.g. Nairobi" maxLength={120}/></label>
+                  <div className="feed-filter-row"><span>Content type</span><Picker label="Content type" value={type} options={typeOptions} onChange={(value) => { setType(value); closeFeedFilters(); }}/></div>
+                  <div className="feed-filter-row"><span>Posted by</span><Picker label="Posted by" value={source} options={sourceOptions} onChange={(value) => { setSource(value); closeFeedFilters(); }}/></div>
+                  <div className="feed-filter-row feed-location-filter">
+                    <label htmlFor="feed-location-filter">Town or county</label>
+                    <div className="feed-location-filter-control">
+                      <input id="feed-location-filter" value={location} onChange={(event) => setLocation(event.target.value)} placeholder="Type a town or county" maxLength={120}/>
+                      <Picker label="Location suggestions" value={locationOptions.some((option) => option.value === location) ? location : ''} options={locationOptions} onChange={setLocation}/>
+                    </div>
+                  </div>
                   <fieldset><legend>Product price (KSh)</legend><label>Minimum<input type="number" min="0" max="10000000000" inputMode="numeric" value={minPrice} onChange={(event) => setMinPrice(event.target.value)}/></label><label>Maximum<input type="number" min="0" max="10000000000" inputMode="numeric" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)}/></label></fieldset>
                 </div>
               </details>
               <div className="feed-toolbar">
-                <form className="feed-search-form" onSubmit={(event) => void submitSearch(event)}><label className="feed-search-label"><span className="sr-only">Search products or services</span><FeedIcon name="search" className="feed-search-icon"/><input value={query} onChange={(event) => { setQuery(event.target.value); setSearchResults(null); }} placeholder="Search products or services" /></label><button className="feed-search-submit" type="submit" disabled={searching}>Search</button><button className="feed-refresh-button" type="button" aria-label="Refresh feed" onClick={() => { setQuery(''); setSearchResults(null); setRetryToken((value) => value + 1); }}><FeedIcon name="refresh"/></button></form>
+                <form className="feed-search-form" onSubmit={(event) => void submitSearch(event)}><label className="feed-search-label"><span className="sr-only">Search products or services</span><input value={query} onChange={(event) => { setQuery(event.target.value); setSearchResults(null); }} placeholder="Search products or services" /></label><button className="feed-search-submit" type="submit" aria-label="Search" title="Search" disabled={searching}><FeedIcon name="search"/></button><button className="feed-refresh-button" type="button" aria-label="Refresh feed" onClick={() => { setQuery(''); setSearchResults(null); setRetryToken((value) => value + 1); }}><FeedIcon name="refresh"/></button></form>
               </div>
             </div>
           </div>
@@ -1240,7 +1253,7 @@ export default function HomePage() {
                       {post.cardType === 'produce' && <><button type="button" onClick={() => void startChat(post)}>Let’s talk</button><button type="button" disabled>Call unavailable</button></>}
                       {post.cardType === 'equipment' && <><button type="button" onClick={() => void addToCart(post)}><FeedIcon name="cart"/><span>Add to cart</span></button><button type="button" onClick={() => void startChat(post)}>Let’s talk</button></>}
                     </div>
-                    <div className="feed-post-info">{post.title && <h2>{post.cardType === 'product' ? <a className="feed-product-title-link" href={createSocialFeedCardLinks(post.id, post.authorId).detailHref} onClick={(event) => { event.preventDefault(); saveAndNavigate(createSocialFeedCardLinks(post.id, post.authorId).detailHref); }}>{post.title}</a> : post.title}</h2>}{post.price !== undefined && post.currency === 'KES' && <strong className="feed-product-price">KSh {new Intl.NumberFormat('en-KE').format(post.price)}</strong>}{post.cardType === 'product' && post.category === 'health' && <span className="feed-health-note">Contact the facility before visiting.</span>}<p className={descriptionOpen === post.id ? 'feed-post-body is-expanded' : 'feed-post-body'}>{post.body}</p>{post.body.length > 110 && <button className="feed-more-copy" type="button" onClick={() => setDescriptionOpen((current) => current === post.id ? null : post.id)}>{descriptionOpen === post.id ? 'Less' : 'More'}</button>}<div className="feed-post-tags">{post.category && <span className="feed-category-chip">{categories.find((item) => item.slug === post.category)?.name ?? post.category}</span>}{post.isDemo && <span className="feed-demo-chip">Demo</span>}</div></div>
+                    <div className="feed-post-info">{post.title && <h2>{post.cardType === 'product' ? <a className="feed-product-title-link" href={createSocialFeedCardLinks(post.id, post.authorId).detailHref} onClick={(event) => { event.preventDefault(); saveAndNavigate(createSocialFeedCardLinks(post.id, post.authorId).detailHref); }}>{post.title}</a> : post.title}</h2>}{post.price !== undefined && post.currency === 'KES' && <strong className="feed-product-price">KSh {new Intl.NumberFormat('en-KE').format(post.price)}</strong>}{post.cardType === 'product' && post.category === 'health' && <span className="feed-health-note">Contact the facility before visiting.</span>}<div className={descriptionOpen === post.id ? 'feed-description is-expanded' : 'feed-description'}><p className="feed-post-body">{post.body}</p>{post.body.length > 110 && <button className="feed-more-copy" type="button" onClick={() => setDescriptionOpen((current) => current === post.id ? null : post.id)}>{descriptionOpen === post.id ? 'Less' : 'More'}</button>}</div><div className="feed-post-tags">{post.category && <span className="feed-category-chip">{categories.find((item) => item.slug === post.category)?.name ?? post.category}</span>}{post.isDemo && <span className="feed-demo-chip">Demo</span>}</div></div>
                   </div>
                   <FeedMedia
                     post={post}

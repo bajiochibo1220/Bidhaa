@@ -50,6 +50,37 @@ function Icon({ name, className }: { name: string; className?: string }) {
   return <svg className={className} aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{iconPaths[name] ?? iconPaths.business}</svg>;
 }
 
+function AccountControl({ currentUser, sessionLoaded }: {
+  readonly currentUser: { id: string; fullName: string; avatarUrl: string | null; role: string } | null;
+  readonly sessionLoaded: boolean;
+}) {
+  if (currentUser) {
+    return (
+      <Link className="account-profile-link" href={currentUser.role === 'admin' ? '/admin' : `/profile/${encodeURIComponent(currentUser.id)}`} aria-label={currentUser.role === 'admin' ? 'Open admin area' : `Open ${currentUser.fullName} profile`}>
+        {currentUser.avatarUrl ? <img src={currentUser.avatarUrl} alt="" width="34" height="34" /> : <Icon name="user"/>}
+      </Link>
+    );
+  }
+
+  return (
+    <details className="account-menu">
+      <summary
+        className="account-profile-link"
+        aria-label={sessionLoaded ? 'Account options' : 'Loading account'}
+        aria-haspopup="menu"
+        onClick={(event) => { if (!sessionLoaded) event.preventDefault(); }}
+      >
+        <Icon name="user"/>
+      </summary>
+      {sessionLoaded && <div className="account-popover" role="menu" aria-label="Account options">
+        <Link href="/register" role="menuitem" onClick={(event) => event.currentTarget.closest('details')?.removeAttribute('open')}>Create an account</Link>
+        <Link href="/business/register" role="menuitem" onClick={(event) => event.currentTarget.closest('details')?.removeAttribute('open')}>Register a business</Link>
+        <Link href="/login" role="menuitem" onClick={(event) => event.currentTarget.closest('details')?.removeAttribute('open')}>Log in</Link>
+      </div>}
+    </details>
+  );
+}
+
 export default function AppShell({ children }: AppShellProps) {
   const [chatOpen, setChatOpen] = useState(false);
   const pathname = usePathname() ?? '/';
@@ -67,18 +98,11 @@ export default function AppShell({ children }: AppShellProps) {
   }, []);
 
   const isCommunityPage = pathname === '/' || pathname.startsWith('/businesses');
-  const accountHref = currentUser
-    ? currentUser.role === 'admin' ? '/admin' : `/profile/${encodeURIComponent(currentUser.id)}`
-    : '/login';
-  const accountLabel = currentUser
-    ? currentUser.role === 'admin' ? 'Open admin area' : `Open ${currentUser.fullName} profile`
-    : 'Sign in';
-
   return (
     <div className="app-shell">
       <a className="skip-link" href="#main-content">Skip to content</a>
 
-      <header className="top-bar" aria-label="Main site navigation">
+      <header className="top-bar" aria-label="Main site navigation" data-community-page={isCommunityPage}>
         <Link className="brand" href="/" aria-label="BidhaaLink home">BidhaaLink</Link>
         <nav className="primary-nav" aria-label="Explore">
           <Link href="/" aria-current={pathname === '/' ? 'page' : undefined}><Icon name="social"/><span>Social</span></Link>
@@ -92,16 +116,7 @@ export default function AppShell({ children }: AppShellProps) {
         {isCommunityPage && <button className="desktop-assistant-trigger" type="button" onClick={() => setChatOpen(true)}>
           <Icon name="wand" /><span>Ask BidhaaLink</span><span className="assistant-online-dot" aria-label="Assistant ready" />
         </button>}
-        {!sessionLoaded
-          ? <span className="account-session-placeholder" aria-hidden="true"/>
-          : currentUser
-            ? <Link className="account-profile-link" href={currentUser.role === 'admin' ? '/admin' : `/profile/${encodeURIComponent(currentUser.id)}`} aria-label={currentUser.role === 'admin' ? 'Open admin area' : `Open ${currentUser.fullName} profile`}>
-              {currentUser.avatarUrl ? <img src={currentUser.avatarUrl} alt="" width="34" height="34" /> : <Icon name="user"/>}
-            </Link>
-            : <nav className="guest-actions" aria-label="Account">
-              <Link className="guest-login" href="/login"><Icon name="login"/><span>Login</span></Link>
-              <Link className="guest-register" href="/register"><Icon name="register"/><span>Register</span></Link>
-            </nav>}
+        {!isCommunityPage && <div className="header-account-control"><AccountControl currentUser={currentUser} sessionLoaded={sessionLoaded}/></div>}
       </header>
       <div className={pathname === '/' ? 'content-column home-content-column' : 'content-column'}>
         <main id="main-content">{children}</main>
@@ -109,13 +124,7 @@ export default function AppShell({ children }: AppShellProps) {
 
       <nav className="bottom-nav" aria-label="Main navigation">
         <div className="bottom-account-control">
-          <Link
-            className="account-profile-link"
-            href={accountHref}
-            aria-label={accountLabel}
-          >
-            {currentUser?.avatarUrl ? <img src={currentUser.avatarUrl} alt="" width="34" height="34" /> : <Icon name="user" />}
-          </Link>
+          <AccountControl currentUser={currentUser} sessionLoaded={sessionLoaded}/>
         </div>
         <Link href="/" aria-label="Social" aria-current={pathname === '/' ? 'page' : undefined}><Icon name="social" /></Link>
         <Link href="/businesses" aria-label="Businesses" aria-current={pathname.startsWith('/businesses') ? 'page' : undefined}><Icon name="business" /></Link>

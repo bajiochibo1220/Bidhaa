@@ -1,5 +1,14 @@
 # BidhaaLink build progress
 
+## Social feed and chat UX follow-up (2026-12-26)
+
+- Enlarged the mobile category picker and aligned the category, search, refresh, and filter controls without surrounding boxes. The search icon submits the query; location remains free-typed with suggestions drawn from currently loaded posts. Added a thin separator between controls and the feed.
+- Kept the feed stage sized to the visible viewport below its fixed dock, filled mobile media frames, kept the action rail centered on the post, and made its icons larger, thinner, and white. Avatar images now fill the softly rounded rectangular frame. Desktop feed navigation fits all seven controls in one bottom row; guests open account creation, business registration, and login from the account icon.
+- Reworked Ask BidhaaLink into one roomy conversation surface with a history sidebar, icon-only header/assistant mark, close-X control, and attachment, voice, read-aloud, and send controls inside the compact composer. Chat initialization now completes before showing the empty-chat message, preventing the empty-state flash while saved history loads.
+- Moved comment thread connectors below each comment avatar and thinned them. Jobs, Messages, and Notifications now use the Businesses area’s warm patterned background.
+- Verification: web tests pass (12/12), web typecheck passes, repository validators pass, and the production build generates all 134 routes. The local home page returned HTTP 200. A feed API probe returned HTTP 500 because this run had no usable database connection; no live posts or authenticated interactions were tested.
+- Limitation: the shared browser automation connection timed out, so responsive Playwright screenshots could not be captured or saved to `docs/proof/step-4/`. No preview was deployed and no changes were pushed.
+
 ## Social feed visual finish (2026-12-26)
 
 - Reworked the feed’s desktop navigation into a solid bottom dock while retaining guest Login/Register in the header. Active feed navigation is white without a filled box; category, filter, refresh, and search controls are unboxed, and the category list remains fully scrollable on mobile.

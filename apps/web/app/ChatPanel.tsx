@@ -1,8 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import FeedIcon from './FeedIcon';
-import PanelLayoutMenu from './PanelLayoutMenu';
 import { useAIChat, type AIChatMessage, type AIRichResponse } from './useAIChat';
 
 interface ChatPanelProps {
@@ -32,11 +31,6 @@ interface SpeechRecognitionLike {
 type SpeechRecognitionConstructor = new () => SpeechRecognitionLike;
 
 export default function ChatPanel({ open, onClose }: ChatPanelProps) {
-  const [expanded, setExpanded] = useState(false);
-  const [panelSide, setPanelSide] = useState<'left' | 'right'>('right');
-  const [panelVertical, setPanelVertical] = useState<'top' | 'bottom'>('bottom');
-  const [panelWidth, setPanelWidth] = useState(440);
-  const [panelHeight, setPanelHeight] = useState(600);
   const [draft, setDraft] = useState('');
   const [attachments, setAttachments] = useState<readonly string[]>([]);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -45,14 +39,6 @@ export default function ChatPanel({ open, onClose }: ChatPanelProps) {
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const chat = useAIChat();
   const canSpeakLatest = Boolean(chat.streamText) || chat.messages.some((message) => message.role === 'assistant');
-
-  const stepPanelDimension = (axis: 'width' | 'height', direction: -1 | 1) => {
-    const limit = axis === 'width' ? window.innerWidth - 24 : window.innerHeight - 120;
-    const minimum = axis === 'width' ? 300 : 300;
-    const step = axis === 'width' ? 64 : 72;
-    const setter = axis === 'width' ? setPanelWidth : setPanelHeight;
-    setter((current) => Math.max(minimum, Math.min(limit, current + (step * direction))));
-  };
 
   useEffect(() => {
     const saved = window.sessionStorage.getItem('bidhaalink-chat-draft');
@@ -168,112 +154,121 @@ export default function ChatPanel({ open, onClose }: ChatPanelProps) {
   return (
     <>
       {open && (
-        <section id="ai-chat-panel" className={expanded ? 'chat-panel chat-panel-expanded' : 'chat-panel'} role="dialog" aria-modal="false" aria-labelledby="chat-panel-title" data-window-side={panelSide} data-window-vertical={panelVertical} style={{ '--chat-panel-width': `${panelWidth}px`, '--chat-panel-height': `${panelHeight}px` } as CSSProperties}>
+        <section id="ai-chat-panel" className="chat-panel" role="dialog" aria-modal="false" aria-labelledby="chat-panel-title">
           <header>
-            <h2 id="chat-panel-title">Ask BidhaaLink</h2>
+            <h2 id="chat-panel-title" className="chat-title-mark"><FeedIcon name="sparkle"/><span className="sr-only">Ask BidhaaLink</span></h2>
             <div className="chat-header-actions">
-              <button type="button" onClick={() => setHistoryOpen((value) => !value)} aria-expanded={historyOpen}>History</button>
-              <button type="button" onClick={() => setExpanded((value) => !value)} aria-expanded={expanded}>{expanded ? 'Restore' : 'Expand'}</button>
-              <PanelLayoutMenu side={panelSide} vertical={panelVertical} onWidthStep={(direction) => stepPanelDimension('width', direction)} onHeightStep={(direction) => stepPanelDimension('height', direction)} onSideChange={setPanelSide} onVerticalChange={setPanelVertical}/>
-              <button type="button" onClick={onClose} aria-label="Close AI chat">Close</button>
+              <button type="button" onClick={() => setHistoryOpen((value) => !value)} aria-label={historyOpen ? 'Close chat history' : 'Open chat history'} aria-expanded={historyOpen}><FeedIcon name="list"/></button>
+              <button type="button" onClick={onClose} aria-label="Close AI chat"><FeedIcon name="close"/></button>
             </div>
           </header>
-          {historyOpen && (
-            <nav className="chat-history" aria-label="Chat history">
-              <button type="button" onClick={chat.newChat}>New chat</button>
-              {chat.threads.map((thread) => (
-                <div className="chat-history-row" key={thread.threadId}>
-                  <button type="button" onClick={() => void runChatAction(() => chat.openChat(thread.threadId))}>{thread.title}</button>
-                  <button type="button" aria-label={`Rename ${thread.title}`} onClick={() => {
-                    const title = window.prompt('Rename chat', thread.title);
-                    if (title?.trim()) void runChatAction(() => chat.renameChat(thread.threadId, title.trim()));
-                  }}>Rename</button>
-                  <button type="button" aria-label={`Delete ${thread.title}`} onClick={() => void runChatAction(() => chat.deleteChat(thread.threadId))}>Delete</button>
-                  <button type="button" aria-label={`Export ${thread.title}`} onClick={() => void runChatAction(() => chat.exportChat(thread.threadId))}>Export</button>
-                </div>
-              ))}
-              {chat.threads.length === 0 && <p>No previous chats.</p>}
-            </nav>
-          )}
-          <div className="chat-messages" role="log" aria-live="polite">
-            {chat.messages.length === 0 && !chat.loading ? <p>No chat yet. Ask for navigation, information, or help.</p> : null}
-            {chat.messages.map((message) => {
-              const richResponse = message.metadata.richResponse as AIRichResponse | undefined;
-              if (message.role === 'user') {
-                return (
-                  <article className="chat-message chat-message-user" key={message.messageId}>
-                    <strong>You</strong>
-                    <p>{message.content}</p>
-                    {message.attachments.map((file) => <small key={file}>Attachment: {file}</small>)}
-                  </article>
-                );
-              }
-              if (richResponse?.kind === 'emergency') {
-                return (
-                  <article className="chat-message chat-message-assistant chat-emergency" key={message.messageId}>
-                    <strong>Safety routing</strong>
-                    <p>Show SOS and nearest emergency services. Call local emergency services if immediate danger.</p>
-                    <button type="button" onClick={() => { window.location.href = '/emergency'; }}>Open SOS</button>
-                  </article>
-                );
-              }
-              if (richResponse?.kind === 'rich') {
-                return (
-                  <article className="chat-message chat-message-assistant" key={message.messageId}>
-                    <strong>BidhaaLink AI</strong>
-                    <p>{richResponse.text}</p>
-                    <div className="chat-cards">{richResponse.cards.map((card) => <a key={card.title} href={card.href ?? '/search'}>{card.title}</a>)}</div>
-                    <div className="chat-follow-ups">{richResponse.suggestedFollowUps.map((followUp) => <button type="button" key={followUp} onClick={() => setDraft(followUp)}>{followUp}</button>)}</div>
-                  </article>
-                );
-              }
-              return (
-                <article className="chat-message chat-message-assistant" key={message.messageId}>
-                  <strong>BidhaaLink AI</strong>
-                  <p>{richResponse?.kind === 'text' ? richResponse.text : message.content}</p>
-                  <button type="button" aria-label="Read this response aloud" onClick={() => speakMessage(message)}><FeedIcon name="volume"/><span>Read aloud</span></button>
-                </article>
-              );
-            })}
-            {chat.loading && chat.streamText && (
-              <article className="chat-message chat-message-assistant">
-                <strong>BidhaaLink AI</strong>
-                <p>{chat.streamText}</p>
-              </article>
+          <div className={historyOpen ? 'chat-panel-content is-history-open' : 'chat-panel-content'}>
+            {historyOpen && (
+              <aside className="chat-history" aria-label="Chat history">
+                <header>
+                  <strong>Chats</strong>
+                  <button type="button" aria-label="Close chat history" onClick={() => setHistoryOpen(false)}><FeedIcon name="close"/></button>
+                </header>
+                <button className="chat-new-button" type="button" onClick={chat.newChat}>New chat</button>
+                {chat.threads.map((thread) => (
+                  <div className="chat-history-row" key={thread.threadId}>
+                    <button className="chat-history-title" type="button" onClick={() => void runChatAction(async () => { await chat.openChat(thread.threadId); setHistoryOpen(false); })}>{thread.title}</button>
+                    <button className="chat-history-action" type="button" aria-label={`Rename ${thread.title}`} onClick={() => {
+                      const title = window.prompt('Rename chat', thread.title);
+                      if (title?.trim()) void runChatAction(() => chat.renameChat(thread.threadId, title.trim()));
+                    }}>Rename</button>
+                    <button className="chat-history-action" type="button" aria-label={`Delete ${thread.title}`} onClick={() => void runChatAction(() => chat.deleteChat(thread.threadId))}>Delete</button>
+                    <button className="chat-history-action" type="button" aria-label={`Export ${thread.title}`} onClick={() => void runChatAction(() => chat.exportChat(thread.threadId))}>Export</button>
+                  </div>
+                ))}
+                {chat.threads.length === 0 && <p>No saved chats yet.</p>}
+              </aside>
             )}
-          </div>
-          {chat.error && <p className="chat-status" role="alert">{chat.error}</p>}
-          {validation && <p className="chat-status" role="status">{validation}</p>}
-          {chat.loading && <p role="status">AI provider is being checked…</p>}
-          {attachments.length > 0 && <p className="chat-attachments">Staged attachments: {attachments.join(', ')}</p>}
-          <form onSubmit={(event) => { event.preventDefault(); void submit(); }}>
-            <label className="chat-composer-label" htmlFor="chat-draft">Message</label>
-            <textarea
-              id="chat-draft"
-              rows={2}
-              placeholder="Ask BidhaaLink anything…"
-              value={draft}
-              onChange={(event) => {
-                setDraft(event.target.value);
-                window.sessionStorage.setItem('bidhaalink-chat-draft', event.target.value);
-              }}
-            />
-            <div className="chat-composer-actions">
-              <label className="chat-file">
-                <FeedIcon name="paperclip"/>
-                <span>Attach</span>
-                <input
-                  type="file"
-                  multiple
-                  aria-label="Attach files"
-                  onChange={(event) => setAttachments(Array.from(event.target.files ?? []).map((file) => file.name))}
-                />
-              </label>
-              <button className="chat-voice-input" type="button" onClick={toggleVoiceInput} aria-label={voiceListening ? 'Stop voice input' : 'Start voice input'} aria-pressed={voiceListening}><FeedIcon name="microphone"/><span>{voiceListening ? 'Stop' : 'Voice'}</span></button>
-              <button className="chat-voice-output" type="button" onClick={speakLatest} aria-label="Read latest response aloud" disabled={!canSpeakLatest}><FeedIcon name="volume"/><span>Read</span></button>
-              <button className="chat-send-button" type="submit" aria-label="Send message" disabled={chat.loading || !draft.trim()}><FeedIcon name="send"/><span className="sr-only">Send</span></button>
+            <div className="chat-conversation">
+              <div className="chat-messages" role="log" aria-live="polite">
+                {chat.messages.length === 0 && !chat.loading && !chat.error ? <p>Ask BidhaaLink a question to get started.</p> : null}
+                {chat.messages.map((message) => {
+                  const richResponse = message.metadata.richResponse as AIRichResponse | undefined;
+                  if (message.role === 'user') {
+                    return (
+                      <article className="chat-message chat-message-user" key={message.messageId}>
+                        <strong>You</strong>
+                        <p>{message.content}</p>
+                        {message.attachments.map((file) => <small key={file}>Attachment: {file}</small>)}
+                      </article>
+                    );
+                  }
+                  if (richResponse?.kind === 'emergency') {
+                    return (
+                      <article className="chat-message chat-message-assistant chat-emergency" key={message.messageId}>
+                        <strong>Safety routing</strong>
+                        <p>Show SOS and nearest emergency services. Call local emergency services if immediate danger.</p>
+                        <button type="button" onClick={() => { window.location.href = '/emergency'; }}>Open SOS</button>
+                      </article>
+                    );
+                  }
+                  if (richResponse?.kind === 'rich') {
+                    return (
+                      <article className="chat-message chat-message-assistant" key={message.messageId}>
+                        <strong className="chat-assistant-name" aria-label="BidhaaLink AI"><FeedIcon name="sparkle"/><span className="sr-only">BidhaaLink AI</span></strong>
+                        <p>{richResponse.text}</p>
+                        <div className="chat-cards">{richResponse.cards.map((card) => <a key={card.title} href={card.href ?? '/search'}>{card.title}</a>)}</div>
+                        <div className="chat-follow-ups">{richResponse.suggestedFollowUps.map((followUp) => <button type="button" key={followUp} onClick={() => setDraft(followUp)}>{followUp}</button>)}</div>
+                      </article>
+                    );
+                  }
+                  return (
+                    <article className="chat-message chat-message-assistant" key={message.messageId}>
+                      <strong className="chat-assistant-name" aria-label="BidhaaLink AI"><FeedIcon name="sparkle"/><span className="sr-only">BidhaaLink AI</span></strong>
+                      <p>{richResponse?.kind === 'text' ? richResponse.text : message.content}</p>
+                      <button type="button" aria-label="Read this response aloud" onClick={() => speakMessage(message)}><FeedIcon name="volume"/><span>Read aloud</span></button>
+                    </article>
+                  );
+                })}
+                {chat.loading && chat.streamText && (
+                  <article className="chat-message chat-message-assistant">
+                    <strong className="chat-assistant-name" aria-label="BidhaaLink AI"><FeedIcon name="sparkle"/><span className="sr-only">BidhaaLink AI</span></strong>
+                    <p>{chat.streamText}</p>
+                  </article>
+                )}
+              </div>
+              {chat.error && <p className="chat-status" role="alert">{chat.error}</p>}
+              {validation && <p className="chat-status" role="status">{validation}</p>}
+              {chat.initializing && <p className="chat-loading-status" role="status">Loading your chat…</p>}
+              {!chat.initializing && chat.loading && <p className="chat-loading-status" role="status">AI provider is being checked…</p>}
+              {attachments.length > 0 && <p className="chat-attachments">Staged attachments: {attachments.join(', ')}</p>}
+              <form onSubmit={(event) => { event.preventDefault(); void submit(); }}>
+                <label className="chat-composer-label" htmlFor="chat-draft">Message</label>
+                <div className="chat-composer-field">
+                  <textarea
+                    id="chat-draft"
+                    rows={2}
+                    placeholder="Ask BidhaaLink anything…"
+                    value={draft}
+                    onChange={(event) => {
+                      setDraft(event.target.value);
+                      window.sessionStorage.setItem('bidhaalink-chat-draft', event.target.value);
+                    }}
+                  />
+                  <div className="chat-composer-actions" role="group" aria-label="Message actions">
+                    <label className="chat-file">
+                      <FeedIcon name="paperclip"/>
+                        <span className="sr-only">Attach</span>
+                      <input
+                        type="file"
+                        multiple
+                        aria-label="Attach files"
+                        onChange={(event) => setAttachments(Array.from(event.target.files ?? []).map((file) => file.name))}
+                      />
+                    </label>
+                    <button className="chat-voice-input" type="button" onClick={toggleVoiceInput} aria-label={voiceListening ? 'Stop voice input' : 'Start voice input'} aria-pressed={voiceListening}><FeedIcon name="microphone"/><span className="sr-only">{voiceListening ? 'Stop' : 'Voice'}</span></button>
+                    <button className="chat-voice-output" type="button" onClick={speakLatest} aria-label="Read latest response aloud" disabled={!canSpeakLatest}><FeedIcon name="volume"/><span className="sr-only">Read</span></button>
+                    <button className="chat-send-button" type="submit" aria-label="Send message" disabled={chat.loading || !draft.trim()}><FeedIcon name="send"/><span className="sr-only">Send</span></button>
+                  </div>
+                </div>
+              </form>
             </div>
-          </form>
+          </div>
         </section>
       )}
     </>

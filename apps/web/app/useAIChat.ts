@@ -40,8 +40,10 @@ export function useAIChat() {
   const [messages, setMessages] = useState<readonly AIChatMessage[]>([]);
   const [streamText, setStreamText] = useState('');
   const [loading, setLoading] = useState(false);
+  const [initializing, setInitializing] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const initialThreadId = useRef(threadId);
 
   const authHeaders = useCallback(() => ({
     ...DEMO_HEADERS,
@@ -69,12 +71,24 @@ export function useAIChat() {
   }, [authHeaders]);
 
   useEffect(() => {
-    void listChats().catch((cause) => setError(cause instanceof Error ? cause.message : 'Could not load chats'));
-  }, [listChats]);
-
-  useEffect(() => {
-    if (threadId) void openChat(threadId).catch((cause) => setError(cause instanceof Error ? cause.message : 'Could not open chat'));
-  }, [threadId, openChat]);
+    let cancelled = false;
+    const initialize = async () => {
+      setLoading(true);
+      try {
+        await listChats();
+        if (initialThreadId.current) await openChat(initialThreadId.current);
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : 'Could not load chats');
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+          setInitializing(false);
+        }
+      }
+    };
+    void initialize();
+    return () => { cancelled = true; };
+  }, [listChats, openChat]);
 
   const send = useCallback(async (content: string, attachments: readonly string[] = []): Promise<boolean> => {
     const normalized = content.trim();
@@ -176,6 +190,7 @@ export function useAIChat() {
     messages,
     streamText,
     loading,
+    initializing,
     error,
     send,
     newChat,
