@@ -8,7 +8,6 @@ const MAX_IMAGES = 10;
 const MAX_VIDEO_BYTES = SOCIAL_MEDIA_LIMITS.videoBytes;
 const MAX_AUDIO_BYTES = SOCIAL_MEDIA_LIMITS.audioBytes;
 const MAX_DOCUMENT_BYTES = SOCIAL_MEDIA_LIMITS.documentBytes;
-const MAX_AUDIO_SECONDS = 300;
 
 type PostMediaKind = SocialMediaKind;
 const FILE_MIME_TYPES: Readonly<Record<string, string>> = Object.freeze({
@@ -140,12 +139,12 @@ export default function CreatePostPage() {
         if (!selectedFile) continue;
         let file: File = selectedFile;
         if (kind === 'video') {
-          if (file.size > MAX_VIDEO_BYTES) throw new Error('Videos can be up to 400 MB.');
+          if (file.size > MAX_VIDEO_BYTES) throw new Error('Videos can be up to 500 MB.');
           const duration = await videoDuration(file);
-          if (!Number.isFinite(duration) || duration <= 0 || duration > SOCIAL_MEDIA_LIMITS.videoSeconds) throw new Error('Videos can be up to five hours long.');
+          if (!Number.isFinite(duration) || duration <= 0 || duration > SOCIAL_MEDIA_LIMITS.videoSeconds) throw new Error('Videos can be up to eight hours long.');
         } else if (kind === 'audio') {
           if (file.size > MAX_AUDIO_BYTES) throw new Error('Audio files can be up to 100 MB.');
-          if (await audioDuration(file) > MAX_AUDIO_SECONDS) throw new Error('Audio files must be five minutes or shorter.');
+          if (await audioDuration(file) > SOCIAL_MEDIA_LIMITS.audioSeconds) throw new Error('Audio files must be five minutes or shorter.');
         } else if (kind === 'photo') {
           if (fileExtension(file) !== 'gif') file = await compressImage(file);
           if (file.size > SOCIAL_MEDIA_LIMITS.imageBytes) throw new Error('Each image must be 20 MB or smaller after compression.');
@@ -197,7 +196,7 @@ export default function CreatePostPage() {
       <label>Title <span className="auth-optional">optional</span><input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={180} /></label>
       <label>Privacy<Picker label="Privacy" value={privacy} options={[{ value: 'public', label: 'Public' }, { value: 'followers', label: 'Followers' }, { value: 'friends', label: 'Friends' }, { value: 'private', label: 'Only me' }]} onChange={(value) => setPrivacy(value ?? 'public')}/></label>
       <fieldset className="composer-interactions"><legend>Interactions</legend><label><input type="checkbox" checked={allowComments} onChange={(event) => setAllowComments(event.target.checked)} />Allow comments</label><label><input type="checkbox" checked={allowShares} onChange={(event) => setAllowShares(event.target.checked)} />Allow shares</label><label><input type="checkbox" checked={allowSaves} onChange={(event) => setAllowSaves(event.target.checked)} />Allow saves</label></fieldset>
-      <div className="composer-upload"><label htmlFor="post-media">Add photos, video, audio or documents<input id="post-media" ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime,.mov,audio/mpeg,audio/wav,audio/mp4,audio/aac,audio/ogg,.pdf,.txt,.csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.rtf" multiple onChange={(event) => void uploadFiles(event)} disabled={uploading || busy}/></label><small>Photos: up to 10 JPEG, PNG, WebP or GIF images, 20 MB each. Video: one MP4, WebM or MOV up to 400 MB and five hours. Audio: one MP3, WAV, M4A, AAC or OGG up to 100 MB and 5 minutes. Documents: PDF, TXT, CSV, Word, Excel, PowerPoint or RTF up to 50 MB each.</small>{uploadProgress && <p role="status">{uploadProgress}</p>}{mediaUrls.length > 0 && <ul aria-label="Attached media">{mediaUrls.map((url, index) => <li key={url}><span>Media {index + 1} attached</span><button type="button" onClick={() => removeMedia(url)} aria-label={`Remove media ${index + 1}`}>Remove</button></li>)}</ul>}</div>
+      <div className="composer-upload"><label htmlFor="post-media">Add photos, video, audio or documents<input id="post-media" ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime,.mov,audio/mpeg,audio/wav,audio/mp4,audio/aac,audio/ogg,.pdf,.txt,.csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.rtf" multiple onChange={(event) => void uploadFiles(event)} disabled={uploading || busy}/></label><small>Photos: up to 10 JPEG, PNG, WebP or GIF images, 20 MB each. Video: one MP4, WebM or MOV up to 500 MB and eight hours. Audio: one MP3, WAV, M4A, AAC or OGG up to 100 MB and 5 minutes. Documents: PDF, TXT, CSV, Word, Excel, PowerPoint or RTF up to 50 MB each.</small>{uploadProgress && <p role="status">{uploadProgress}</p>}{mediaUrls.length > 0 && <ul aria-label="Attached media">{mediaUrls.map((url, index) => <li key={url}><span>Media {index + 1} attached</span><button type="button" onClick={() => removeMedia(url)} aria-label={`Remove media ${index + 1}`}>Remove</button></li>)}</ul>}</div>
       {status && <p role={status.includes('attached') ? 'status' : 'alert'} className="auth-message">{status}</p>}
       <div className="composer-actions"><button type="submit" disabled={busy || uploading}>{busy ? editId ? 'Saving…' : 'Publishing…' : editId ? 'Save changes' : 'Publish to the feed'}</button><a href="/">Cancel</a></div>
     </form>

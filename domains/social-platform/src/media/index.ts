@@ -7,9 +7,10 @@ export const SOCIAL_MEDIA_EXTENSIONS = Object.freeze({
 
 export const SOCIAL_MEDIA_LIMITS = Object.freeze({
   imageBytes: 20 * 1024 * 1024,
-  videoBytes: 400 * 1024 * 1024,
-  videoSeconds: 5 * 60 * 60,
+  videoBytes: 500 * 1024 * 1024,
+  videoSeconds: 8 * 60 * 60,
   audioBytes: 100 * 1024 * 1024,
+  audioSeconds: 5 * 60,
   documentBytes: 50 * 1024 * 1024,
   commentImageBytes: 20 * 1024 * 1024,
   commentDocumentBytes: 50 * 1024 * 1024,

@@ -1,9 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent, type PointerEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent } from 'react';
 import FeedIcon from './FeedIcon';
 import FeedMediaUpload from './FeedMediaUpload';
-import PanelLayoutMenu from './PanelLayoutMenu';
 import Picker, { type PickerOption } from './Picker';
 import {
   createSocialFeedCardLinks,
@@ -321,10 +320,6 @@ export default function HomePage() {
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState('');
   const [productQuantities, setProductQuantities] = useState<Record<string, number>>({});
-  const [commentPanelSide, setCommentPanelSide] = useState<'left' | 'right'>('right');
-  const [commentPanelVertical, setCommentPanelVertical] = useState<'top' | 'bottom'>('top');
-  const [commentPanelWidth, setCommentPanelWidth] = useState(500);
-  const [commentPanelHeight, setCommentPanelHeight] = useState(680);
   const loadMoreRef = useRef<HTMLDivElement>(null);
   const feedStreamRef = useRef<HTMLDivElement>(null);
   const feedFilterRef = useRef<HTMLDetailsElement>(null);
@@ -332,14 +327,6 @@ export default function HomePage() {
   const loadingMoreRef = useRef(false);
   const closeFeedFilters = () => { if (feedFilterRef.current) feedFilterRef.current.open = false; };
   const closeFeedCategory = () => { if (feedCategoryRef.current) feedCategoryRef.current.open = false; };
-  const stepPanelDimension = (axis: 'width' | 'height', direction: -1 | 1) => {
-    const limit = axis === 'width' ? window.innerWidth - 24 : window.innerHeight - 120;
-    const minimum = axis === 'width' ? 340 : 320;
-    const step = axis === 'width' ? 64 : 72;
-    const setter = axis === 'width' ? setCommentPanelWidth : setCommentPanelHeight;
-    setter((current) => Math.max(minimum, Math.min(limit, current + (step * direction))));
-  };
-
   useEffect(() => {
     const details = feedFilterRef.current;
     if (!details) return;
@@ -1170,7 +1157,7 @@ export default function HomePage() {
         </div>
       </header>
 
-      <div className="feed-layout" data-panel-open={activePanel ? 'true' : undefined} data-panel-side={activePanel === 'comments' ? commentPanelSide : 'right'} data-panel-vertical={activePanel === 'comments' ? commentPanelVertical : 'top'} style={{ '--feed-panel-width': `${commentPanelWidth}px`, '--feed-panel-height': `${commentPanelHeight}px` } as CSSProperties}>
+      <div className="feed-layout" data-panel-open={activePanel ? 'true' : undefined} data-panel-side="right" data-panel-vertical="top">
         <div className="feed-main-column">
           <div className="feed-controls-card">
             <div className="feed-category-row">
@@ -1195,7 +1182,7 @@ export default function HomePage() {
                 ))}
               </nav>
               <details className="feed-category-menu" ref={feedCategoryRef} onKeyDown={(event) => { if (event.key === 'Escape') closeFeedCategory(); }}>
-                <summary aria-label={`Categories: ${categoryOptions.find((option) => option.value === category)?.label ?? 'All categories'}`}><FeedIcon name="filter"/><span>{categoryOptions.find((option) => option.value === category)?.label ?? 'All categories'}</span></summary>
+                <summary aria-label={`Categories: ${categoryOptions.find((option) => option.value === category)?.label ?? 'All categories'}`}><span>{categoryOptions.find((option) => option.value === category)?.label ?? 'All categories'}</span><FeedIcon name="chevron-down"/></summary>
                 <div className="feed-category-popover" role="group" aria-label="Feed categories">
                   <header><strong>Choose a category</strong><button type="button" aria-label="Close categories" onClick={closeFeedCategory}><FeedIcon name="close"/></button></header>
                   <div className="feed-category-options">{categoryOptions.map((option) => <button type="button" key={option.value} aria-pressed={category === option.value} onClick={() => { setCategory(option.value); closeFeedCategory(); }}>{option.label}</button>)}</div>
@@ -1295,7 +1282,7 @@ export default function HomePage() {
                   </button>
                 ))}
                 <details className="feed-post-more" onClick={(event) => { if (event.target instanceof Element && event.target.closest('button')) event.currentTarget.open = false; }}>
-                  <summary aria-label="More post actions"><FeedIcon name="options"/><span>More</span></summary>
+                  <summary aria-label="More post actions"><FeedIcon name="more"/><span>More</span></summary>
                   <div className="feed-post-more-menu" role="group" aria-label="More post actions">
                     <header><strong>Post actions</strong><button type="button" aria-label="Close post actions"><FeedIcon name="close"/></button></header>
                     {(post.mediaUrl || post.mediaUrls?.length) && <button className="feed-more-menu-action" type="button" onClick={() => void downloadPostMedia(post)}><FeedIcon name="download"/>Download media</button>}
@@ -1312,18 +1299,16 @@ export default function HomePage() {
         {activePanel === 'reactions' && selectedPost && <aside className="feed-context-panel" role="dialog" aria-modal="false" aria-labelledby="feed-reactions-title"><header><div><p>People who reacted to</p><h2 id="feed-reactions-title">{selectedPost.title ?? selectedPost.authorName}</h2></div><button type="button" aria-label="Close reactions" onClick={() => setActivePanel(null)}>Close</button></header><div className="feed-comments-list">{reactionLoading && <p role="status">Loading reactions…</p>}{reactionError && <div role="alert"><p>{reactionError}</p><button type="button" onClick={() => void showReactions(selectedPost)}>Retry</button></div>}{reactionSummary && <><div className="feed-reaction-breakdown" aria-label="Reaction breakdown">{SOCIAL_REACTIONS.filter((reaction) => reactionSummary.counts[reaction] > 0).map((reaction) => <span key={reaction}><FeedIcon name={REACTION_PRESENTATION[reaction].icon}/>{REACTION_PRESENTATION[reaction].label} {reactionSummary.counts[reaction]}</span>)}</div>{reactionSummary.people.length === 0 ? <p>No active member reactions are available to show.</p> : <>{reactionSummary.total > reactionSummary.people.length && <p>Showing the {reactionSummary.people.length} most recent active members.</p>}{reactionSummary.people.map((person, index) => <article className="feed-reaction-person" key={`${person.displayName}-${index}`}><span className="feed-avatar" aria-hidden="true">{person.displayName.trim().slice(0, 1).toUpperCase() || 'B'}</span><strong>{person.displayName}</strong><span><FeedIcon name={REACTION_PRESENTATION[person.reaction].icon}/>{REACTION_PRESENTATION[person.reaction].label}</span></article>)}</>}</>}</div></aside>}
         {activePanel === 'similar' && selectedPost && <aside className="feed-context-panel" role="dialog" aria-modal="false" aria-labelledby="feed-similar-title"><header><div><p>More in {categories.find((item) => item.slug === selectedPost.category)?.name ?? selectedPost.category}</p><h2 id="feed-similar-title">Similar products</h2></div><button type="button" aria-label="Close similar products" onClick={() => setActivePanel(null)}>Close</button></header>{similarLoading && <p role="status">Loading similar products…</p>}{similarError && <p role="alert">{similarError}</p>}{!similarLoading && !similarError && similarItems.length === 0 && <p>No similar public products are available right now.</p>}<div className="feed-comments-list">{similarItems.map((item) => <article key={item.id}><h3>{item.title ?? item.authorName}</h3>{item.price !== undefined && item.currency === 'KES' && <strong>KSh {new Intl.NumberFormat('en-KE').format(item.price)}</strong>}<p>{item.body}</p><a href={`/feed/${encodeURIComponent(item.id)}`}>View product</a></article>)}</div></aside>}
         {activePanel === 'comments' && selectedPost && (
-          <aside className="feed-context-panel feed-comments-panel" role="dialog" aria-modal="false" aria-labelledby="feed-comments-title" data-window-side={commentPanelSide} data-window-vertical={commentPanelVertical}>
+          <aside className="feed-context-panel feed-comments-panel" role="dialog" aria-modal="false" aria-label={`Comments on ${selectedPost.authorName}`}>
             <header>
-              <div>
-                <p className="feed-thread-kicker"><FeedIcon name="comment"/><span>{comments.length === 0 ? 'Start the conversation' : `${comments.length} comments`}</span></p>
-                <h2 id="feed-comments-title">{selectedPost.title ?? selectedPost.authorName}</h2>
-              </div>
-              <PanelLayoutMenu side={commentPanelSide} vertical={commentPanelVertical} onWidthStep={(direction) => stepPanelDimension('width', direction)} onHeightStep={(direction) => stepPanelDimension('height', direction)} onSideChange={setCommentPanelSide} onVerticalChange={setCommentPanelVertical}/>
-              <button type="button" aria-label="Close comments" onClick={() => setActivePanel(null)}>Close</button>
+              <button className="feed-comments-close" type="button" aria-label="Close comments" onClick={() => setActivePanel(null)}><FeedIcon name="close"/></button>
+              <a className="feed-comments-owner" href={getFeedAuthorHref(selectedPost)} aria-label={`View ${selectedPost.authorName} profile`}>
+                <span className="feed-avatar" aria-hidden="true">{selectedPost.authorAvatarUrl ? <img src={selectedPost.authorAvatarUrl} alt=""/> : selectedPost.authorName.trim().slice(0, 1).toUpperCase() || 'B'}</span>
+              </a>
             </header>
             {commentError && <p role="alert">{commentError}</p>}
             <div className="feed-comments-list feed-thread-log" role="log" aria-live="polite">
-              {commentsLoading ? <p role="status">Loading comments…</p> : comments.length === 0 ? <p>No comments yet. Start the conversation.</p> : comments.map((comment) => renderComment(comment))}
+              {commentsLoading ? <p role="status">Loading comments…</p> : comments.length === 0 ? <p>No comments yet.</p> : comments.map((comment) => renderComment(comment))}
             </div>
             <form className="feed-comment-form" onSubmit={(event) => void sendComment(event)}>
               {replyTo && (
@@ -1357,7 +1342,6 @@ export default function HomePage() {
                   disabled={commentUploading || (!commentText.trim() && commentMediaUrls.length === 0)}
                 >
                   <FeedIcon name="send"/>
-                  <span>{replyTo ? 'Reply' : 'Comment'}</span>
                 </button>
               </div>
               {(mentionLoading || mentionSuggestions.length > 0) && (

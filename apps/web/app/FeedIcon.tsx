@@ -41,6 +41,8 @@ const paths: Readonly<Record<string, ReactNode>> = {
   options: <><path d="M5 5h14M5 12h14M5 19h14"/><circle cx="9" cy="5" r="1.7" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="11" cy="19" r="1.7" fill="currentColor" stroke="none"/></>,
   sparkle: <><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/><path d="m19 16 .9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9z"/></>,
   arrow: <><path d="M5 12h14m-6-6 6 6-6 6"/></>,
+  'chevron-down': <path d="m6 9 6 6 6-6"/>,
+  more: <><circle cx="12" cy="5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="12" cy="19" r="1" fill="currentColor"/></>,
   plus: <path d="M12 5v14M5 12h14"/>,
   refresh: <><path d="M20 7v5h-5"/><path d="M4 17v-5h5"/><path d="M5.5 9a7 7 0 0 1 11.6-2L20 12M4 12l2.9 5a7 7 0 0 0 11.6-2"/></>,
   close: <><path d="m6 6 12 12M18 6 6 18"/></>,

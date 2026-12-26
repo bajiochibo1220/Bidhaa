@@ -73,7 +73,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
         if (!previous.has(value)) {
           const asset = await verifySocialAsset(match[2], resourceType, actor.userId);
           const limit = mediaFormat === 'video' ? SOCIAL_MEDIA_LIMITS.videoBytes : mediaFormat === 'audio' ? SOCIAL_MEDIA_LIMITS.audioBytes : mediaFormat === 'file' ? SOCIAL_MEDIA_LIMITS.documentBytes : SOCIAL_MEDIA_LIMITS.imageBytes;
-          if (!asset || asset.secureUrl !== url.toString() || asset.bytes > limit || (mediaFormat === 'video' && (asset.duration === null || asset.duration <= 0 || asset.duration > SOCIAL_MEDIA_LIMITS.videoSeconds)) || (mediaFormat === 'audio' && (asset.duration === null || asset.duration <= 0 || asset.duration > 300))) return Response.json({ error: 'New media must be verified uploads from your account and within the upload limits.' }, { status: 400 });
+          if (!asset || asset.secureUrl !== url.toString() || asset.bytes > limit || (mediaFormat === 'video' && (asset.duration === null || asset.duration <= 0 || asset.duration > SOCIAL_MEDIA_LIMITS.videoSeconds)) || (mediaFormat === 'audio' && (asset.duration === null || asset.duration <= 0 || asset.duration > SOCIAL_MEDIA_LIMITS.audioSeconds))) return Response.json({ error: 'New media must be verified uploads from your account and within the upload limits.' }, { status: 400 });
         }
       }
       if (formats.size > 1) return Response.json({ error: 'Keep all attached media in one format.' }, { status: 400 });

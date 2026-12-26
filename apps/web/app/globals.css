@@ -4344,3 +4344,368 @@ body:has(.feed-page) .content-column:has(.feed-page) main, body:has(.feed-page) 
   .chat-panel .chat-header-actions { gap: 4px; }
   .chat-panel .chat-header-actions button { min-height: 34px; }
 }
+
+@media (min-width: 1024px) {
+  body:has(.feed-page) .top-bar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    justify-content: space-between;
+  }
+  body:has(.feed-page) .top-bar .primary-nav,
+  body:has(.feed-page) .top-bar .header-shortcuts,
+  body:has(.feed-page) .top-bar .desktop-assistant-trigger,
+  body:has(.feed-page) .top-bar .account-profile-link,
+  body:has(.feed-page) .top-bar .account-session-placeholder { display: none !important; }
+  body:has(.feed-page) .bottom-nav {
+    position: fixed;
+    z-index: 300;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 60px;
+    min-height: 60px;
+    display: grid !important;
+    grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+    gap: 0;
+    border-top: 1px solid #15803d;
+    background: #050706 !important;
+    padding: 4px max(20px, calc((100vw - 840px) / 2));
+    box-shadow: 0 -4px 16px #0006;
+  }
+  body:has(.feed-page) .bottom-nav > *,
+  body:has(.feed-page) .bottom-nav > .bottom-account-control {
+    position: relative;
+    width: auto;
+    height: 48px;
+    min-height: 48px;
+    display: grid;
+    place-items: center;
+    justify-self: stretch;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: #fff;
+    padding: 0;
+  }
+  body:has(.feed-page) .bottom-nav > a[aria-current='page'] {
+    background: transparent;
+    color: #fff;
+  }
+  body:has(.feed-page) .bottom-nav > a[aria-current='page']::after {
+    position: absolute;
+    right: calc(50% - 13px);
+    bottom: 0;
+    width: 26px;
+    height: 2px;
+    border-radius: 2px;
+    background: #35c765;
+    content: '';
+  }
+  body:has(.feed-page) .bottom-nav .account-profile-link {
+    width: 40px;
+    height: 40px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: #fff;
+  }
+  body:has(.feed-page) .bottom-nav .account-profile-link img { border-radius: 10px; object-fit: contain; }
+  body:has(.feed-page) .bottom-nav > a:hover,
+  body:has(.feed-page) .bottom-nav > button:hover { background: transparent; color: #fff; }
+  body:has(.feed-page) .content-column:has(.feed-page) main,
+  body:has(.feed-page) .content-column:has(.feed-page) main > .feed-page {
+    height: calc(100dvh - 64px - 60px);
+    min-height: 0;
+  }
+}
+
+body:has(.feed-page) .feed-category-row {
+  border-bottom: 1px solid #176b37;
+  background: #050706;
+}
+body:has(.feed-page) .feed-tabs {
+  border-bottom: 0;
+}
+body:has(.feed-page) .feed-tabs button,
+body:has(.feed-page) .feed-tabs button[aria-pressed='true'] {
+  background: transparent;
+  color: #fff;
+}
+body:has(.feed-page) .feed-tabs button[aria-pressed='true'] {
+  font-weight: 750;
+}
+body:has(.feed-page) .feed-tabs button[aria-pressed='true']::after {
+  background: #35c765;
+}
+body:has(.feed-page) .feed-category-menu > summary,
+body:has(.feed-page) .feed-filter-details > summary,
+body:has(.feed-page) .feed-refresh-button {
+  min-height: 36px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #fff;
+  padding: 0 5px;
+  box-shadow: none;
+}
+body:has(.feed-page) .feed-category-menu > summary { gap: 4px; }
+body:has(.feed-page) .feed-category-menu > summary span {
+  min-width: 0;
+  overflow: hidden;
+  color: #fff;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+body:has(.feed-page) .feed-category-menu > summary svg,
+body:has(.feed-page) .feed-filter-details > summary svg,
+body:has(.feed-page) .feed-refresh-button svg { flex: 0 0 auto; color: #fff; }
+body:has(.feed-page) .feed-search-label {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 0 5px;
+  box-shadow: none;
+}
+body:has(.feed-page) .feed-search-label input,
+body:has(.feed-page) .feed-search-label input::placeholder { color: #fff !important; }
+body:has(.feed-page) .feed-search-label:focus-within { border: 0; box-shadow: none; }
+body:has(.feed-page) .feed-filter-details > summary .feed-filter-label { color: #fff; }
+body:has(.feed-page) .feed-category-menu > summary:focus-visible,
+body:has(.feed-page) .feed-filter-details > summary:focus-visible,
+body:has(.feed-page) .feed-refresh-button:focus-visible,
+body:has(.feed-page) .feed-tabs button:focus-visible {
+  outline: 2px solid #35c765;
+  outline-offset: 2px;
+}
+body:has(.feed-page) .feed-category-menu > div.feed-category-popover {
+  width: min(320px, calc(100vw - 24px));
+  max-height: min(70dvh, 560px);
+  grid-template-columns: minmax(0, 1fr);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-color: #31503a;
+  background: #050706;
+}
+body:has(.feed-page) .feed-category-options {
+  grid-template-columns: minmax(0, 1fr);
+}
+body:has(.feed-page) .feed-category-menu .feed-category-options button {
+  min-height: 38px;
+  overflow: visible;
+  color: #fff;
+  white-space: normal;
+}
+body:has(.feed-page) .feed-category-menu .feed-category-options button[aria-pressed='true'] {
+  background: transparent;
+  color: #fff;
+  font-weight: 750;
+}
+body:has(.feed-page) .feed-card-actions button {
+  border-color: transparent;
+  background: transparent;
+  color: #fff;
+}
+body:has(.feed-page) .feed-card-actions button:not(:disabled):hover {
+  border-color: transparent;
+  background: transparent;
+  color: #fff;
+}
+body:has(.feed-page) .feed-card-actions button[data-action='like'] svg,
+body:has(.feed-page) .feed-card-actions button[data-action='favourite'] svg {
+  color: #fff;
+}
+body:has(.feed-page) .feed-card-actions button[data-action='like'][aria-pressed='true'] svg { color: var(--social-like); }
+body:has(.feed-page) .feed-card-actions button[data-action='favourite'][aria-pressed='true'] svg { color: var(--social-favourite); }
+body:has(.feed-page) .feed-card-actions button[data-action='like'][aria-pressed='true'] .feed-bloom-petals,
+body:has(.feed-page) .feed-card-actions button[data-action='favourite'][aria-pressed='true'] .feed-bloom-petals { fill: currentColor; }
+body:has(.feed-page) .bottom-nav > a[aria-current='page'] {
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: #fff !important;
+  filter: none;
+}
+body:has(.feed-page) .bottom-nav > a[aria-current='page'] svg { color: #fff; }
+body:has(.feed-page) .feed-post-more > summary {
+  min-width: 42px;
+  min-height: 42px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #fff;
+  padding: 2px;
+}
+body:has(.feed-page) .feed-post-more > summary svg { width: 19px; height: 19px; color: #fff; }
+body:has(.feed-page) .feed-post-more > summary span { color: #fff; }
+body:has(.feed-page) .feed-state,
+body:has(.feed-page) .feed-empty {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #fff;
+}
+body:has(.feed-page) .feed-empty h2,
+body:has(.feed-page) .feed-empty > p,
+body:has(.feed-page) .feed-empty-kicker,
+body:has(.feed-page) .feed-empty-action { color: #fff; }
+body:has(.feed-page) .feed-error button {
+  border: 0;
+  border-bottom: 1px solid #35c765;
+  border-radius: 0;
+  background: transparent;
+  color: #fff;
+  padding-inline: 0;
+}
+
+.feed-avatar,
+.customer-profile-avatar,
+.profile-avatar,
+.profile-story-avatar,
+.profile-connection-avatar,
+.feed-comment-avatar,
+.account-profile-link {
+  overflow: hidden;
+  border-radius: 12px !important;
+}
+.feed-avatar img,
+.customer-profile-avatar img,
+.profile-avatar img,
+.profile-story-avatar img,
+.profile-connection-avatar img,
+.account-profile-link img {
+  border-radius: 10px !important;
+  object-fit: contain !important;
+  object-position: center;
+  background: transparent;
+}
+
+body:has(.feed-page) .feed-comments-panel {
+  border: 1px solid #244b2e !important;
+  border-radius: 12px !important;
+  background: #050706 !important;
+  color: #fff;
+  box-shadow: 0 12px 32px #0008 !important;
+  padding: 12px;
+}
+body:has(.feed-page) .feed-comments-panel > header {
+  min-height: 44px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #244b2e;
+  padding: 0 0 8px;
+}
+body:has(.feed-page) .feed-comments-panel .feed-comments-close {
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  min-height: 36px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #fff;
+  padding: 0;
+}
+body:has(.feed-page) .feed-comments-close svg { width: 20px; height: 20px; }
+body:has(.feed-page) .feed-comments-owner { display: block; width: 38px; height: 38px; }
+body:has(.feed-page) .feed-comments-owner .feed-avatar { width: 38px; height: 38px; }
+body:has(.feed-page) .feed-thread-log {
+  min-height: 0;
+  background-image: linear-gradient(90deg, #244b2e 1px, transparent 1px);
+  background-position: 4px 0;
+  background-size: 1px 100%;
+  padding: 8px 4px 12px 12px;
+}
+body:has(.feed-page) .feed-thread-log > article.feed-comment-node,
+body:has(.feed-page) .feed-thread-log > article.feed-comment-node.feed-comment-threaded {
+  border: 0;
+  border-bottom: 1px solid #26332a;
+  border-left: 1px solid #477952;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  margin: 6px 0;
+  padding: 10px 8px;
+}
+body:has(.feed-page) .feed-thread-log > article.feed-comment-node.feed-comment-threaded {
+  border-left-color: #779c7d;
+}
+body:has(.feed-page) .feed-thread-log > article.feed-comment-node::before,
+body:has(.feed-page) .feed-thread-log > article.feed-comment-node.feed-comment-threaded::before { display: none; content: none; }
+body:has(.feed-page) .feed-thread-log .feed-comment-main > div > .feed-comment-heading > strong,
+body:has(.feed-page) .feed-thread-log .feed-comment-main > div > p,
+body:has(.feed-page) .feed-comment-heading > span { color: #fff; }
+body:has(.feed-page) .feed-thread-log .feed-comment-main footer,
+body:has(.feed-page) .feed-thread-log .feed-comment-main footer > time { color: #fff; }
+body:has(.feed-page) .feed-thread-log .feed-comment-main footer > button,
+body:has(.feed-page) .feed-thread-log .feed-comment-more > summary {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #fff;
+  padding-inline: 4px;
+}
+body:has(.feed-page) .feed-thread-log .feed-comment-replies { border-left: 1px solid #31503a; }
+body:has(.feed-page) .feed-comment-form {
+  flex: 0 0 auto;
+  border-top: 1px solid #244b2e;
+  margin-top: auto;
+  padding-top: 8px;
+}
+body:has(.feed-page) .feed-comment-compose { position: relative; display: block; }
+body:has(.feed-page) .feed-comment-compose textarea {
+  min-height: 54px;
+  max-height: 120px;
+  resize: vertical;
+  border: 1px solid #394c3d;
+  border-radius: 10px;
+  background: #050706;
+  color: #fff;
+  padding: 8px 46px 8px 84px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+body:has(.feed-page) .feed-comment-compose textarea::placeholder { color: #fff; }
+body:has(.feed-page) .feed-comment-upload { bottom: 7px; left: 7px; gap: 3px; }
+body:has(.feed-page) .feed-comment-upload .composer-upload-comment > label {
+  width: 32px;
+  min-height: 32px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #fff;
+}
+body:has(.feed-page) .feed-comment-submit {
+  right: 7px;
+  bottom: 7px;
+  width: 34px;
+  min-width: 34px;
+  min-height: 34px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #fff;
+  padding: 0;
+}
+body:has(.feed-page) .feed-comment-submit svg { width: 18px; height: 18px; color: #fff; }
+
+@media (max-width: 767px) {
+  body:has(.feed-page) .feed-category-menu > summary { width: 100%; justify-content: space-between; padding-inline: 3px; }
+  body:has(.feed-page) .feed-category-menu > div.feed-category-popover {
+    position: fixed;
+    top: auto;
+    right: 10px;
+    bottom: calc(66px + env(safe-area-inset-bottom));
+    left: 10px;
+    width: auto;
+    max-height: min(70dvh, 560px);
+  }
+  body:has(.feed-page) .feed-comments-panel .feed-comment-compose textarea { min-height: 52px; }
+}

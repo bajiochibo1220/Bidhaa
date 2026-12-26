@@ -1,5 +1,15 @@
 # BidhaaLink build progress
 
+## Social feed visual finish (2026-12-26)
+
+- Reworked the feed’s desktop navigation into a solid bottom dock while retaining guest Login/Register in the header. Active feed navigation is white without a filled box; category, filter, refresh, and search controls are unboxed, and the category list remains fully scrollable on mobile.
+- Updated post Like/Favourite actions to stay white until selected, then use their distinct design-token colors. Changed More to an original vertical-dot icon and label.
+- Standardized profile/avatar frames in the feed to softly rounded rectangles and show the full uploaded image with `object-fit: contain`.
+- Simplified comments: black panel, thin dividers, linked post-owner avatar at the upper-right, icon-only close/send, no title/count/layout menu, and a smaller composer.
+- Raised the shared post-video limit to 500 MiB and eight hours, using the existing 20 MiB chunked uploader for large files. Audio remains capped at five minutes; upload UI, confirmation, post create/edit validation, and focused tests use shared limits.
+- Verification: web tests pass 12/12, repository lint/validation passes, web typecheck passes, and the production build generates 134 routes. Playwright viewport checks at 390×844 and 1366×768 report no horizontal overflow, one search field, a bottom desktop dock, and all 21 categories accessible from the mobile picker. The comment layout fixture measures 854 px feed + 500 px comments on desktop and fits within the 390 px mobile viewport.
+- Limitation: this workspace has no usable database or Cloudinary account credentials, so live feed/comment content and a real 500 MiB provider upload could not be exercised. The preview was not deployed because the requested workflow is commit-only. Playwright screenshots were reviewed in-session; the integrated browser screenshot exporter did not save page-viewport captures into `docs/proof/step-4/`.
+
 ## Architecture analysis completed (2026-12-25)
 
 - Produced source-anchored architecture artifacts under `.github/modernize/rearchitecture/artifacts/`.

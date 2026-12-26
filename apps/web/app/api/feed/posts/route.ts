@@ -37,7 +37,7 @@ async function verifyOwnedMedia(urls: readonly string[], ownerId: string, format
     const maxBytes = mediaFormat === 'photo' ? SOCIAL_MEDIA_LIMITS.imageBytes
       : mediaFormat === 'video' ? SOCIAL_MEDIA_LIMITS.videoBytes
         : mediaFormat === 'audio' ? SOCIAL_MEDIA_LIMITS.audioBytes : SOCIAL_MEDIA_LIMITS.documentBytes;
-    const maxDuration = mediaFormat === 'audio' ? 300 : SOCIAL_MEDIA_LIMITS.videoSeconds;
+    const maxDuration = mediaFormat === 'audio' ? SOCIAL_MEDIA_LIMITS.audioSeconds : SOCIAL_MEDIA_LIMITS.videoSeconds;
     if (!media || media.secureUrl !== url.toString() || media.bytes > maxBytes || (resourceType === 'video' && (media.duration === null || media.duration <= 0 || media.duration > maxDuration))) return false;
   }
   return true;
