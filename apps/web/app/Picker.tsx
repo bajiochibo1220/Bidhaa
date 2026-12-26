@@ -7,12 +7,13 @@ export interface PickerOption {
   readonly label: string;
 }
 
-export default function Picker({ label, value, options, onChange, triggerLabel }: {
+export default function Picker({ label, value, options, onChange, triggerLabel, showPopoverHeading = true }: {
   readonly label: string;
   readonly value: string;
   readonly options: readonly PickerOption[];
   readonly onChange: (value: string) => void;
   readonly triggerLabel?: string;
+  readonly showPopoverHeading?: boolean;
 }) {
   const detailsRef = useRef<HTMLDetailsElement>(null);
   const selected = options.find((option) => option.value === value) ?? options[0];
@@ -43,7 +44,7 @@ export default function Picker({ label, value, options, onChange, triggerLabel }
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
       </summary>
       <div className="shared-picker-options">
-        <header><strong>{label}</strong><button type="button" aria-label={`Close ${label} options`} onClick={() => { if (detailsRef.current) detailsRef.current.open = false; }}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header>
+        {showPopoverHeading && <header><strong>{label}</strong><button type="button" aria-label={`Close ${label} options`} onClick={() => { if (detailsRef.current) detailsRef.current.open = false; }}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header>}
         <div className="shared-picker-option-list" role="listbox" aria-label={label}>{options.map((option) => (
           <button type="button" role="option" aria-selected={value === option.value} key={option.value} onClick={() => {
             onChange(option.value);

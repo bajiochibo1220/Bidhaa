@@ -1183,13 +1183,13 @@ export default function HomePage() {
                   <label className="feed-search-label"><span className="sr-only">Search products or services</span><input value={query} onChange={(event) => { setQuery(event.target.value); setSearchResults(null); }} placeholder="Search products or services" /></label>
                   <button className="feed-search-submit" type="submit" aria-label="Search" title="Search" disabled={searching}><FeedIcon name="search"/></button>
                   <details className="feed-filter-details" ref={feedFilterRef} onKeyDown={(event) => { if (event.key === 'Escape') closeFeedFilters(); }}>
-                    <summary aria-label="Open feed filters"><FeedIcon name="more"/><span className="feed-filter-label">Filters</span>{(type !== 'all' || source !== 'all' || location || minPrice || maxPrice) && <i className="feed-filter-dot"/>}</summary>
+                    <summary aria-label="Open feed filters"><FeedIcon name="options"/><span className="feed-filter-label">Filters</span>{(type !== 'all' || source !== 'all' || location || minPrice || maxPrice) && <i className="feed-filter-dot"/>}</summary>
                     <div className="feed-filter-popover">
                       <header><strong>Feed filters</strong><button type="button" aria-label="Close feed filters" onClick={closeFeedFilters}><FeedIcon name="close"/></button></header>
-                      <div className="feed-filter-row"><Picker label="Content type" triggerLabel="Content type" value={type} options={typeOptions} onChange={(value) => { setType(value); closeFeedFilters(); }}/></div>
-                      <div className="feed-filter-row"><Picker label="Posted by" triggerLabel="Posted by" value={source} options={sourceOptions} onChange={(value) => { setSource(value); closeFeedFilters(); }}/></div>
+                      <div className="feed-filter-row"><Picker label="Content type" triggerLabel="Content type" showPopoverHeading={false} value={type} options={typeOptions} onChange={(value) => { setType(value); closeFeedFilters(); }}/></div>
+                      <div className="feed-filter-row"><Picker label="Posted by" triggerLabel="Posted by" showPopoverHeading={false} value={source} options={sourceOptions} onChange={(value) => { setSource(value); closeFeedFilters(); }}/></div>
                       <div className="feed-filter-row feed-location-filter">
-                        <Picker label="Town or city" triggerLabel="Town or city" value={locationOptions.some((option) => option.value === location) ? location : ''} options={locationOptions} onChange={(value) => { setLocation(value); closeFeedFilters(); }}/>
+                        <Picker label="Town or city" triggerLabel="Town or city" showPopoverHeading={false} value={locationOptions.some((option) => option.value === location) ? location : ''} options={locationOptions} onChange={(value) => { setLocation(value); closeFeedFilters(); }}/>
                       </div>
                       <fieldset><legend>Product price (KSh)</legend><label>Minimum<input type="number" min="0" max="10000000000" inputMode="numeric" value={minPrice} onChange={(event) => setMinPrice(event.target.value)}/></label><label>Maximum<input type="number" min="0" max="10000000000" inputMode="numeric" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)}/></label></fieldset>
                     </div>

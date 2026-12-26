@@ -1,5 +1,12 @@
 # BidhaaLink build progress
 
+## Social feed filter and desktop toolbar follow-up (2026-12-26)
+
+- Replaced the feed filter’s vertical dots with a horizontal slider-lines icon. The Content type, Posted by, and Town or city pickers keep their accessible labels but no longer repeat the same heading inside each option popover.
+- On desktop, moved the feed controls flush to the top and aligned the view tabs, category picker, search input, search action, filters, and refresh control in one compact row. The mobile layout remains unchanged apart from the requested icon and duplicate-heading fixes.
+- Verification: standalone runtime validation passed all five assertions; direct web tests passed 15/15. Playwright checks at 1366×768 and 1024×768 measured all desktop controls on one row with no horizontal overflow. At 390×844, each of the three filter pickers opened with no duplicate heading and the filter icon rendered as three horizontal lines.
+- Proof screenshots: [mobile filter](./proof/step-4/mobile-feed-filter-single-title-390x844.png) and [desktop toolbar](./proof/step-4/desktop-feed-toolbar-one-line-1366x768.png). The isolated database returns HTTP 500 for feed data, so these verify control layout and filtering UI rather than populated posts. No deployment or push was performed.
+
 ## Social feed dock, action rail, and avatar correction
 
 - Desktop feed tabs remain in the top controls row. On tablet and mobile, the tabs/category dock now meets the bottom navigation with no gap; its lower border is removed so the navigation separator is the only divider.
