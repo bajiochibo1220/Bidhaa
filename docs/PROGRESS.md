@@ -1,5 +1,13 @@
 # BidhaaLink build progress
 
+## Social feed mobile tabs, snapping, and search (2026-12-26)
+
+- Removed the boxed mobile feed-view dock treatment and enlarged its tab labels; the tab row now scrolls horizontally when labels do not fit. Mobile category selection remains in the feed filter picker.
+- Sized the mobile feed stream to the space above the tabs and bottom navigation, and made each post fill that stream with mandatory, stop-at-each-card vertical snapping.
+- Social search now submits through `/api/feed/search` and returns feed posts only. The endpoint validates a trimmed 1–120 character query and delegates to the feed API instead of the platform-wide posts/businesses/people search.
+- Local Playwright checks at 390×844 and 1366×768 confirmed no document-width overflow. At 390×844 the stream measured 691 px and all four searched posts measured exactly 691 px; searching “Ochieng” returned four posts and no businesses/people result collections. The desktop feed rendered five posts at 1366×768.
+- Proof screenshots: [mobile search at 390×844](./proof/step-4/feed-search-mobile-390x844.png) and [desktop feed at 1366×768](./proof/step-4/feed-search-desktop-1366x768.png). Web tests pass 15/15 and web typecheck passes. No account, post, or interaction writes were made. Deployed-preview verification was not performed; no deployment or push was performed.
+
 ## Social feed filter and desktop toolbar follow-up (2026-12-26)
 
 - Replaced the feed filter’s vertical dots with a horizontal slider-lines icon. The Content type, Posted by, and Town or city pickers keep their accessible labels but no longer repeat the same heading inside each option popover.

@@ -68,7 +68,6 @@ function isFeedSaveCollection(value: unknown): value is FeedSaveCollection {
   const collection = value as { id?: unknown; name?: unknown; isDefault?: unknown };
   return typeof collection.id === 'string' && typeof collection.name === 'string' && typeof collection.isDefault === 'boolean';
 }
-type SearchResults = { readonly posts: readonly Record<string, unknown>[]; readonly businesses: readonly Record<string, unknown>[]; readonly people: readonly Record<string, unknown>[] };
 type MentionSuggestion = { readonly id: string; readonly name: string };
 type FeedComment = {
   readonly id: string;
@@ -277,6 +276,7 @@ export default function HomePage() {
   const [category, setCategory] = useState('all');
   const [view, setView] = useState<'for_you' | 'following' | 'nearby' | 'trending'>('for_you');
   const [query, setQuery] = useState('');
+  const [appliedQuery, setAppliedQuery] = useState('');
   const [type, setType] = useState('all');
   const [source, setSource] = useState('all');
   const [loading, setLoading] = useState(true);
@@ -325,10 +325,6 @@ export default function HomePage() {
   const [retryToken, setRetryToken] = useState(0);
   const [descriptionOpen, setDescriptionOpen] = useState<string | null>(null);
   const [needsLogin, setNeedsLogin] = useState(false);
-  const [searchResults, setSearchResults] = useState<SearchResults | null>(null);
-  const [searchTab, setSearchTab] = useState<'posts' | 'businesses' | 'people'>('posts');
-  const [searching, setSearching] = useState(false);
-  const [searchError, setSearchError] = useState('');
   const [productQuantities, setProductQuantities] = useState<Record<string, number>>({});
   const loadMoreRef = useRef<HTMLDivElement>(null);
   const feedStreamRef = useRef<HTMLDivElement>(null);
@@ -940,16 +936,8 @@ export default function HomePage() {
 
   async function submitSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!query.trim()) { setSearchResults(null); setSearchError(''); setRetryToken((value) => value + 1); return; }
-    setSearching(true); setSearchError('');
-    try {
-      const response = await fetch(`/api/search?mode=all&q=${encodeURIComponent(query.trim())}`, { cache: 'no-store' });
-      const payload = await response.json() as { results?: SearchResults; error?: string };
-      if (!response.ok) throw new Error(payload.error ?? 'Search is temporarily unavailable.');
-      setSearchResults(payload.results ?? { posts: [], businesses: [], people: [] });
-      setSearchTab('posts');
-    } catch (cause) { setSearchError(cause instanceof Error ? cause.message : 'Search is temporarily unavailable.'); }
-    finally { setSearching(false); }
+    setAppliedQuery(query.trim());
+    setRetryToken((value) => value + 1);
   }
 
   const cardActions = (post: FeedPost): readonly string[] => {
@@ -985,7 +973,7 @@ export default function HomePage() {
     try {
       const params = new URLSearchParams({ limit: '10', view, cursor: nextCursor });
       if (category !== 'all') params.set('category', category);
-      if (query.trim()) params.set('query', query.trim());
+      if (appliedQuery) params.set('q', appliedQuery);
       if (type !== 'all') params.set('type', type);
       if (source !== 'all') params.set('source', source);
       if (location.trim()) params.set('location', location.trim());
@@ -993,14 +981,14 @@ export default function HomePage() {
       if (longitude !== undefined) params.set('lng', String(longitude));
       if (minPrice) params.set('minPrice', minPrice);
       if (maxPrice) params.set('maxPrice', maxPrice);
-      const response = await fetch(`/api/feed?${params.toString()}`);
+      const response = await fetch(`${appliedQuery ? '/api/feed/search' : '/api/feed'}?${params.toString()}`);
       const payload = await response.json() as { posts?: FeedPost[]; nextCursor?: string | null; error?: string };
       if (!response.ok) throw new Error(payload.error ?? 'More posts could not be loaded.');
       setPosts((current) => [...current, ...(payload.posts ?? []).filter((post) => !current.some((item) => item.id === post.id))]);
       setNextCursor(payload.nextCursor ?? null);
     } catch (cause) { setActionMessage(cause instanceof Error ? cause.message : 'More posts could not be loaded.'); }
     finally { loadingMoreRef.current = false; setLoadingMore(false); }
-  }, [category, loading, latitude, location, longitude, maxPrice, minPrice, nextCursor, query, source, type, view]);
+  }, [appliedQuery, category, loading, latitude, location, longitude, maxPrice, minPrice, nextCursor, source, type, view]);
 
   useEffect(() => {
     const target = loadMoreRef.current;
@@ -1041,13 +1029,13 @@ export default function HomePage() {
     const params = new URLSearchParams({ limit: '10' });
     params.set('view', view);
     if (category !== 'all') params.set('category', category);
-    if (query.trim()) params.set('query', query.trim());
+    if (appliedQuery) params.set('q', appliedQuery);
     if (type !== 'all') params.set('type', type);
     if (source !== 'all') params.set('source', source);
     if (location.trim()) params.set('location', location.trim());
     if (minPrice) params.set('minPrice', minPrice);
     if (maxPrice) params.set('maxPrice', maxPrice);
-    fetch(`/api/feed?${params.toString()}`)
+    fetch(`${appliedQuery ? '/api/feed/search' : '/api/feed'}?${params.toString()}`)
       .then(async (response) => {
         if (!response.ok) throw new Error((await response.json()).error ?? 'Unable to load the feed');
         return response.json() as Promise<{ posts?: FeedPost[]; nextCursor?: string | null; requiresLogin?: boolean }>;
@@ -1064,7 +1052,7 @@ export default function HomePage() {
     return () => {
       active = false;
     };
-  }, [category, view, query, type, source, location, latitude, longitude, minPrice, maxPrice, retryToken]);
+  }, [appliedQuery, category, view, type, source, location, latitude, longitude, minPrice, maxPrice, retryToken]);
 
   useEffect(() => {
     if (loading || posts.length === 0) return;
@@ -1180,12 +1168,13 @@ export default function HomePage() {
             <div className="feed-category-row">
               <div className="feed-toolbar">
                 <form className="feed-search-form" onSubmit={(event) => void submitSearch(event)}>
-                  <label className="feed-search-label"><span className="sr-only">Search products or services</span><input value={query} onChange={(event) => { setQuery(event.target.value); setSearchResults(null); }} placeholder="Search products or services" /></label>
-                  <button className="feed-search-submit" type="submit" aria-label="Search" title="Search" disabled={searching}><FeedIcon name="search"/></button>
+                  <label className="feed-search-label"><span className="sr-only">Search feed posts</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search posts, products or services" /></label>
+                  <button className="feed-search-submit" type="submit" aria-label="Search posts" title="Search posts"><FeedIcon name="search"/></button>
                   <details className="feed-filter-details" ref={feedFilterRef} onKeyDown={(event) => { if (event.key === 'Escape') closeFeedFilters(); }}>
                     <summary aria-label="Open feed filters"><FeedIcon name="options"/><span className="feed-filter-label">Filters</span>{(type !== 'all' || source !== 'all' || location || minPrice || maxPrice) && <i className="feed-filter-dot"/>}</summary>
                     <div className="feed-filter-popover">
                       <header><strong>Feed filters</strong><button type="button" aria-label="Close feed filters" onClick={closeFeedFilters}><FeedIcon name="close"/></button></header>
+                      <div className="feed-filter-row feed-mobile-category-filter"><Picker label="Category" triggerLabel="Category" showPopoverHeading={false} value={category} options={categoryOptions} onChange={(value) => { setCategory(value); closeFeedFilters(); }}/></div>
                       <div className="feed-filter-row"><Picker label="Content type" triggerLabel="Content type" showPopoverHeading={false} value={type} options={typeOptions} onChange={(value) => { setType(value); closeFeedFilters(); }}/></div>
                       <div className="feed-filter-row"><Picker label="Posted by" triggerLabel="Posted by" showPopoverHeading={false} value={source} options={sourceOptions} onChange={(value) => { setSource(value); closeFeedFilters(); }}/></div>
                       <div className="feed-filter-row feed-location-filter">
@@ -1194,7 +1183,7 @@ export default function HomePage() {
                       <fieldset><legend>Product price (KSh)</legend><label>Minimum<input type="number" min="0" max="10000000000" inputMode="numeric" value={minPrice} onChange={(event) => setMinPrice(event.target.value)}/></label><label>Maximum<input type="number" min="0" max="10000000000" inputMode="numeric" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)}/></label></fieldset>
                     </div>
                   </details>
-                  <button className="feed-refresh-button" type="button" aria-label="Refresh feed" onClick={() => { setQuery(''); setSearchResults(null); setRetryToken((value) => value + 1); }}><FeedIcon name="refresh"/></button>
+                  <button className="feed-refresh-button" type="button" aria-label="Refresh feed" onClick={() => { setQuery(''); setAppliedQuery(''); setRetryToken((value) => value + 1); }}><FeedIcon name="refresh"/></button>
                 </form>
               </div>
               <div className="feed-bottom-controls">
@@ -1229,22 +1218,18 @@ export default function HomePage() {
             </div>
           </div>
 
-          {searching && <div className="feed-state" role="status">Searching posts, businesses and people…</div>}
-          {searchError && <div className="feed-state feed-error" role="alert">{searchError}</div>}
-          {searchResults && !searching && <section className="feed-search-results" aria-label="Search results"><nav role="tablist" aria-label="Search result type">{(['posts', 'businesses', 'people'] as const).map((tab) => <button type="button" role="tab" aria-selected={searchTab === tab} key={tab} onClick={() => setSearchTab(tab)}>{tab[0]!.toUpperCase() + tab.slice(1)} <span>{searchResults[tab].length}</span></button>)}</nav><div>{searchResults[searchTab].length === 0 ? <p>No matching {searchTab} found. Try a different search.</p> : searchResults[searchTab].map((result, index) => <a key={String(result.id ?? index)} href={String(result.href ?? '#')}><strong>{String(result.name ?? result.title ?? 'BidhaaLink result')}</strong><span>{String(result.location ?? result.description ?? result.category ?? '')}</span></a>)}</div></section>}
-
-          {!searchResults && loading && <div className="feed-state feed-loading" role="status"><span className="feed-spinner" aria-hidden="true" />Finding your community…</div>}
-          {!searchResults && !loading && error && <div className="feed-state feed-error" role="alert"><strong>We couldn’t load the feed.</strong><span>{error}</span><button type="button" onClick={() => setRetryToken((value) => value + 1)}>Retry</button></div>}
+          {loading && <div className="feed-state feed-loading" role="status"><span className="feed-spinner" aria-hidden="true" />{appliedQuery ? 'Searching posts…' : 'Loading posts…'}</div>}
+          {!loading && error && <div className="feed-state feed-error" role="alert"><strong>We couldn’t load the feed.</strong><span>{error}</span><button type="button" onClick={() => setRetryToken((value) => value + 1)}>Retry</button></div>}
           {actionMessage && <p className="feed-interaction-status" role="status">{actionMessage}</p>}
-          {!searchResults && !loading && !error && posts.length === 0 && (
+          {!loading && !error && posts.length === 0 && (
             <div className="feed-empty" role="status">
               <div className="feed-empty-art" aria-hidden="true"><FeedIcon name="sparkle"/></div>
-              <h2>{needsLogin ? 'Sign in to see posts from people you follow' : view === 'nearby' && !location ? 'Choose a town or county to find nearby posts' : 'No posts to show yet'}</h2>
-              <p>{needsLogin ? 'You can browse all public posts without an account.' : 'Explore businesses and check back soon.'}</p>
-              {needsLogin ? <a href="/login" className="feed-empty-action">Sign in to continue <FeedIcon name="arrow"/></a> : <a href="/businesses" className="feed-empty-action">Explore businesses <FeedIcon name="arrow"/></a>}
+              <h2>{needsLogin ? 'Sign in to see posts from people you follow' : appliedQuery ? `No posts match “${appliedQuery}”` : view === 'nearby' && !location ? 'Choose a town or county to find nearby posts' : 'No posts to show yet'}</h2>
+              <p>{needsLogin ? 'You can browse all public posts without an account.' : appliedQuery ? 'Try a different search.' : 'Explore businesses and check back soon.'}</p>
+              {needsLogin ? <a href="/login" className="feed-empty-action">Sign in to continue <FeedIcon name="arrow"/></a> : !appliedQuery && <a href="/businesses" className="feed-empty-action">Explore businesses <FeedIcon name="arrow"/></a>}
             </div>
           )}
-          {!searchResults && !loading && !error && posts.length > 0 && (
+          {!loading && !error && posts.length > 0 && (
             <div ref={feedStreamRef} className="feed-stream" aria-label="Public social feed">
               {posts.map((post, postIndex) => (
                 <article className="feed-card" data-card-type={post.cardType ?? 'user-post'} key={post.id}>

@@ -5724,3 +5724,75 @@ body:has(.feed-page) .feed-card-actions button svg { width: 29px !important; hei
     font-size: 13px !important;
   }
 }
+
+.feed-mobile-category-filter { display: none; }
+
+@media (max-width: 1023px) {
+  body:has(.feed-page) .content-column:has(.feed-page) main {
+    height: calc(100dvh - 58px - 44px - env(safe-area-inset-bottom));
+  }
+  body:has(.feed-page) .content-column:has(.feed-page) main > .feed-page {
+    height: 100%;
+  }
+  body:has(.feed-page) .feed-bottom-controls {
+    box-sizing: border-box;
+    width: min(100vw, 720px) !important;
+    height: 44px;
+    min-height: 44px;
+    border: 0;
+    border-radius: 0;
+    background: #050706;
+    padding: 0 12px;
+    box-shadow: none;
+  }
+  body:has(.feed-page) .feed-bottom-controls .feed-tabs {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    height: 44px;
+    min-height: 44px;
+    flex: 1 1 auto;
+    justify-content: flex-start;
+    gap: 24px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scroll-padding-inline: 12px;
+    scroll-snap-type: x proximity;
+    touch-action: pan-x;
+    -webkit-overflow-scrolling: touch;
+  }
+  body:has(.feed-page) .feed-bottom-controls .feed-tabs button {
+    min-height: 44px;
+    flex: 0 0 auto;
+    padding: 0 4px;
+    font-size: 16px !important;
+    scroll-snap-align: start;
+  }
+  body:has(.feed-page) .feed-bottom-controls .feed-category-menu { display: none; }
+  body:has(.feed-page) .feed-stream {
+    gap: 0;
+    overscroll-behavior-y: contain;
+    scroll-padding-block: 0;
+    scroll-snap-type: y mandatory;
+  }
+  body:has(.feed-page) .feed-card {
+    flex: 0 0 100% !important;
+    height: 100% !important;
+    min-height: 100% !important;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+  .feed-mobile-category-filter { display: grid; }
+}
+
+@media (max-width: 767px) {
+  body:has(.feed-page) .content-column:has(.feed-page) main {
+    height: calc(100dvh - 54px - 44px - env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 350px) {
+  body:has(.feed-page) .feed-bottom-controls .feed-tabs { gap: 20px; }
+  body:has(.feed-page) .feed-bottom-controls .feed-tabs button { font-size: 15px !important; }
+}
