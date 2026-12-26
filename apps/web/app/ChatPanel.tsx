@@ -156,9 +156,9 @@ export default function ChatPanel({ open, onClose }: ChatPanelProps) {
       {open && (
         <section id="ai-chat-panel" className="chat-panel" role="dialog" aria-modal="false" aria-labelledby="chat-panel-title">
           <header>
+            <button className="chat-history-toggle" type="button" onClick={() => setHistoryOpen((value) => !value)} aria-label={historyOpen ? 'Close chat history' : 'Open chat history'} aria-expanded={historyOpen}><FeedIcon name="more"/></button>
             <h2 id="chat-panel-title" className="chat-title-mark"><FeedIcon name="sparkle"/><span className="sr-only">Ask BidhaaLink</span></h2>
             <div className="chat-header-actions">
-              <button type="button" onClick={() => setHistoryOpen((value) => !value)} aria-label={historyOpen ? 'Close chat history' : 'Open chat history'} aria-expanded={historyOpen}><FeedIcon name="list"/></button>
               <button type="button" onClick={onClose} aria-label="Close AI chat"><FeedIcon name="close"/></button>
             </div>
           </header>

@@ -970,7 +970,7 @@ export default function HomePage() {
   ];
   const locationOptions: readonly PickerOption[] = [
     { value: '', label: 'All locations' },
-    ...Array.from(new Set(posts.flatMap((post) => [post.locationLabel, post.landmark])
+    ...Array.from(new Set([...posts.flatMap((post) => [post.locationLabel, post.landmark]), location]
       .filter((value): value is string => typeof value === 'string' && Boolean(value.trim()))))
       .sort((left, right) => left.localeCompare(right))
       .map((value) => ({ value, label: value })),
@@ -1178,55 +1178,53 @@ export default function HomePage() {
         <div className="feed-main-column">
           <div className="feed-controls-card">
             <div className="feed-category-row">
-              <nav className="feed-tabs" aria-label="Feed view">
-                {(['for_you', 'following', 'nearby', 'trending'] as const).map((item) => (
-                  <button type="button" key={item} aria-pressed={view === item} onClick={() => {
-                    if (item === 'nearby' && typeof navigator.geolocation === 'undefined') {
-                      setLocation('Nairobi');
-                      setView(item);
-                    } else if (item === 'nearby') {
-                      navigator.geolocation.getCurrentPosition(
-                        (position) => { setLatitude(position.coords.latitude); setLongitude(position.coords.longitude); setView(item); },
-                        () => { setLocation('Nairobi'); setView(item); },
-                        { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 },
-                      );
-                    } else {
-                      setView(item);
-                    }
-                  }}>
-                    {item === 'for_you' ? 'For you' : item === 'nearby' ? 'Nearby' : item === 'following' ? 'Following' : 'Trending'}
-                  </button>
-                ))}
-              </nav>
-              <details className="feed-category-menu" ref={feedCategoryRef} onKeyDown={(event) => { if (event.key === 'Escape') closeFeedCategory(); }}>
-                <summary aria-label={`Categories: ${categoryOptions.find((option) => option.value === category)?.label ?? 'All categories'}`}><span>{categoryOptions.find((option) => option.value === category)?.label ?? 'All categories'}</span><FeedIcon name="chevron-down"/></summary>
-                <div className="feed-category-popover" role="group" aria-label="Feed categories">
-                  <header><strong>Choose a category</strong><button type="button" aria-label="Close categories" onClick={closeFeedCategory}><FeedIcon name="close"/></button></header>
-                  <div className="feed-category-options">{categoryOptions.map((option) => <button type="button" key={option.value} aria-pressed={category === option.value} onClick={() => { setCategory(option.value); closeFeedCategory(); }}>{option.label}</button>)}</div>
-                </div>
-              </details>
               <div className="feed-toolbar">
                 <form className="feed-search-form" onSubmit={(event) => void submitSearch(event)}>
                   <label className="feed-search-label"><span className="sr-only">Search products or services</span><input value={query} onChange={(event) => { setQuery(event.target.value); setSearchResults(null); }} placeholder="Search products or services" /></label>
                   <button className="feed-search-submit" type="submit" aria-label="Search" title="Search" disabled={searching}><FeedIcon name="search"/></button>
                   <details className="feed-filter-details" ref={feedFilterRef} onKeyDown={(event) => { if (event.key === 'Escape') closeFeedFilters(); }}>
-                    <summary aria-label="Feed filters"><FeedIcon name="filter"/><span className="feed-filter-label">Filters</span>{(type !== 'all' || source !== 'all' || location || minPrice || maxPrice) && <i className="feed-filter-dot"/>}</summary>
+                    <summary aria-label="Open feed filters"><FeedIcon name="more"/><span className="feed-filter-label">Filters</span>{(type !== 'all' || source !== 'all' || location || minPrice || maxPrice) && <i className="feed-filter-dot"/>}</summary>
                     <div className="feed-filter-popover">
                       <header><strong>Feed filters</strong><button type="button" aria-label="Close feed filters" onClick={closeFeedFilters}><FeedIcon name="close"/></button></header>
-                      <div className="feed-filter-row"><span>Content type</span><Picker label="Content type" value={type} options={typeOptions} onChange={(value) => { setType(value); closeFeedFilters(); }}/></div>
-                      <div className="feed-filter-row"><span>Posted by</span><Picker label="Posted by" value={source} options={sourceOptions} onChange={(value) => { setSource(value); closeFeedFilters(); }}/></div>
+                      <div className="feed-filter-row"><Picker label="Content type" triggerLabel="Content type" value={type} options={typeOptions} onChange={(value) => { setType(value); closeFeedFilters(); }}/></div>
+                      <div className="feed-filter-row"><Picker label="Posted by" triggerLabel="Posted by" value={source} options={sourceOptions} onChange={(value) => { setSource(value); closeFeedFilters(); }}/></div>
                       <div className="feed-filter-row feed-location-filter">
-                        <label htmlFor="feed-location-filter">Town or county</label>
-                        <div className="feed-location-filter-control">
-                          <input id="feed-location-filter" value={location} onChange={(event) => setLocation(event.target.value)} placeholder="Type a town or county" maxLength={120}/>
-                          <Picker label="Location suggestions" value={locationOptions.some((option) => option.value === location) ? location : ''} options={locationOptions} onChange={setLocation}/>
-                        </div>
+                        <Picker label="Town or city" triggerLabel="Town or city" value={locationOptions.some((option) => option.value === location) ? location : ''} options={locationOptions} onChange={(value) => { setLocation(value); closeFeedFilters(); }}/>
                       </div>
                       <fieldset><legend>Product price (KSh)</legend><label>Minimum<input type="number" min="0" max="10000000000" inputMode="numeric" value={minPrice} onChange={(event) => setMinPrice(event.target.value)}/></label><label>Maximum<input type="number" min="0" max="10000000000" inputMode="numeric" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)}/></label></fieldset>
                     </div>
                   </details>
                   <button className="feed-refresh-button" type="button" aria-label="Refresh feed" onClick={() => { setQuery(''); setSearchResults(null); setRetryToken((value) => value + 1); }}><FeedIcon name="refresh"/></button>
                 </form>
+              </div>
+              <div className="feed-bottom-controls">
+                <nav className="feed-tabs" aria-label="Feed view">
+                  {(['for_you', 'following', 'nearby', 'trending'] as const).map((item) => (
+                    <button type="button" key={item} aria-pressed={view === item} onClick={() => {
+                      if (item === 'nearby' && typeof navigator.geolocation === 'undefined') {
+                        setLocation('Nairobi');
+                        setView(item);
+                      } else if (item === 'nearby') {
+                        navigator.geolocation.getCurrentPosition(
+                          (position) => { setLatitude(position.coords.latitude); setLongitude(position.coords.longitude); setView(item); },
+                          () => { setLocation('Nairobi'); setView(item); },
+                          { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 },
+                        );
+                      } else {
+                        setView(item);
+                      }
+                    }}>
+                      {item === 'for_you' ? 'For you' : item === 'nearby' ? 'Nearby' : item === 'following' ? 'Following' : 'Trending'}
+                    </button>
+                  ))}
+                </nav>
+                <details className="feed-category-menu" ref={feedCategoryRef} onKeyDown={(event) => { if (event.key === 'Escape') closeFeedCategory(); }}>
+                  <summary aria-label={`Categories: ${categoryOptions.find((option) => option.value === category)?.label ?? 'All categories'}`}><span>{categoryOptions.find((option) => option.value === category)?.label ?? 'All categories'}</span><FeedIcon name="chevron-down"/></summary>
+                  <div className="feed-category-popover" role="group" aria-label="Feed categories">
+                    <header><strong>Choose a category</strong><button type="button" aria-label="Close categories" onClick={closeFeedCategory}><FeedIcon name="close"/></button></header>
+                    <div className="feed-category-options">{categoryOptions.map((option) => <button type="button" key={option.value} aria-pressed={category === option.value} onClick={() => { setCategory(option.value); closeFeedCategory(); }}>{option.label}</button>)}</div>
+                  </div>
+                </details>
               </div>
             </div>
           </div>

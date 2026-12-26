@@ -1,5 +1,14 @@
 # BidhaaLink build progress
 
+## Social feed dock and comment-thread follow-up
+
+- Replaced the separate mobile feed-view and category rows with one compact card above the bottom navigation; the search, submit, filter-menu, and refresh controls remain together at the top.
+- Simplified filter triggers to their fixed labels plus arrows, changed the location filter to a town/city picker, and reduced the category popup dimensions. The selected filter remains available in the picker’s accessible label.
+- Reserved a fixed action-rail slot for reactions so like counts do not move other post actions. Comment panels now occupy the space below the top search controls and above bottom navigation, with the feed dock hidden while comments are open.
+- Applied avatar-aligned, thin thread connectors to nested comments as well as top-level comments. Moved the chat-history toggle to the left side of the chat header and widened the history column on desktop and phones.
+- Verification: standalone runtime validation passed all five plan assertions; web tests pass 15/15 and web typecheck passes. The local page and filter/comment controls were checked read-only in the browser accessibility tree.
+- Limitation: browser CDP screenshot capture timed out, and this workspace has no Playwright package installed. No 390×844 or 1366×768 proof screenshots were produced; mobile visual layout is therefore not screenshot-verified. No public post, comment, login, deployment, or push was performed.
+
 ## Social feed reliability and responsive layout (2026-12-26)
 
 - Video confirmation no longer reports an eight-hour limit when Cloudinary has not finished returning duration metadata. Temporary processing responses are retryable; the eight-hour rejection is reserved for videos actually over the limit. The same retry path is used by post and profile-photo uploads.
