@@ -5640,3 +5640,87 @@ body:has(.feed-page) .feed-card-actions {
 }
 body:has(.feed-page) .feed-card-actions button { width: 52px !important; }
 body:has(.feed-page) .feed-card-actions button svg { width: 29px !important; height: 29px !important; }
+
+@media (max-width: 1023px) {
+  body:has(.feed-page) .feed-bottom-controls {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    padding: 0 8px;
+    box-shadow: none;
+  }
+  body:has(.feed-page) .feed-bottom-controls .feed-tabs {
+    justify-content: flex-start;
+    gap: 14px;
+    overscroll-behavior-inline: contain;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+  }
+  body:has(.feed-page) .feed-bottom-controls .feed-tabs button {
+    min-height: 40px;
+    padding-right: 4px;
+    padding-left: 4px;
+    font-size: 14px;
+    scroll-snap-align: start;
+  }
+  body:has(.feed-page) .feed-bottom-controls .feed-category-menu > summary {
+    min-height: 40px;
+    padding-right: 4px;
+    padding-left: 4px;
+    font-size: 14px !important;
+  }
+  body:has(.feed-page) .feed-bottom-controls .feed-category-menu > summary span {
+    max-width: 108px;
+  }
+  body:has(.feed-page) .feed-stream {
+    padding-block: 0;
+    scroll-padding-block: 0;
+    scroll-snap-type: y mandatory;
+  }
+  body:has(.feed-page) .feed-card {
+    box-sizing: border-box;
+    flex: 0 0 100% !important;
+    width: 100%;
+    height: 100% !important;
+    min-height: 100% !important;
+    max-height: 100%;
+    overflow: hidden;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+}
+
+@media (max-width: 767px) {
+  body:has(.feed-page) .feed-card > .feed-media-backdrop {
+    height: 100%;
+    object-fit: cover;
+  }
+  body:has(.feed-page) .feed-media-frame {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    display: grid;
+    overflow: hidden;
+    background: transparent;
+  }
+  body:has(.feed-page) .feed-media-frame > img.feed-media-main,
+  body:has(.feed-page) .feed-media-frame > video {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain !important;
+    object-position: center;
+  }
+}
+
+@media (max-width: 350px) {
+  body:has(.feed-page) .feed-bottom-controls .feed-tabs { gap: 12px; }
+  body:has(.feed-page) .feed-bottom-controls .feed-tabs button,
+  body:has(.feed-page) .feed-bottom-controls .feed-category-menu > summary {
+    font-size: 13px !important;
+  }
+}
