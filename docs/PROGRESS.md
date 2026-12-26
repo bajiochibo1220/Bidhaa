@@ -1,5 +1,14 @@
 # BidhaaLink build progress
 
+## Social feed reliability and responsive layout (2026-12-26)
+
+- Video confirmation no longer reports an eight-hour limit when Cloudinary has not finished returning duration metadata. Temporary processing responses are retryable; the eight-hour rejection is reserved for videos actually over the limit. The same retry path is used by post and profile-photo uploads.
+- Profile settings now list the accounts the customer has blocked or muted and provide working Unblock and Unmute actions through authenticated endpoints. Each list has loading, empty, and error states.
+- The mobile/tablet feed keeps search, filter, and refresh in one top row and moves feed views and category selection above the bottom navigation. The action rail is inset, full media/avatar images are preserved over blurred backdrops, and the AI panel sits above feed controls.
+- Reduced Cloudinary image payloads with automatic format/quality and size-bounded delivery transformations. Saved AI chat history is fetched only when the chat is opened, avoiding an unauthenticated chat request on every feed visit.
+- Verification: web typecheck passes; web tests pass 15/15; repository lint, production build, and home-route probe pass in standalone runtime validation (5/5 assertions). The runtime validator's test-count parser did not recognize the test reporter output, so the suite was independently run and counted. A separate local homepage request returned HTTP 200. The local feed API returned HTTP 500 with the isolated fixture database, so database-backed feed and moderation behavior were not exercised.
+- Limitation: integrated browser automation timed out connecting over CDP and no local Playwright package was installed, so 390×844 and 1366×768 proof screenshots could not be captured. No live accounts or media were changed, and no deployment or push was performed.
+
 ## Social feed and chat UX follow-up (2026-12-26)
 
 - Enlarged the mobile category picker and aligned the category, search, refresh, and filter controls without surrounding boxes. The search icon submits the query; location remains free-typed with suggestions drawn from currently loaded posts. Added a thin separator between controls and the feed.

@@ -34,16 +34,17 @@ const DEMO_HEADERS = {
   'x-bidhaalink-role': 'public',
 };
 
-export function useAIChat() {
+export function useAIChat(enabled: boolean) {
   const [threadId, setThreadId] = useState<string | null>(() => typeof window === 'undefined' ? null : window.sessionStorage.getItem('bidhaalink-ai-thread'));
   const [threads, setThreads] = useState<readonly AIChatThread[]>([]);
   const [messages, setMessages] = useState<readonly AIChatMessage[]>([]);
   const [streamText, setStreamText] = useState('');
   const [loading, setLoading] = useState(false);
-  const [initializing, setInitializing] = useState(true);
+  const [initializing, setInitializing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const initialThreadId = useRef(threadId);
+  const initializedRef = useRef(false);
 
   const authHeaders = useCallback(() => ({
     ...DEMO_HEADERS,
@@ -71,8 +72,10 @@ export function useAIChat() {
   }, [authHeaders]);
 
   useEffect(() => {
-    let cancelled = false;
+    if (!enabled || initializedRef.current) return;
+    initializedRef.current = true;
     const initialize = async () => {
+      setInitializing(true);
       setLoading(true);
       try {
         await listChats();
@@ -80,15 +83,12 @@ export function useAIChat() {
       } catch (cause) {
         setError(cause instanceof Error ? cause.message : 'Could not load chats');
       } finally {
-        if (!cancelled) {
-          setLoading(false);
-          setInitializing(false);
-        }
+        setLoading(false);
+        setInitializing(false);
       }
     };
     void initialize();
-    return () => { cancelled = true; };
-  }, [listChats, openChat]);
+  }, [enabled, listChats, openChat]);
 
   const send = useCallback(async (content: string, attachments: readonly string[] = []): Promise<boolean> => {
     const normalized = content.trim();
@@ -190,7 +190,7 @@ export function useAIChat() {
     messages,
     streamText,
     loading,
-    initializing,
+    initializing: enabled && (!initializedRef.current || initializing),
     error,
     send,
     newChat,

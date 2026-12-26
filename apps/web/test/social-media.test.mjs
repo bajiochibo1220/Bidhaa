@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { getSocialMediaKind, SOCIAL_MEDIA_LIMITS, socialPostFormatFromUpload } from '../../../domains/social-platform/src/media/index.ts';
 import { validateUserPostDraft } from '../../../domains/social-platform/src/feed/index.ts';
+import { confirmSocialAsset, getCloudinaryImageDeliveryUrl } from '../app/social-media.ts';
 import { uploadSocialAsset } from '../app/social-upload.ts';
 
 test('classifies supported social upload extensions by Cloudinary resource type', () => {
@@ -25,6 +26,51 @@ test('feed video and audio upload limits are shared across clients and APIs', ()
   assert.equal(SOCIAL_MEDIA_LIMITS.documentBytes, 50 * 1024 * 1024);
   assert.equal(SOCIAL_MEDIA_LIMITS.commentImageBytes, 20 * 1024 * 1024);
   assert.equal(SOCIAL_MEDIA_LIMITS.commentDocumentBytes, 50 * 1024 * 1024);
+});
+
+test('Cloudinary feed images are resized without cropping and non-Cloudinary URLs stay unchanged', () => {
+  assert.equal(
+    getCloudinaryImageDeliveryUrl('https://res.cloudinary.com/sample/image/upload/v123/bidhaalink/photo.jpg', 1280),
+    'https://res.cloudinary.com/sample/image/upload/f_auto,q_auto:eco,w_1280,h_1280,c_limit/v123/bidhaalink/photo.jpg',
+  );
+  const externalImage = 'https://images.example.test/profile.jpg';
+  assert.equal(getCloudinaryImageDeliveryUrl(externalImage, 160), externalImage);
+});
+
+test('media confirmation retries transient provider-processing responses', async () => {
+  const originalFetch = globalThis.fetch;
+  let attempts = 0;
+  globalThis.fetch = async () => {
+    attempts += 1;
+    return attempts === 1
+      ? Response.json({ code: 'MEDIA_PROCESSING', error: 'Still processing.' }, { status: 503 })
+      : Response.json({ mediaUrl: 'https://res.cloudinary.com/sample/video/upload/v1/post.mp4', resourceType: 'video' });
+  };
+  try {
+    const asset = await confirmSocialAsset({ publicId: 'bidhaalink/social/post', resourceType: 'video' });
+    assert.equal(asset.resourceType, 'video');
+    assert.equal(attempts, 2);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('media confirmation does not retry a real video-duration rejection', async () => {
+  const originalFetch = globalThis.fetch;
+  let attempts = 0;
+  globalThis.fetch = async () => {
+    attempts += 1;
+    return Response.json({ error: 'Videos can be up to eight hours long.' }, { status: 400 });
+  };
+  try {
+    await assert.rejects(
+      confirmSocialAsset({ publicId: 'bidhaalink/social/post', resourceType: 'video' }),
+      /Videos can be up to eight hours long\./u,
+    );
+    assert.equal(attempts, 1);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
 
 test('customer post validation accepts audio and document attachment formats', () => {

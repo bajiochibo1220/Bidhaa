@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent } from 'react';
 import FeedIcon from './FeedIcon';
+import { getCloudinaryImageDeliveryUrl } from './social-media';
 import FeedMediaUpload from './FeedMediaUpload';
 import Picker, { type PickerOption } from './Picker';
 import {
@@ -107,6 +108,15 @@ function isFeedReactionSummary(value: unknown): value is FeedReactionSummary {
     });
 }
 
+function FeedAvatar({ src, name }: { readonly src: string | null; readonly name: string }) {
+  const imageUrl = src ? getCloudinaryImageDeliveryUrl(src, 160) : null;
+  return <span className="feed-avatar" aria-hidden="true">
+    {imageUrl
+      ? <><img className="feed-avatar-backdrop" src={imageUrl} alt="" decoding="async"/><img className="feed-avatar-main" src={imageUrl} alt="" decoding="async"/></>
+      : <span className="feed-avatar-initial">{name.trim().slice(0, 1).toUpperCase() || 'B'}</span>}
+  </span>;
+}
+
 function FeedMedia({ post, onDoubleLike, onView, preload = false }: { readonly post: FeedPost; readonly onDoubleLike: () => void; readonly onView: () => void; readonly preload?: boolean }) {
   const [index, setIndex] = useState(0);
   const [muted, setMuted] = useState(true);
@@ -117,7 +127,7 @@ function FeedMedia({ post, onDoubleLike, onView, preload = false }: { readonly p
   useEffect(() => { onViewRef.current = onView; }, [onView]);
   const media = (post.mediaUrls?.length ? post.mediaUrls : post.mediaUrl ? [post.mediaUrl] : []).filter((item) => {
     try { return new URL(item).protocol === 'https:'; } catch { return false; }
-  });
+  }).map((item) => post.format === 'photo' ? getCloudinaryImageDeliveryUrl(item, 1280) : item);
   const current = media[Math.min(index, Math.max(0, media.length - 1))];
 
   useEffect(() => {
@@ -1195,24 +1205,28 @@ export default function HomePage() {
                   <div className="feed-category-options">{categoryOptions.map((option) => <button type="button" key={option.value} aria-pressed={category === option.value} onClick={() => { setCategory(option.value); closeFeedCategory(); }}>{option.label}</button>)}</div>
                 </div>
               </details>
-              <details className="feed-filter-details" ref={feedFilterRef} onKeyDown={(event) => { if (event.key === 'Escape') closeFeedFilters(); }}>
-                <summary aria-label="Feed filters"><FeedIcon name="filter"/><span className="feed-filter-label">Filters</span>{(type !== 'all' || source !== 'all' || location || minPrice || maxPrice) && <i className="feed-filter-dot"/>}</summary>
-                <div className="feed-filter-popover">
-                  <header><strong>Feed filters</strong><button type="button" aria-label="Close feed filters" onClick={closeFeedFilters}><FeedIcon name="close"/></button></header>
-                  <div className="feed-filter-row"><span>Content type</span><Picker label="Content type" value={type} options={typeOptions} onChange={(value) => { setType(value); closeFeedFilters(); }}/></div>
-                  <div className="feed-filter-row"><span>Posted by</span><Picker label="Posted by" value={source} options={sourceOptions} onChange={(value) => { setSource(value); closeFeedFilters(); }}/></div>
-                  <div className="feed-filter-row feed-location-filter">
-                    <label htmlFor="feed-location-filter">Town or county</label>
-                    <div className="feed-location-filter-control">
-                      <input id="feed-location-filter" value={location} onChange={(event) => setLocation(event.target.value)} placeholder="Type a town or county" maxLength={120}/>
-                      <Picker label="Location suggestions" value={locationOptions.some((option) => option.value === location) ? location : ''} options={locationOptions} onChange={setLocation}/>
-                    </div>
-                  </div>
-                  <fieldset><legend>Product price (KSh)</legend><label>Minimum<input type="number" min="0" max="10000000000" inputMode="numeric" value={minPrice} onChange={(event) => setMinPrice(event.target.value)}/></label><label>Maximum<input type="number" min="0" max="10000000000" inputMode="numeric" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)}/></label></fieldset>
-                </div>
-              </details>
               <div className="feed-toolbar">
-                <form className="feed-search-form" onSubmit={(event) => void submitSearch(event)}><label className="feed-search-label"><span className="sr-only">Search products or services</span><input value={query} onChange={(event) => { setQuery(event.target.value); setSearchResults(null); }} placeholder="Search products or services" /></label><button className="feed-search-submit" type="submit" aria-label="Search" title="Search" disabled={searching}><FeedIcon name="search"/></button><button className="feed-refresh-button" type="button" aria-label="Refresh feed" onClick={() => { setQuery(''); setSearchResults(null); setRetryToken((value) => value + 1); }}><FeedIcon name="refresh"/></button></form>
+                <form className="feed-search-form" onSubmit={(event) => void submitSearch(event)}>
+                  <label className="feed-search-label"><span className="sr-only">Search products or services</span><input value={query} onChange={(event) => { setQuery(event.target.value); setSearchResults(null); }} placeholder="Search products or services" /></label>
+                  <button className="feed-search-submit" type="submit" aria-label="Search" title="Search" disabled={searching}><FeedIcon name="search"/></button>
+                  <details className="feed-filter-details" ref={feedFilterRef} onKeyDown={(event) => { if (event.key === 'Escape') closeFeedFilters(); }}>
+                    <summary aria-label="Feed filters"><FeedIcon name="filter"/><span className="feed-filter-label">Filters</span>{(type !== 'all' || source !== 'all' || location || minPrice || maxPrice) && <i className="feed-filter-dot"/>}</summary>
+                    <div className="feed-filter-popover">
+                      <header><strong>Feed filters</strong><button type="button" aria-label="Close feed filters" onClick={closeFeedFilters}><FeedIcon name="close"/></button></header>
+                      <div className="feed-filter-row"><span>Content type</span><Picker label="Content type" value={type} options={typeOptions} onChange={(value) => { setType(value); closeFeedFilters(); }}/></div>
+                      <div className="feed-filter-row"><span>Posted by</span><Picker label="Posted by" value={source} options={sourceOptions} onChange={(value) => { setSource(value); closeFeedFilters(); }}/></div>
+                      <div className="feed-filter-row feed-location-filter">
+                        <label htmlFor="feed-location-filter">Town or county</label>
+                        <div className="feed-location-filter-control">
+                          <input id="feed-location-filter" value={location} onChange={(event) => setLocation(event.target.value)} placeholder="Type a town or county" maxLength={120}/>
+                          <Picker label="Location suggestions" value={locationOptions.some((option) => option.value === location) ? location : ''} options={locationOptions} onChange={setLocation}/>
+                        </div>
+                      </div>
+                      <fieldset><legend>Product price (KSh)</legend><label>Minimum<input type="number" min="0" max="10000000000" inputMode="numeric" value={minPrice} onChange={(event) => setMinPrice(event.target.value)}/></label><label>Maximum<input type="number" min="0" max="10000000000" inputMode="numeric" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)}/></label></fieldset>
+                    </div>
+                  </details>
+                  <button className="feed-refresh-button" type="button" aria-label="Refresh feed" onClick={() => { setQuery(''); setSearchResults(null); setRetryToken((value) => value + 1); }}><FeedIcon name="refresh"/></button>
+                </form>
               </div>
             </div>
           </div>
@@ -1236,10 +1250,10 @@ export default function HomePage() {
             <div ref={feedStreamRef} className="feed-stream" aria-label="Public social feed">
               {posts.map((post, postIndex) => (
                 <article className="feed-card" data-card-type={post.cardType ?? 'user-post'} key={post.id}>
-                  {post.format === 'photo' && (post.mediaUrls?.[0] ?? post.mediaUrl) && <img className="feed-media-backdrop" src={post.mediaUrls?.[0] ?? post.mediaUrl ?? ''} alt="" aria-hidden="true" loading={postIndex === 0 ? 'eager' : 'lazy'} decoding="async" />}
+                  {post.format === 'photo' && (post.mediaUrls?.[0] ?? post.mediaUrl) && <img className="feed-media-backdrop" src={getCloudinaryImageDeliveryUrl(post.mediaUrls?.[0] ?? post.mediaUrl ?? '', 1280)} alt="" aria-hidden="true" loading={postIndex === 0 ? 'eager' : 'lazy'} decoding="async" />}
                   <div className="feed-post-seller">
                     <header className="feed-card-author">
-                      <a className="feed-avatar-link" href={getFeedAuthorHref(post)} aria-label={`View ${post.authorName} profile`} onClick={(event) => { event.preventDefault(); saveAndNavigate(getFeedAuthorHref(post)); }}><span className="feed-avatar" aria-hidden="true">{post.authorAvatarUrl ? <img src={post.authorAvatarUrl} alt=""/> : post.authorName.trim().slice(0, 1).toUpperCase() || 'B'}</span></a>
+                      <a className="feed-avatar-link" href={getFeedAuthorHref(post)} aria-label={`View ${post.authorName} profile`} onClick={(event) => { event.preventDefault(); saveAndNavigate(getFeedAuthorHref(post)); }}><FeedAvatar src={post.authorAvatarUrl ?? null} name={post.authorName}/></a>
                       <div className="feed-author-meta"><button className="feed-author-link" type="button" onClick={() => saveAndNavigate(getFeedAuthorHref(post))}><strong>{post.authorName}</strong></button>{post.authorVerified && <span className="feed-verified" aria-label="Verified business">Verified</span>}<span className="feed-post-time">{formatPostTime(post.createdAt)}{(post.locationLabel || post.landmark) ? ` · ${post.landmark ?? post.locationLabel}` : ''}</span></div>
                     </header>
                     <div className="feed-commerce-actions">
@@ -1316,7 +1330,7 @@ export default function HomePage() {
             <header>
               <button className="feed-comments-close" type="button" aria-label="Close comments" onClick={() => setActivePanel(null)}><FeedIcon name="close"/></button>
               <a className="feed-comments-owner" href={getFeedAuthorHref(selectedPost)} aria-label={`View ${selectedPost.authorName} profile`}>
-                <span className="feed-avatar" aria-hidden="true">{selectedPost.authorAvatarUrl ? <img src={selectedPost.authorAvatarUrl} alt=""/> : selectedPost.authorName.trim().slice(0, 1).toUpperCase() || 'B'}</span>
+                <FeedAvatar src={selectedPost.authorAvatarUrl ?? null} name={selectedPost.authorName}/>
               </a>
             </header>
             {commentError && <p role="alert">{commentError}</p>}

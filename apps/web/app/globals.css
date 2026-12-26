@@ -5146,3 +5146,133 @@ main:has(.notifications-page) {
   .chat-panel-content.is-history-open { grid-template-columns: minmax(110px, 35%) minmax(0, 1fr); }
   .chat-history-row .chat-history-action { padding-inline: 3px; }
 }
+
+.feed-card-actions { right: max(12px, env(safe-area-inset-right)) !important; }
+.feed-avatar { position: relative; isolation: isolate; border-radius: 12px !important; background: #101411 !important; }
+.feed-avatar-backdrop {
+  position: absolute !important;
+  z-index: 0;
+  inset: -4px;
+  width: calc(100% + 8px) !important;
+  height: calc(100% + 8px) !important;
+  object-fit: cover !important;
+  filter: blur(7px);
+  opacity: .68;
+  transform: scale(1.08);
+}
+.feed-avatar-main { position: relative !important; z-index: 1; width: 100% !important; height: 100% !important; object-fit: contain !important; object-position: center !important; }
+.feed-avatar-initial { position: relative; z-index: 1; }
+.feed-avatar-link { border-radius: 12px !important; }
+.account-moderated-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.account-moderated-list li { min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line); padding: 8px 0; }
+.account-moderated-list li > span { min-width: 0; display: grid; gap: 3px; overflow-wrap: anywhere; }
+.account-moderated-list li small { color: var(--muted); }
+.account-moderated-list li button { min-height: 38px; flex: 0 0 auto; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); padding: 7px 12px; }
+.account-moderated-list li button:disabled { cursor: wait; opacity: .65; }
+.chat-panel { z-index: 1000 !important; }
+.chat-panel > header { position: relative; z-index: 2; background: #080d09; }
+.chat-panel .chat-header-actions button:last-child { width: 40px; min-width: 40px; min-height: 40px; }
+
+@media (max-width: 1023px) {
+  body:has(.feed-page) .feed-category-row { display: block !important; }
+  body:has(.feed-page) .feed-controls-card { z-index: 120; border-bottom: 1px solid #2a302c; background: #050706; padding: 0 10px; }
+  body:has(.feed-page) .feed-category-row > .feed-tabs {
+    position: fixed;
+    z-index: 450;
+    right: 0;
+    bottom: calc(58px + 48px + env(safe-area-inset-bottom));
+    left: 0;
+    min-height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(10px, 4vw, 24px);
+    overflow-x: auto;
+    margin: 0;
+    border: 0;
+    background: #050706;
+    padding: 0 10px;
+    scrollbar-width: none;
+  }
+  body:has(.feed-page) .feed-category-row > .feed-tabs::-webkit-scrollbar { display: none; }
+  body:has(.feed-page) .feed-category-row > .feed-tabs button { min-height: 40px; flex: 0 0 auto; color: #fff; font-size: 13px; }
+  body:has(.feed-page) .feed-category-row > .feed-tabs button[aria-pressed="true"] { color: #fff; font-weight: 750; }
+  body:has(.feed-page) .feed-category-row > .feed-category-menu {
+    position: fixed;
+    z-index: 450;
+    right: 0;
+    bottom: calc(58px + env(safe-area-inset-bottom));
+    left: 0;
+    width: 100%;
+    min-width: 0;
+    height: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #050706;
+    padding: 2px 12px 4px;
+  }
+  body:has(.feed-page) .feed-category-menu > summary {
+    min-width: 0;
+    min-height: 38px;
+    justify-content: center;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: #fff;
+    padding: 4px 10px;
+    font-size: 13px;
+  }
+  body:has(.feed-page) .feed-category-menu[open] > .feed-category-popover {
+    position: fixed !important;
+    z-index: 500;
+    top: auto !important;
+    right: 10px;
+    bottom: calc(58px + 46px + 48px + env(safe-area-inset-bottom));
+    left: 10px;
+    width: min(620px, calc(100vw - 20px));
+    max-height: min(58dvh, 480px);
+    grid-template-rows: auto minmax(0, 1fr);
+    margin-inline: auto;
+  }
+  body:has(.feed-page) .feed-category-options { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  body:has(.feed-page) .feed-category-row > .feed-toolbar { display: block; width: 100%; min-width: 0; margin: 0; }
+  body:has(.feed-page) .feed-toolbar { padding: 5px 0; }
+  body:has(.feed-page) .feed-search-form { display: grid; grid-template-columns: minmax(0, 1fr) 40px 40px 40px; gap: 4px; }
+  body:has(.feed-page) .feed-search-form .feed-search-label { min-width: 0; display: flex; align-items: center; border: 0; border-bottom: 1px solid #258148; border-radius: 0; background: transparent; padding: 0 8px; }
+  body:has(.feed-page) .feed-search-label input { width: 100%; min-width: 0; min-height: 40px; border: 0; border-radius: 0; outline: 0; background: transparent; box-shadow: none; color: #fff; padding: 6px 0; }
+  body:has(.feed-page) .feed-search-label input::placeholder { color: #fff; opacity: .82; }
+  body:has(.feed-page) .feed-search-submit,
+  body:has(.feed-page) .feed-filter-details > summary,
+  body:has(.feed-page) .feed-refresh-button { width: 40px; min-width: 40px; min-height: 40px; display: grid; place-items: center; border: 0; border-radius: 0; background: transparent; color: #fff; padding: 0; }
+  body:has(.feed-page) .feed-search-submit svg,
+  body:has(.feed-page) .feed-filter-details > summary svg,
+  body:has(.feed-page) .feed-refresh-button svg { width: 21px; height: 21px; }
+  body:has(.feed-page) .feed-filter-details { position: relative; width: 40px; min-width: 40px; }
+  body:has(.feed-page) .feed-filter-details > summary { overflow: visible; font-size: 0; }
+  body:has(.feed-page) .feed-filter-details > summary .feed-filter-label { display: none; }
+  body:has(.feed-page) .feed-filter-popover {
+    position: absolute !important;
+    z-index: 520;
+    top: calc(100% + 8px) !important;
+    right: -44px;
+    width: min(300px, calc(100vw - 20px));
+    max-height: calc(100dvh - 180px);
+    overflow: auto;
+  }
+  body:has(.feed-page) .feed-stream { padding-bottom: calc(96px + env(safe-area-inset-bottom)); scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+  body:has(.feed-page) .feed-card-actions { right: max(12px, env(safe-area-inset-right)) !important; width: 52px !important; }
+  body:has(.feed-page) .feed-card-actions button { width: 48px !important; min-height: 46px !important; }
+  body:has(.feed-page) .feed-media-frame > img.feed-media-main,
+  body:has(.feed-page) .feed-media-frame > video { object-fit: contain !important; object-position: center; }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  body:has(.feed-page) .feed-category-row > .feed-tabs,
+  body:has(.feed-page) .feed-category-row > .feed-category-menu {
+    right: auto;
+    left: 50%;
+    width: min(calc(100vw - 32px), 760px);
+    transform: translateX(-50%);
+  }
+}

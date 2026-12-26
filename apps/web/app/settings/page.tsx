@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { customerLocationFields, emptyCustomerLocation, type CustomerLocation } from '../customer-location';
+import { confirmSocialAsset } from '../social-media';
 import { uploadSocialAsset } from '../social-upload';
 
 type AccountProfile = {
@@ -14,6 +15,12 @@ type AccountProfile = {
   readonly showPhone: boolean;
   readonly location: CustomerLocation;
   readonly showLocation: boolean;
+};
+
+type ModeratedAccount = {
+  readonly id: string;
+  readonly username: string | null;
+  readonly fullName: string;
 };
 
 export default function SettingsPage() {
@@ -30,6 +37,11 @@ export default function SettingsPage() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [blockedAccounts, setBlockedAccounts] = useState<readonly ModeratedAccount[]>([]);
+  const [mutedAccounts, setMutedAccounts] = useState<readonly ModeratedAccount[]>([]);
+  const [moderationLoading, setModerationLoading] = useState(true);
+  const [moderationError, setModerationError] = useState('');
+  const [moderationSaving, setModerationSaving] = useState<string | null>(null);
 
   async function loadProfile() {
     setLoading(true);
@@ -57,7 +69,33 @@ export default function SettingsPage() {
     }
   }
 
-  useEffect(() => { void loadProfile(); }, []);
+  async function loadModeration() {
+    setModerationLoading(true);
+    setModerationError('');
+    try {
+      const [blockedResponse, mutedResponse] = await Promise.all([
+        fetch('/api/feed/block', { cache: 'no-store' }),
+        fetch('/api/feed/mute', { cache: 'no-store' }),
+      ]);
+      if (blockedResponse.status === 401 || mutedResponse.status === 401) {
+        window.location.assign('/login?next=%2Fsettings');
+        return;
+      }
+      const [blockedResult, mutedResult] = await Promise.all([
+        blockedResponse.json() as Promise<{ accounts?: readonly ModeratedAccount[]; error?: string }>,
+        mutedResponse.json() as Promise<{ accounts?: readonly ModeratedAccount[]; error?: string }>,
+      ]);
+      if (!blockedResponse.ok || !mutedResponse.ok) throw new Error(blockedResult.error ?? mutedResult.error ?? 'Your blocked and muted accounts could not be loaded.');
+      setBlockedAccounts(blockedResult.accounts ?? []);
+      setMutedAccounts(mutedResult.accounts ?? []);
+    } catch (cause) {
+      setModerationError(cause instanceof Error ? cause.message : 'Your blocked and muted accounts could not be loaded.');
+    } finally {
+      setModerationLoading(false);
+    }
+  }
+
+  useEffect(() => { void loadProfile(); void loadModeration(); }, []);
   useEffect(() => {
     if (loading || !window.location.hash) return;
     document.getElementById(window.location.hash.slice(1))?.scrollIntoView({ block: 'start' });
@@ -77,9 +115,7 @@ export default function SettingsPage() {
       if (!response.ok || !signed.uploadUrl || !signed.apiKey || !signed.signature || signed.resourceType !== 'image' || !signed.publicId || !signed.parameters) throw new Error(signed.error ?? 'Profile photo upload could not be prepared.');
       const publicId = await uploadSocialAsset({ uploadUrl: signed.uploadUrl, file, apiKey: signed.apiKey, signature: signed.signature, parameters: signed.parameters });
       if (publicId !== signed.publicId) throw new Error('Profile photo upload could not be verified.');
-      const confirmedResponse = await fetch('/api/feed/media/confirm', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ publicId, resourceType: 'image' }) });
-      const confirmed = await confirmedResponse.json() as { mediaUrl?: string; error?: string };
-      if (!confirmedResponse.ok || !confirmed.mediaUrl) throw new Error(confirmed.error ?? 'Profile photo upload could not be verified.');
+      const confirmed = await confirmSocialAsset({ publicId, resourceType: 'image' });
       const saveResponse = await fetch('/api/account/profile', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ avatarUrl: confirmed.mediaUrl }) });
       const saved = await saveResponse.json() as { profile?: AccountProfile; error?: string };
       if (!saveResponse.ok || !saved.profile) throw new Error(saved.error ?? 'Profile photo could not be saved.');
@@ -119,10 +155,31 @@ export default function SettingsPage() {
     }
   }
 
+  async function updateModeration(kind: 'block' | 'mute', account: ModeratedAccount) {
+    const itemKey = `${kind}:${account.id}`;
+    setModerationSaving(itemKey);
+    setModerationError('');
+    try {
+      const response = await fetch(`/api/feed/${kind}`, {
+        method: 'DELETE',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(kind === 'block' ? { blockedId: account.id } : { mutedId: account.id }),
+      });
+      const result = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(result.error ?? `This account could not be ${kind === 'block' ? 'unblocked' : 'unmuted'}.`);
+      if (kind === 'block') setBlockedAccounts((current) => current.filter((item) => item.id !== account.id));
+      else setMutedAccounts((current) => current.filter((item) => item.id !== account.id));
+    } catch (cause) {
+      setModerationError(cause instanceof Error ? cause.message : `This account could not be ${kind === 'block' ? 'unblocked' : 'unmuted'}.`);
+    } finally {
+      setModerationSaving(null);
+    }
+  }
+
   return <section className="account-settings" aria-labelledby="account-settings-title">
     <header><p className="eyebrow">Your account</p><h1 id="account-settings-title">Profile and privacy</h1><p>Choose what people can see when they visit your profile.</p></header>
     <nav className="account-settings-nav" aria-label="Profile settings sections">
-      <a href="#profile-photo">Profile photo</a><a href="#public-profile-settings">Public profile</a><a href="#contact-privacy-settings">Contact privacy</a><a href="#location-privacy-settings">Location privacy</a>
+      <a href="#profile-photo">Profile photo</a><a href="#public-profile-settings">Public profile</a><a href="#contact-privacy-settings">Contact privacy</a><a href="#location-privacy-settings">Location privacy</a><a href="#blocked-accounts-settings">Blocked accounts</a><a href="#muted-accounts-settings">Muted accounts</a>
     </nav>
     {loading ? <p role="status">Loading your settings…</p> : error && !profile ? <div><p className="auth-message" role="alert">{error}</p><button className="feed-return" type="button" onClick={() => void loadProfile()}>Try again</button></div> : profile ? <form className="account-settings-form" onSubmit={(event) => void save(event)}>
       <section id="public-profile-settings"><h2>Public profile</h2><label id="profile-photo">Profile photo {avatarUrl && <img className="account-avatar-preview" src={avatarUrl} alt="Current profile" width="64" height="64"/>}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={avatarBusy} onChange={(event) => void uploadAvatar(event.target.files?.[0])}/></label><small>{avatarBusy ? 'Uploading profile photo…' : 'JPEG, PNG or WebP · up to 20 MB'}</small><label>Username<input autoComplete="username" minLength={3} maxLength={30} pattern="[A-Za-z0-9_]+" required value={username} onChange={(event) => setUsername(event.target.value.toLowerCase())} aria-describedby="username-help" /></label><small id="username-help">Your username is always public. Use 3–30 letters, numbers, or underscores.</small><label>Bio <span className="auth-optional">optional</span><textarea maxLength={240} value={bio} onChange={(event) => setBio(event.target.value)} /></label><small>{bio.length}/240 characters</small><a href={`/u/${encodeURIComponent(profile.username)}`}>View your public profile</a></section>
@@ -133,6 +190,13 @@ export default function SettingsPage() {
         ))}</div>
         <label className="account-privacy-toggle"><input type="checkbox" checked={showLocation} onChange={(event) => setShowLocation(event.target.checked)} />Show my location on my public profile</label>
       </section>
+      <section id="blocked-accounts-settings"><h2>Blocked accounts</h2><p>Unblock an account to allow its posts to appear in your feed again.</p>
+        {moderationLoading ? <p role="status">Loading blocked accounts…</p> : moderationError ? <p>Blocked accounts could not be loaded.</p> : blockedAccounts.length ? <ul className="account-moderated-list">{blockedAccounts.map((account) => <li key={account.id}><span><strong>{account.fullName}</strong>{account.username && <small>@{account.username}</small>}</span><button type="button" disabled={moderationSaving === `block:${account.id}`} onClick={() => void updateModeration('block', account)}>{moderationSaving === `block:${account.id}` ? 'Unblocking…' : 'Unblock'}</button></li>)}</ul> : <p>You have no blocked accounts.</p>}
+      </section>
+      <section id="muted-accounts-settings"><h2>Muted accounts</h2><p>Unmute an account to include its posts in your feed again.</p>
+        {moderationLoading ? <p role="status">Loading muted accounts…</p> : moderationError ? <p>Muted accounts could not be loaded.</p> : mutedAccounts.length ? <ul className="account-moderated-list">{mutedAccounts.map((account) => <li key={account.id}><span><strong>{account.fullName}</strong>{account.username && <small>@{account.username}</small>}</span><button type="button" disabled={moderationSaving === `mute:${account.id}`} onClick={() => void updateModeration('mute', account)}>{moderationSaving === `mute:${account.id}` ? 'Unmuting…' : 'Unmute'}</button></li>)}</ul> : <p>You have no muted accounts.</p>}
+      </section>
+      {moderationError && <p role="alert" className="auth-message">{moderationError}<button type="button" onClick={() => void loadModeration()}>Try again</button></p>}
       {error && <p role="alert" className="auth-message">{error}</p>}{message && <p role="status" className="account-settings-success">{message}</p>}
       <footer><button className="auth-primary" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save settings'}</button></footer>
     </form> : null}

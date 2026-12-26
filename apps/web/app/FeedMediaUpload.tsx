@@ -2,6 +2,7 @@
 
 import { useState, type ChangeEvent } from 'react';
 import { SOCIAL_MEDIA_LIMITS } from '../../../domains/social-platform/src/media/index.ts';
+import { confirmSocialAsset } from './social-media';
 import { uploadSocialAsset } from './social-upload';
 
 const IMAGE_MIME_TYPES: Readonly<Record<string, string>> = Object.freeze({ jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif' });
@@ -67,9 +68,7 @@ export default function FeedMediaUpload({ format, mediaUrls, onChange, onBusyCha
         if (!signResponse.ok || !signed.uploadUrl || !signed.apiKey || !signed.signature || !signed.resourceType || !signed.publicId || !signed.parameters) throw new Error(signed.error ?? 'Media upload could not be prepared.');
         const uploadedPublicId = await uploadSocialAsset({ uploadUrl: signed.uploadUrl, file, apiKey: signed.apiKey, signature: signed.signature, parameters: signed.parameters, onProgress: (percent) => setProgress(`Uploading ${index + 1} of ${files.length} · ${percent}%…`) });
         if (uploadedPublicId !== signed.publicId) throw new Error('The uploaded file could not be verified.');
-        const confirmResponse = await fetch('/api/feed/media/confirm', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ publicId: signed.publicId, resourceType: signed.resourceType, ...(purpose === 'comment' ? { purpose } : {}) }) });
-        const confirmed = await confirmResponse.json() as { mediaUrl?: string; error?: string };
-        if (!confirmResponse.ok || !confirmed.mediaUrl) throw new Error(confirmed.error ?? 'The uploaded file could not be verified.');
+        const confirmed = await confirmSocialAsset({ publicId: signed.publicId, resourceType: signed.resourceType, ...(purpose === 'comment' ? { purpose } : {}) });
         uploaded.push(confirmed.mediaUrl);
       }
       const attachmentLabel = purpose === 'comment' ? `comment attachment${uploaded.length === 1 ? '' : 's'}` : format === 'video' ? 'video' : uploaded.length === 1 ? format === 'file' ? 'document' : 'image' : 'images';

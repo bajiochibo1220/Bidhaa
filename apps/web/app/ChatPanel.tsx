@@ -37,7 +37,7 @@ export default function ChatPanel({ open, onClose }: ChatPanelProps) {
   const [validation, setValidation] = useState('');
   const [voiceListening, setVoiceListening] = useState(false);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
-  const chat = useAIChat();
+  const chat = useAIChat(open);
   const canSpeakLatest = Boolean(chat.streamText) || chat.messages.some((message) => message.role === 'assistant');
 
   useEffect(() => {
