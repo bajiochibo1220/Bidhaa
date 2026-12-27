@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode, type TouchEvent as ReactTo
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import ChatPanel from './ChatPanel';
+import { DEFAULT_CATEGORIES } from '../../../packages/shared-kernel/src/category-registry/index.ts';
 
 interface AppShellProps {
   children: ReactNode;
@@ -16,6 +17,7 @@ const iconPaths: Readonly<Record<string, ReactNode>> = {
   jobs: <><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18M10 12v2h4v-2"/></>,
   messages: <><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-4.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 4H13a8.5 8.5 0 0 1 8 7.5"/><path d="M8 10h8M8 14h5"/></>,
   notifications: <><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></>,
+  filter: <><path d="M4 6h16M7 12h10m-7 6h4"/></>,
   search: <><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></>,
   login: <><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></>,
   register: <><circle cx="9" cy="8" r="4"/><path d="M3 21v-2a6 6 0 0 1 12 0v2M19 8v6M16 11h6"/></>,
@@ -87,6 +89,12 @@ function AccountControl({ currentUser }: {
 
 export default function AppShell({ children }: AppShellProps) {
   const [chatOpen, setChatOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [categoryOpen, setCategoryOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<readonly { title: string; detail: string; href: string; kind: string }[]>([]);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [searchError, setSearchError] = useState('');
   const pathname = usePathname() ?? '/';
   const router = useRouter();
   const swipeStart = useRef<{ x: number; y: number; target: EventTarget | null } | null>(null);
@@ -103,6 +111,89 @@ export default function AppShell({ children }: AppShellProps) {
   }, []);
 
   const isCommunityPage = pathname === '/' || pathname.startsWith('/businesses');
+  const businessSearch = pathname.startsWith('/businesses');
+
+  useEffect(() => {
+    const query = searchQuery.trim();
+    if (!searchOpen || !query) {
+      setSearchResults([]);
+      setSearchError('');
+      setSearchLoading(false);
+      return;
+    }
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => {
+      setSearchLoading(true);
+      setSearchError('');
+      const scope = businessSearch ? '&scope=businesses' : '';
+      fetch(`/api/search?q=${encodeURIComponent(query)}${scope}`, { cache: 'no-store', signal: controller.signal })
+        .then(async (response) => {
+          const payload: unknown = await response.json();
+          if (!response.ok) {
+            const message = typeof payload === 'object' && payload !== null && 'error' in payload && typeof payload.error === 'string'
+              ? payload.error
+              : 'Search is temporarily unavailable.';
+            throw new Error(message);
+          }
+          return payload;
+        })
+        .then((payload: unknown) => {
+          if (typeof payload !== 'object' || payload === null || !('results' in payload) || typeof payload.results !== 'object' || payload.results === null) {
+            throw new Error('Search results could not be read.');
+          }
+          const data = payload.results as Record<string, unknown>;
+          const collections: readonly [string, string][] = businessSearch
+            ? [['businesses', 'Business']]
+            : [['posts', 'Post'], ['people', 'Person'], ['businesses', 'Business']];
+          const items = collections.flatMap(([key, kind]) => {
+            const values = data[key];
+            if (!Array.isArray(values)) return [];
+            return values.flatMap((item) => {
+              if (typeof item !== 'object' || item === null) return [];
+              const record = item as Record<string, unknown>;
+              const title = typeof record.title === 'string' ? record.title : typeof record.name === 'string' ? record.name : '';
+              const href = typeof record.href === 'string' ? record.href : '';
+              if (!title || !href || !href.startsWith('/')) return [];
+              const detail = typeof record.description === 'string'
+                ? record.description
+                : typeof record.location === 'string'
+                  ? record.location
+                  : typeof record.category === 'string'
+                    ? record.category
+                    : kind;
+              return [{ title, detail, href, kind }];
+            });
+          });
+          setSearchResults(items);
+        })
+        .catch((cause: unknown) => {
+          if (!controller.signal.aborted) {
+            setSearchResults([]);
+            setSearchError(cause instanceof Error ? cause.message : 'Search is temporarily unavailable.');
+          }
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setSearchLoading(false);
+        });
+    }, 250);
+    return () => {
+      window.clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [businessSearch, searchOpen, searchQuery]);
+
+  useEffect(() => {
+    if (!searchOpen && !categoryOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setSearchOpen(false);
+        setCategoryOpen(false);
+      }
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [categoryOpen, searchOpen]);
+
   return (
     <div
       className="app-shell"
@@ -157,36 +248,15 @@ export default function AppShell({ children }: AppShellProps) {
           <Link href="/jobs" aria-current={pathname.startsWith('/jobs') ? 'page' : undefined}><Icon name="jobs"/><span>Jobs</span></Link>
           <Link href="/inbox" aria-current={pathname.startsWith('/inbox') ? 'page' : undefined}><Icon name="messages"/><span>Messages</span></Link>
           <Link href="/notifications" aria-current={pathname.startsWith('/notifications') ? 'page' : undefined}><Icon name="notifications"/><span>Notifications</span></Link>
+          {!currentUser && <>
+            <Link className="guest-login-link" href="/login"><Icon name="login"/><span>Login</span></Link>
+            <Link className="guest-register-link" href="/register"><Icon name="register"/><span>Register</span></Link>
+          </>}
         </nav>
       </header>
-      <header className="mobile-top-nav" aria-label="Mobile account and updates">
-        <div className="mobile-account-control">
-          <AccountControl currentUser={currentUser}/>
-        </div>
-        <nav className="mobile-top-shortcuts" aria-label="Your updates">
-          <Link href="/jobs" aria-label="Jobs" aria-current={pathname.startsWith('/jobs') ? 'page' : undefined}><Icon name="jobs"/></Link>
-          <Link href="/inbox" aria-label="Messages" aria-current={pathname.startsWith('/inbox') ? 'page' : undefined}><Icon name="messages"/></Link>
-          <Link href="/notifications" aria-label="Notifications" aria-current={pathname.startsWith('/notifications') ? 'page' : undefined}><Icon name="notifications"/></Link>
-        </nav>
-      </header>
-      {isCommunityPage && (
-        <header className="social-community-header" aria-label={pathname === '/' ? 'Social navigation' : 'Marketplace navigation'}>
-          <div className="social-community-account"><AccountControl currentUser={currentUser}/></div>
-          {pathname === '/' && (
-            <nav className="social-feed-tabs" aria-label="Social feed views">
-              <Link href="/?view=following">Following</Link>
-              <Link href="/?view=friends">Friends</Link>
-              <Link href="/" aria-current="page">For You</Link>
-            </nav>
-          )}
-          {pathname === '/' && <Link className="social-feed-search" href="/search" aria-label="Search"><Icon name="search"/></Link>}
-          <nav aria-label="Community destinations">
-            <Link href="/businesses" aria-label="Businesses"><Icon name="business"/></Link>
-            <Link href="/inbox" aria-label="Inbox"><Icon name="messages"/></Link>
-            <Link href="/notifications" aria-label="Notifications"><Icon name="notifications"/></Link>
-          </nav>
-        </header>
-      )}
+      {pathname === '/' && <nav className="feed-overlay-tabs" aria-label="Social feed views">
+        <Link href="/?view=following">Following</Link><Link href="/?view=friends">Friends</Link><Link href="/" aria-current="page">For You</Link>
+      </nav>}
       <div className={pathname === '/' ? 'content-column home-content-column' : 'content-column'}>
         {!isCommunityPage && <nav className="community-return-nav" aria-label="Return to Social or Businesses">
           {communityDestinations.map(({ href, label, icon }) => <Link key={href} href={href}><Icon name={icon}/><span>{label}</span></Link>)}
@@ -195,15 +265,36 @@ export default function AppShell({ children }: AppShellProps) {
       </div>
 
       <nav className="bottom-nav" aria-label="Main navigation">
-        <Link href="/" aria-label="Home" aria-current={pathname === '/' ? 'page' : undefined}><Icon name="social" /></Link>
-        <Link href="/businesses" aria-label="Explore" aria-current={pathname.startsWith('/businesses') ? 'page' : undefined}><Icon name="search" /></Link>
-        <Link href="/create" aria-label="Create"><Icon name="plus" /></Link>
-        <Link href="/inbox" aria-label="Inbox" aria-current={pathname.startsWith('/inbox') ? 'page' : undefined}><Icon name="messages" /></Link>
+        <Link href="/" aria-label="Social Feed" aria-current={pathname === '/' ? 'page' : undefined}><Icon name="social" /><span>Social</span></Link>
+        <Link href="/businesses" aria-label="Businesses" aria-current={pathname.startsWith('/businesses') ? 'page' : undefined}><Icon name="business" /><span>Businesses</span></Link>
+        <button type="button" aria-label="Ask BidhaaLink" aria-expanded={chatOpen} onClick={() => setChatOpen(true)}><Icon name="wand" /><span>Ask</span></button>
+        <button type="button" aria-label="Search" aria-expanded={searchOpen} onClick={() => { setSearchOpen(true); setCategoryOpen(false); }}><Icon name="search" /><span>Search</span></button>
+        <button type="button" aria-label="Browse categories" aria-expanded={categoryOpen} onClick={() => { setCategoryOpen(true); setSearchOpen(false); }}><Icon name="filter" /><span>Categories</span></button>
+        <Link href="/inbox" aria-label="Inbox" aria-current={pathname.startsWith('/inbox') ? 'page' : undefined}><Icon name="messages" /><span>Inbox</span></Link>
         {currentUser
-          ? <Link href={`/profile/${encodeURIComponent(currentUser.id)}`} aria-label="Me"><Icon name="user" /></Link>
-          : <Link href="/login" aria-label="Me"><Icon name="user" /></Link>}
+          ? <Link href={`/profile/${encodeURIComponent(currentUser.id)}`} aria-label="Me"><Icon name="user" /><span>Me</span></Link>
+          : <Link href="/login" aria-label="Me"><Icon name="user" /><span>Me</span></Link>}
       </nav>
 
+      {searchOpen && <div className="shell-overlay-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setSearchOpen(false); }}>
+        <section className="shell-search-panel" role="dialog" aria-modal="true" aria-labelledby="shell-search-title">
+          <header><h2 id="shell-search-title">{businessSearch ? 'Search businesses' : 'Search BidhaaLink'}</h2><button type="button" aria-label="Close search" onClick={() => setSearchOpen(false)}><Icon name="close"/></button></header>
+          <label><span className="sr-only">Search query</span><input autoFocus type="search" value={searchQuery} maxLength={120} placeholder={businessSearch ? 'Businesses, services, categories' : 'Posts, people, businesses'} onChange={(event) => setSearchQuery(event.target.value)} /></label>
+          <div className="shell-search-results" aria-live="polite">
+            {searchLoading && <p role="status">Searching…</p>}
+            {!searchLoading && searchError && <p role="alert">{searchError}</p>}
+            {!searchLoading && !searchError && searchQuery.trim() && searchResults.length === 0 && <p role="status">No matching results yet.</p>}
+            {!searchQuery.trim() && <p>Enter a name, topic, or service to search.</p>}
+            {searchResults.map((item) => <Link key={`${item.kind}:${item.href}`} href={item.href} onClick={() => setSearchOpen(false)}><span>{item.kind}</span><strong>{item.title}</strong><small>{item.detail}</small></Link>)}
+          </div>
+        </section>
+      </div>}
+      {categoryOpen && <div className="shell-overlay-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setCategoryOpen(false); }}>
+        <section className="shell-category-panel" role="dialog" aria-modal="true" aria-labelledby="shell-category-title">
+          <header><h2 id="shell-category-title">Browse businesses</h2><button type="button" aria-label="Close categories" onClick={() => setCategoryOpen(false)}><Icon name="close"/></button></header>
+          <div>{DEFAULT_CATEGORIES.map((category) => <Link key={category.id} href={`/businesses/${encodeURIComponent(category.slug)}`} onClick={() => setCategoryOpen(false)}><Icon name={category.icon}/><span>{category.name}</span></Link>)}</div>
+        </section>
+      </div>}
       <ChatPanel open={chatOpen} onClose={() => setChatOpen(false)} />
     </div>
   );

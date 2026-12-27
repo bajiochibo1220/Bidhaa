@@ -2,12 +2,12 @@
 
 ## Social and marketplace fixed-shell refactor (2026-12-27)
 
-- Added a fixed community header for Social and Businesses with a circular account avatar, briefcase, inbox and notification controls.
-- Refactored Social to full-screen snapping media, overlaid white top tabs/search, pure-white side actions, edge-to-edge media and fixed bottom navigation behavior.
-- Added a fixed marketplace marquee, fixed bottom search/category controls, scroll-contained category listings and a five-item bottom navigation shell.
-- Added circular/center-cropped account avatar presentation and removed community divider lines.
-- Web typecheck passes, all 15 web tests pass, and the production build generates all 134 routes.
-- Browser screenshots, deployed preview verification and database-backed live flow testing remain not performed because no browser page is shared and no usable database credentials are available for runtime data.
+- Added the fixed black shared header and seven-action bottom dock, with accessible labels, guest login/register links on desktop, contextual search, category browsing, and the Ask BidhaaLink dialog.
+- Refactored Social for full-screen snapped media, white action icons/counts, overlaid tabs and captions, and a compact fixed Echoes panel. Businesses now has a fixed marquee, independently scrolling category sections, and no embedded static search/filter controls.
+- Verified the fixed header/footer, responsive layout, marketplace marquee, and modal entry points in the local browser; checked mobile/tablet/desktop widths for horizontal overflow. The local feed returned posts; protected AI history and some post-view requests return 401 without a signed-in session.
+- Standalone runtime validation passed all five assertions: lint, typecheck, tests, production build, and the home-route probe. Direct web tests previously passed 15/15. The runtime test-count parser could not identify the test framework/count.
+- Local proof screenshots at the requested 390×844 and 1366×768 sizes could not be saved reliably: the browser's persisted screenshot files contained a scaled-down app in a blank canvas, so those invalid captures were not retained as proof. Browser screenshot attachments showed the rendered pages, but the saved-file requirement remains incomplete.
+- Deployed-preview verification was not performed. The user requested commit-only; nothing was pushed or deployed.
 
 ## Account navigation and Echoes correction (2026-12-26)
 

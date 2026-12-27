@@ -1,57 +1,10 @@
 'use client';
 
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { DEFAULT_CATEGORIES } from '../../../../packages/shared-kernel/src/category-registry/index.ts';
-import FeedIcon from '../FeedIcon';
-import Picker from '../Picker';
 import type { DirectoryEntity } from '../useAggregation';
 
 const categories = [...DEFAULT_CATEGORIES].sort((a, b) => a.order - b.order);
-const categoryOptions = [{ value: '', label: 'All categories' }, ...categories.map(({ slug, name }) => ({ value: slug, label: name }))];
-
-interface BusinessSearchResult {
-  readonly id: string;
-  readonly name: string;
-  readonly category: string;
-  readonly location: string;
-  readonly specialties: readonly string[];
-  readonly verified: boolean;
-  readonly href: string;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
-}
-
-function parseBusinessSearchResults(payload: unknown): readonly BusinessSearchResult[] {
-  if (!isRecord(payload) || !isRecord(payload.results) || !Array.isArray(payload.results.businesses)) {
-    throw new Error('Business search is temporarily unavailable. Please try again.');
-  }
-  return payload.results.businesses.map((item): BusinessSearchResult => {
-    if (
-      !isRecord(item) ||
-      typeof item.id !== 'string' ||
-      typeof item.name !== 'string' ||
-      typeof item.category !== 'string' ||
-      typeof item.location !== 'string' ||
-      typeof item.verified !== 'boolean' ||
-      typeof item.href !== 'string' ||
-      !Array.isArray(item.specialties) ||
-      !item.specialties.every((specialty) => typeof specialty === 'string')
-    ) {
-      throw new Error('Business search is temporarily unavailable. Please try again.');
-    }
-    return {
-      id: item.id,
-      name: item.name,
-      category: item.category,
-      location: item.location,
-      specialties: item.specialties,
-      verified: item.verified,
-      href: item.href,
-    };
-  });
-}
 
 function textAttribute(entity: DirectoryEntity, key: string): string | undefined {
   const value = entity.attributes?.[key];
@@ -181,65 +134,6 @@ function CategorySection({ category }: { readonly category: (typeof categories)[
 }
 
 export default function BusinessExplorer() {
-  const [searchTerm, setSearchTerm] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState('');
-  const [submittedSearch, setSubmittedSearch] = useState({ query: '', requestId: 0 });
-  const [searchResults, setSearchResults] = useState<readonly BusinessSearchResult[]>([]);
-  const [searchLoading, setSearchLoading] = useState(false);
-  const [searchError, setSearchError] = useState('');
-  const appliedSearch = submittedSearch.query;
-  const visibleSearchResults = categoryFilter
-    ? searchResults.filter((business) => business.category === categoryFilter)
-    : searchResults;
-
-  useEffect(() => {
-    if (!appliedSearch) return;
-    const controller = new AbortController();
-    let timedOut = false;
-    const timeout = window.setTimeout(() => {
-      timedOut = true;
-      controller.abort();
-    }, 15_000);
-    setSearchLoading(true);
-    setSearchError('');
-    fetch(`/api/search?scope=businesses&q=${encodeURIComponent(appliedSearch)}`, { cache: 'no-store', signal: controller.signal })
-      .then(async (response) => {
-        let payload: unknown;
-        try {
-          payload = await response.json();
-        } catch {
-          throw new Error('Business search is temporarily unavailable. Please try again.');
-        }
-        if (!response.ok) throw new Error('Business search is temporarily unavailable. Please try again.');
-        return parseBusinessSearchResults(payload);
-      })
-      .then(setSearchResults)
-      .catch(() => {
-        if (!controller.signal.aborted || timedOut) {
-          setSearchError(timedOut ? 'Business search is taking too long. Please try again.' : 'Business search is temporarily unavailable. Please try again.');
-        }
-      })
-      .finally(() => {
-        window.clearTimeout(timeout);
-        if (!controller.signal.aborted || timedOut) setSearchLoading(false);
-      });
-    return () => {
-      window.clearTimeout(timeout);
-      controller.abort();
-    };
-  }, [appliedSearch, submittedSearch.requestId]);
-
-  const submitSearch = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const query = searchTerm.trim();
-    setSubmittedSearch((current) => ({ query, requestId: current.requestId + 1 }));
-    if (!query) {
-      setSearchResults([]);
-      setSearchError('');
-      setSearchLoading(false);
-    }
-  };
-
   return (
     <>
       <div className="business-marquee" role="heading" aria-level={1}>
@@ -248,68 +142,9 @@ export default function BusinessExplorer() {
           <span aria-hidden="true">Find a business for what you need</span>
         </div>
       </div>
-      <section className="business-controls-card" aria-label="Business search and filters">
-        <div className="business-controls-row">
-          <form className="business-search-form" role="search" onSubmit={submitSearch}>
-            <label className="business-search-label">
-              <span className="sr-only">Search businesses</span>
-              <input type="search" value={searchTerm} maxLength={120} onChange={(event) => {
-                setSearchTerm(event.target.value);
-                if (!event.target.value.trim()) {
-                  setSubmittedSearch((current) => ({ query: '', requestId: current.requestId }));
-                  setSearchResults([]);
-                  setSearchError('');
-                  setSearchLoading(false);
-                }
-              }} placeholder="Search businesses" />
-            </label>
-            <button className="business-search-submit" type="submit" aria-label="Search businesses"><FeedIcon name="search"/></button>
-          </form>
-          <div className="business-category-picker">
-            <Picker label="Business category" value={categoryFilter} options={categoryOptions} onChange={(value) => {
-              setCategoryFilter(value);
-            }}/>
-          </div>
-          <button className="community-assistant-button" type="button" aria-label="Ask BidhaaLink" onClick={() => window.dispatchEvent(new Event('bidhaalink:open-assistant'))}><FeedIcon name="wand"/></button>
-        </div>
-      </section>
-      {appliedSearch ? (
-        <div className="business-category-sections" aria-live="polite">
-          {searchLoading && <div className="business-section-state" role="status">Searching businesses…</div>}
-          {!searchLoading && searchError && <div className="business-section-state" role="alert">{searchError}</div>}
-          {!searchLoading && !searchError && visibleSearchResults.length === 0 && <div className="business-section-state" role="status">No businesses match “{appliedSearch}”. Try a different search.</div>}
-          {!searchLoading && !searchError && visibleSearchResults.length > 0 && (
-            <section className="business-category-section" aria-labelledby="business-search-results-title">
-              <header><div><p>Search results</p><h2 id="business-search-results-title">{visibleSearchResults.length} businesses</h2></div></header>
-              <div className="business-carousel" aria-label="Business search results">
-                {visibleSearchResults.map((business) => {
-                  const categoryName = categories.find((category) => category.slug === business.category)?.name ?? 'Business';
-                  return (
-                    <article className="business-card" key={`${business.category}:${business.id}`}>
-                      <div className="business-card-placeholder" aria-hidden="true">{business.name.trim().slice(0, 1).toUpperCase()}</div>
-                      <div className="business-card-content">
-                        <div className="business-card-badges">
-                          <span>{categoryName}</span>
-                          {business.verified && <span>Verified</span>}
-                        </div>
-                        <h3>{business.name}</h3>
-                        <p className="business-card-location">{business.location}</p>
-                        {business.specialties.length > 0 && <p className="business-card-label">{business.specialties.join(' · ')}</p>}
-                        <a href={business.href}>View business</a>
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
-            </section>
-          )}
-        </div>
-      ) : (
-        <div className="business-category-sections">
-          {(categoryFilter ? categories.filter((category) => category.slug === categoryFilter) : categories)
-            .map((category) => <CategorySection key={category.id} category={category} />)}
-        </div>
-      )}
+      <div className="business-category-sections">
+        {categories.map((category) => <CategorySection key={category.id} category={category} />)}
+      </div>
     </>
   );
 }
