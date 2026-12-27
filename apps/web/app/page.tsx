@@ -1419,6 +1419,10 @@ export default function HomePage() {
                     }}
                   >
                   <div className="feed-card-actions" role="group" aria-label="Post actions">
+                <a className="feed-side-profile" href={getFeedAuthorHref(post)} aria-label={`View ${post.authorName} profile`} onClick={(event) => { event.preventDefault(); saveAndNavigate(getFeedAuthorHref(post)); }}>
+                  <span className="feed-side-profile-frame"><FeedAvatar src={post.authorAvatarUrl ?? null} name={post.authorName}/></span>
+                  <span className="feed-side-profile-plus" aria-hidden="true">+</span>
+                </a>
                 {cardActions(post).filter((action) => (
                   ['like', 'comment', 'save', 'share', 'favourite'].includes(action)
                   && (action !== 'comment' || post.allowComments !== false)

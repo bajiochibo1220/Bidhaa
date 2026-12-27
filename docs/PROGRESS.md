@@ -1,5 +1,14 @@
 # BidhaaLink build progress
 
+## Social and marketplace fixed-shell refactor (2026-12-27)
+
+- Added a fixed community header for Social and Businesses with a circular account avatar, briefcase, inbox and notification controls.
+- Refactored Social to full-screen snapping media, overlaid white top tabs/search, pure-white side actions, edge-to-edge media and fixed bottom navigation behavior.
+- Added a fixed marketplace marquee, fixed bottom search/category controls, scroll-contained category listings and a five-item bottom navigation shell.
+- Added circular/center-cropped account avatar presentation and removed community divider lines.
+- Web typecheck passes, all 15 web tests pass, and the production build generates all 134 routes.
+- Browser screenshots, deployed preview verification and database-backed live flow testing remain not performed because no browser page is shared and no usable database credentials are available for runtime data.
+
 ## Account navigation and Echoes correction (2026-12-26)
 
 - Guest account options now open immediately and are anchored on-screen with a dark panel. Desktop keeps the black top bar and white icons; active navigation uses a blue underline without a filled selection background.

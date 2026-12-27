@@ -242,11 +242,12 @@ export default function BusinessExplorer() {
 
   return (
     <>
-      <header className="businesses-heading">
-        <p className="businesses-eyebrow">BidhaaLink marketplace</p>
-        <h1>Find a business for what you need</h1>
-        <p>Explore trusted local services and shops by category.</p>
-      </header>
+      <div className="business-marquee" role="heading" aria-level={1}>
+        <div className="business-marquee-track">
+          <span>Find a business for what you need</span>
+          <span aria-hidden="true">Find a business for what you need</span>
+        </div>
+      </div>
       <section className="business-controls-card" aria-label="Business search and filters">
         <div className="business-controls-row">
           <form className="business-search-form" role="search" onSubmit={submitSearch}>

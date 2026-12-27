@@ -169,6 +169,24 @@ export default function AppShell({ children }: AppShellProps) {
           <Link href="/notifications" aria-label="Notifications" aria-current={pathname.startsWith('/notifications') ? 'page' : undefined}><Icon name="notifications"/></Link>
         </nav>
       </header>
+      {isCommunityPage && (
+        <header className="social-community-header" aria-label={pathname === '/' ? 'Social navigation' : 'Marketplace navigation'}>
+          <div className="social-community-account"><AccountControl currentUser={currentUser}/></div>
+          {pathname === '/' && (
+            <nav className="social-feed-tabs" aria-label="Social feed views">
+              <Link href="/?view=following">Following</Link>
+              <Link href="/?view=friends">Friends</Link>
+              <Link href="/" aria-current="page">For You</Link>
+            </nav>
+          )}
+          {pathname === '/' && <Link className="social-feed-search" href="/search" aria-label="Search"><Icon name="search"/></Link>}
+          <nav aria-label="Community destinations">
+            <Link href="/businesses" aria-label="Businesses"><Icon name="business"/></Link>
+            <Link href="/inbox" aria-label="Inbox"><Icon name="messages"/></Link>
+            <Link href="/notifications" aria-label="Notifications"><Icon name="notifications"/></Link>
+          </nav>
+        </header>
+      )}
       <div className={pathname === '/' ? 'content-column home-content-column' : 'content-column'}>
         {!isCommunityPage && <nav className="community-return-nav" aria-label="Return to Social or Businesses">
           {communityDestinations.map(({ href, label, icon }) => <Link key={href} href={href}><Icon name={icon}/><span>{label}</span></Link>)}
@@ -177,9 +195,13 @@ export default function AppShell({ children }: AppShellProps) {
       </div>
 
       <nav className="bottom-nav" aria-label="Main navigation">
-        <Link href="/" aria-label="Social" aria-current={pathname === '/' ? 'page' : undefined}><Icon name="social" /></Link>
-        <Link href="/businesses" aria-label="Businesses" aria-current={pathname.startsWith('/businesses') ? 'page' : undefined}><Icon name="business" /></Link>
-        <button className="dock-assistant-button" type="button" aria-label="Ask BidhaaLink" aria-expanded={chatOpen} onClick={() => setChatOpen(true)}><Icon name="wand" /></button>
+        <Link href="/" aria-label="Home" aria-current={pathname === '/' ? 'page' : undefined}><Icon name="social" /></Link>
+        <Link href="/businesses" aria-label="Explore" aria-current={pathname.startsWith('/businesses') ? 'page' : undefined}><Icon name="search" /></Link>
+        <Link href="/create" aria-label="Create"><Icon name="plus" /></Link>
+        <Link href="/inbox" aria-label="Inbox" aria-current={pathname.startsWith('/inbox') ? 'page' : undefined}><Icon name="messages" /></Link>
+        {currentUser
+          ? <Link href={`/profile/${encodeURIComponent(currentUser.id)}`} aria-label="Me"><Icon name="user" /></Link>
+          : <Link href="/login" aria-label="Me"><Icon name="user" /></Link>}
       </nav>
 
       <ChatPanel open={chatOpen} onClose={() => setChatOpen(false)} />
