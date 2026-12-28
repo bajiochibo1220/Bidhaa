@@ -38,6 +38,7 @@ const paths: Readonly<Record<string, ReactNode>> = {
   microphone: <><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></>,
   volume: <><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></>,
   send: <><path d="m22 2-7 20-4-9-9-4 20-7Z"/><path d="M22 2 11 13"/></>,
+  smile: <><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></>,
   mail: <><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></>,
   bookmark: <><path d="M4 10h16v10H4zM7 10V6h10v4M12 3v9M9.5 9.5 12 12l2.5-2.5"/><path d="M8 16h8"/></>,
   options: <><path d="M5 5h14M5 12h14M5 19h14"/><circle cx="9" cy="5" r="1.7" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="11" cy="19" r="1.7" fill="currentColor" stroke="none"/></>,

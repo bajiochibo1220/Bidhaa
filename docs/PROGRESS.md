@@ -1,5 +1,13 @@
 # BidhaaLink build progress
 
+## Social navigation and responsive media correction (2026-12-27)
+
+- Updated the fixed black header to 48px on mobile and 52px on desktop, with the account control and brand at left and accessible Jobs, Messages, and Notifications at right. Login/Register remain inside the guest account menu. The bottom dock contains Social, Businesses, Ask, Search, Categories, Me, plus For You, Following, Trending, and Nearby on Social.
+- The mobile dock scrolls horizontally rather than shrinking tap targets below 40px; desktop/tablet navigation remains within the viewport. Social media now uses the full space between fixed bars, portrait media centers on desktop with its white action rail in the adjacent column, and landscape media fills the desktop content width. Captions, action contrast, and the two intended avatar placements are retained.
+- Echoes now has compact threaded comments, Hot/Fresh filters, a close control, an empty state, emoji insertion, and a compact composer. Search is a single narrow contextual overlay. Business category selection is text-only; the marquee stays immediately below the header while the category list scrolls within the fixed shell.
+- Local browser checks: social at 390×844, 1366×768, and 800×800; Businesses at 390×844, 1366×768, and 800×800. Measured fixed-bar and content bounds, portrait/landscape action placement, sticky marquee during scroll, search/category overlays, guest account menu, emoji insertion, and no document horizontal overflow. Browser-only local feeds/business sections were used; no account or post writes were performed.
+- Limitation: the browser's persisted `page.screenshot()` output again placed the page in a scaled corner of a blank canvas, so the malformed capture was removed. Interactive browser screenshots were reviewed, but valid PNGs could not be saved to `docs/proof/step-4/`. The local comment API returned 401 anonymously; signed-in interactions and the deployed preview were not tested. No push or deployment was performed.
+
 ## Social and marketplace fixed-shell refactor (2026-12-27)
 
 - Added the fixed black shared header and seven-action bottom dock, with accessible labels, guest login/register links on desktop, contextual search, category browsing, and the Ask BidhaaLink dialog.

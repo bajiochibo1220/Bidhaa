@@ -63,13 +63,6 @@ type FeedCategory = {
   icon: string;
 };
 type FeedSaveCollection = { readonly id: string; readonly name: string; readonly isDefault: boolean };
-const FEED_VIEWS = [
-  { value: 'for_you', label: 'For you' },
-  { value: 'following', label: 'Following' },
-  { value: 'nearby', label: 'Nearby' },
-  { value: 'trending', label: 'Trending' },
-] as const;
-
 function isFeedSaveCollection(value: unknown): value is FeedSaveCollection {
   if (!value || typeof value !== 'object') return false;
   const collection = value as { id?: unknown; name?: unknown; isDefault?: unknown };
@@ -103,6 +96,7 @@ type FeedReactionSummary = {
   readonly total: number;
   readonly people: readonly { readonly displayName: string; readonly reaction: SocialReaction }[];
 };
+const ECHO_EMOJIS = ['🙂', '😊', '😂', '❤️', '👍', '🙏'] as const;
 
 function isFeedReactionSummary(value: unknown): value is FeedReactionSummary {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
@@ -146,6 +140,7 @@ function FeedMedia({ post, onDoubleLike, onView, preload = false, children }: { 
   const [muted, setMuted] = useState(true);
   const [playing, setPlaying] = useState(false);
   const [mediaAspectRatio, setMediaAspectRatio] = useState<number | null>(null);
+  const [wideViewport, setWideViewport] = useState(false);
   const frameRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const onViewRef = useRef(onView);
@@ -160,6 +155,17 @@ function FeedMedia({ post, onDoubleLike, onView, preload = false, children }: { 
   };
 
   useEffect(() => { setMediaAspectRatio(null); }, [current]);
+
+  useEffect(() => {
+    const updateViewport = () => setWideViewport(window.matchMedia('(min-width: 768px)').matches);
+    updateViewport();
+    window.addEventListener('resize', updateViewport, { passive: true });
+    window.addEventListener('orientationchange', updateViewport, { passive: true });
+    return () => {
+      window.removeEventListener('resize', updateViewport);
+      window.removeEventListener('orientationchange', updateViewport);
+    };
+  }, []);
 
   useEffect(() => {
     const frame = frameRef.current;
@@ -188,7 +194,13 @@ function FeedMedia({ post, onDoubleLike, onView, preload = false, children }: { 
     return () => { viewObserver.disconnect(); observer.disconnect(); video.pause(); };
   }, [post.format, current]);
 
-  return <div className="feed-media-frame" ref={frameRef} onDoubleClick={onDoubleLike}>
+  return <div
+    className="feed-media-frame"
+    ref={frameRef}
+    data-media-ratio={mediaAspectRatio === null ? 'unknown' : mediaAspectRatio < 1 ? 'portrait' : 'landscape'}
+    data-wide-portrait={wideViewport && mediaAspectRatio !== null && mediaAspectRatio < 1 ? 'true' : undefined}
+    onDoubleClick={onDoubleLike}
+  >
     <div className="feed-media-content" style={mediaAspectRatio ? { aspectRatio: mediaAspectRatio } : undefined}>
       {current && post.format === 'video' ? (
         <video
@@ -341,8 +353,6 @@ export default function HomePage() {
   const [categories, setCategories] = useState<readonly FeedCategory[]>([]);
   const [category, setCategory] = useState('all');
   const [view, setView] = useState<'for_you' | 'following' | 'nearby' | 'trending'>('for_you');
-  const [query, setQuery] = useState('');
-  const [appliedQuery, setAppliedQuery] = useState('');
   const [type, setType] = useState('all');
   const [source, setSource] = useState('all');
   const [loading, setLoading] = useState(true);
@@ -373,6 +383,7 @@ export default function HomePage() {
   const [commentSort, setCommentSort] = useState<'hot' | 'fresh'>('hot');
   const [expandedEchoIds, setExpandedEchoIds] = useState<ReadonlySet<string>>(() => new Set());
   const [commentText, setCommentText] = useState('');
+  const commentInputRef = useRef<HTMLTextAreaElement>(null);
   const [commentMediaUrls, setCommentMediaUrls] = useState<readonly string[]>([]);
   const [commentUploading, setCommentUploading] = useState(false);
   const [commentMentions, setCommentMentions] = useState<readonly MentionSuggestion[]>([]);
@@ -393,17 +404,15 @@ export default function HomePage() {
   const [reportNotes, setReportNotes] = useState('');
   const [retryToken, setRetryToken] = useState(0);
   const [descriptionOpen, setDescriptionOpen] = useState<string | null>(null);
+  const [emojiPickerOpen, setEmojiPickerOpen] = useState(false);
   const [needsLogin, setNeedsLogin] = useState(false);
   const [productQuantities, setProductQuantities] = useState<Record<string, number>>({});
   const loadMoreRef = useRef<HTMLDivElement>(null);
   const feedStreamRef = useRef<HTMLDivElement>(null);
+  const descriptionSwipeStart = useRef<number | null>(null);
   const feedFilterRef = useRef<HTMLDetailsElement>(null);
-  const feedCategoryRef = useRef<HTMLDetailsElement>(null);
-  const feedViewRef = useRef<HTMLDetailsElement>(null);
   const loadingMoreRef = useRef(false);
   const closeFeedFilters = () => { if (feedFilterRef.current) feedFilterRef.current.open = false; };
-  const closeFeedCategory = () => { if (feedCategoryRef.current) feedCategoryRef.current.open = false; };
-  const closeFeedView = () => { if (feedViewRef.current) feedViewRef.current.open = false; };
   useEffect(() => {
     const details = feedFilterRef.current;
     if (!details) return;
@@ -415,24 +424,37 @@ export default function HomePage() {
   }, []);
 
   useEffect(() => {
-    const details = feedCategoryRef.current;
-    if (!details) return;
-    const closeOutside = (event: globalThis.PointerEvent) => {
-      if (!details.contains(event.target as Node)) details.open = false;
+    const setFeedViewFromShell = (event: Event) => {
+      const selectedView = (event as CustomEvent<unknown>).detail;
+      if (selectedView !== 'for_you' && selectedView !== 'following' && selectedView !== 'trending' && selectedView !== 'nearby') return;
+      if (selectedView !== 'nearby') {
+        setView(selectedView);
+        return;
+      }
+      if (typeof navigator.geolocation === 'undefined') {
+        setLocation('Nairobi');
+        setView('nearby');
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        (position) => { setLatitude(position.coords.latitude); setLongitude(position.coords.longitude); setView('nearby'); },
+        () => { setLocation('Nairobi'); setView('nearby'); },
+        { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 },
+      );
     };
-    document.addEventListener('pointerdown', closeOutside);
-    return () => document.removeEventListener('pointerdown', closeOutside);
-  }, []);
-
-  useEffect(() => {
-    const details = feedViewRef.current;
-    if (!details) return;
-    const closeOutside = (event: globalThis.PointerEvent) => {
-      if (!details.contains(event.target as Node)) details.open = false;
+    const setFeedCategoryFromShell = (event: Event) => {
+      const selectedCategory = (event as CustomEvent<unknown>).detail;
+      if (typeof selectedCategory === 'string' && (selectedCategory === 'all' || categories.some((item) => item.slug === selectedCategory))) {
+        setCategory(selectedCategory);
+      }
     };
-    document.addEventListener('pointerdown', closeOutside);
-    return () => document.removeEventListener('pointerdown', closeOutside);
-  }, []);
+    window.addEventListener('bidhaalink:feed-view', setFeedViewFromShell);
+    window.addEventListener('bidhaalink:feed-category', setFeedCategoryFromShell);
+    return () => {
+      window.removeEventListener('bidhaalink:feed-view', setFeedViewFromShell);
+      window.removeEventListener('bidhaalink:feed-category', setFeedCategoryFromShell);
+    };
+  }, [categories]);
 
   const saveFeedReturnContext = () => {
     const stream = feedStreamRef.current;
@@ -905,7 +927,7 @@ export default function HomePage() {
   };
 
   const showComments = async (post: FeedPost) => {
-    setSelectedPost(post); setSelectedComment(null); setActivePanel('comments'); setCommentError(''); setReplyTo(null); setReplyRootId(null); setCommentSort('hot'); setExpandedEchoIds(new Set()); setCommentText(''); setCommentMediaUrls([]); setCommentMentions([]); setMentionSuggestions([]); setComments([]); setCommentsLoading(true);
+    setSelectedPost(post); setSelectedComment(null); setActivePanel('comments'); setCommentError(''); setReplyTo(null); setReplyRootId(null); setCommentSort('hot'); setExpandedEchoIds(new Set()); setCommentText(''); setCommentMediaUrls([]); setCommentMentions([]); setMentionSuggestions([]); setEmojiPickerOpen(false); setComments([]); setCommentsLoading(true);
     try {
       const response = await fetch(`/api/feed/posts/${encodeURIComponent(post.id)}/comment`, { cache: 'no-store' });
       const result = await response.json() as { comments?: typeof comments; error?: string };
@@ -967,6 +989,7 @@ export default function HomePage() {
     const removePending = (items: readonly FeedComment[]): readonly FeedComment[] => items.flatMap((item) => item.id === pendingId ? [] : [{ ...item, ...(item.replies ? { replies: removePending(item.replies) } : {}) }]);
     const settlePending = (items: readonly FeedComment[], saved: FeedComment): readonly FeedComment[] => items.map((item) => item.id === pendingId ? saved : { ...item, ...(item.replies ? { replies: settlePending(item.replies, saved) } : {}) });
     setCommentText('');
+    setEmojiPickerOpen(false);
     setCommentError('');
     setComments((current) => targetRootId ? appendReply(current, targetRootId) : [...current, pendingComment]);
     if (targetRootId) setExpandedEchoIds((current) => new Set([...current, targetRootId]));
@@ -1029,12 +1052,6 @@ export default function HomePage() {
     setActionMessage(response.ok ? 'Added to your cart.' : result.error ?? 'This item could not be added to your cart.');
   };
 
-  async function submitSearch(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setAppliedQuery(query.trim());
-    setRetryToken((value) => value + 1);
-  }
-
   const cardActions = (post: FeedPost): readonly string[] => {
     const normalized = post.cardType?.replaceAll('_', '-') ?? 'user-post';
     return isSupportedSocialCardType(normalized)
@@ -1058,10 +1075,6 @@ export default function HomePage() {
       .sort((left, right) => left.localeCompare(right))
       .map((value) => ({ value, label: value })),
   ];
-  const categoryOptions: readonly PickerOption[] = [
-    { value: 'all', label: 'All categories' }, ...categories.map((item) => ({ value: item.slug, label: item.name })),
-  ];
-  const selectedCategoryLabel = categoryOptions.find((option) => option.value === category)?.label ?? 'All categories';
   const selectedContentLabel = typeOptions.find((option) => option.value === type)?.label ?? 'All content';
   const selectedSourceLabel = sourceOptions.find((option) => option.value === source)?.label ?? 'Everyone';
   const selectedLocationLabel = locationOptions.find((option) => option.value === location)?.label ?? 'Town or city';
@@ -1072,7 +1085,6 @@ export default function HomePage() {
     try {
       const params = new URLSearchParams({ limit: '10', view, cursor: nextCursor });
       if (category !== 'all') params.set('category', category);
-      if (appliedQuery) params.set('q', appliedQuery);
       if (type !== 'all') params.set('type', type);
       if (source !== 'all') params.set('source', source);
       if (location.trim()) params.set('location', location.trim());
@@ -1080,14 +1092,14 @@ export default function HomePage() {
       if (longitude !== undefined) params.set('lng', String(longitude));
       if (minPrice) params.set('minPrice', minPrice);
       if (maxPrice) params.set('maxPrice', maxPrice);
-      const response = await fetch(`${appliedQuery ? '/api/feed/search' : '/api/feed'}?${params.toString()}`);
+      const response = await fetch(`/api/feed?${params.toString()}`);
       const payload = await response.json() as { posts?: FeedPost[]; nextCursor?: string | null; error?: string };
       if (!response.ok) throw new Error(payload.error ?? 'More posts could not be loaded.');
       setPosts((current) => [...current, ...(payload.posts ?? []).filter((post) => !current.some((item) => item.id === post.id))]);
       setNextCursor(payload.nextCursor ?? null);
     } catch (cause) { setActionMessage(cause instanceof Error ? cause.message : 'More posts could not be loaded.'); }
     finally { loadingMoreRef.current = false; setLoadingMore(false); }
-  }, [appliedQuery, category, loading, latitude, location, longitude, maxPrice, minPrice, nextCursor, source, type, view]);
+  }, [category, loading, latitude, location, longitude, maxPrice, minPrice, nextCursor, source, type, view]);
 
   useEffect(() => {
     const target = loadMoreRef.current;
@@ -1128,13 +1140,12 @@ export default function HomePage() {
     const params = new URLSearchParams({ limit: '10' });
     params.set('view', view);
     if (category !== 'all') params.set('category', category);
-    if (appliedQuery) params.set('q', appliedQuery);
     if (type !== 'all') params.set('type', type);
     if (source !== 'all') params.set('source', source);
     if (location.trim()) params.set('location', location.trim());
     if (minPrice) params.set('minPrice', minPrice);
     if (maxPrice) params.set('maxPrice', maxPrice);
-    fetch(`${appliedQuery ? '/api/feed/search' : '/api/feed'}?${params.toString()}`)
+    fetch(`/api/feed?${params.toString()}`)
       .then(async (response) => {
         if (!response.ok) throw new Error((await response.json()).error ?? 'Unable to load the feed');
         return response.json() as Promise<{ posts?: FeedPost[]; nextCursor?: string | null; requiresLogin?: boolean }>;
@@ -1151,7 +1162,7 @@ export default function HomePage() {
     return () => {
       active = false;
     };
-  }, [appliedQuery, category, view, type, source, location, latitude, longitude, minPrice, maxPrice, retryToken]);
+  }, [category, view, type, source, location, latitude, longitude, minPrice, maxPrice, retryToken]);
 
   useEffect(() => {
     if (loading || posts.length === 0) return;
@@ -1244,18 +1255,6 @@ export default function HomePage() {
             {comment.authorVerified && <span className="echo-verified-badge">Verified</span>}
             <time dateTime={comment.createdAt} title={formatPostTime(comment.createdAt)}>{comment.pending ? 'Sending…' : formatEchoTime(comment.createdAt)}</time>
           </div>
-          {typeof comment.viewerOwns === 'boolean' && !comment.deletedAt && !comment.pending && !comment.actionPending && editingCommentId !== comment.id && (
-            <details className="feed-comment-more echo-comment-menu" onClick={(event) => { if (event.target instanceof Element && event.target.closest('button')) event.currentTarget.open = false; }}>
-              <summary aria-label="Comment actions"><FeedIcon name="more"/></summary>
-              <div role="group" aria-label="Comment actions">
-                <header><strong>Comment actions</strong><button type="button" aria-label="Close comment actions" onClick={(event) => event.currentTarget.closest('details')?.removeAttribute('open')}><FeedIcon name="close"/></button></header>
-                {comment.viewerOwns ? <>
-                  <button type="button" onClick={() => { setEditingCommentId(comment.id); setCommentEditText(comment.content); setCommentError(''); setConfirmDeleteCommentId(null); }}>Edit</button>
-                  <button type="button" onClick={() => setConfirmDeleteCommentId(comment.id)}>Delete</button>
-                </> : <button type="button" onClick={() => { setSelectedComment(comment); setCommentReportError(''); setReportReason('spam'); setReportNotes(''); setActivePanel('comment-report'); }}>Report comment</button>}
-              </div>
-            </details>
-          )}
         </header>
         {editingCommentId === comment.id ? (
           <form className="feed-comment-edit" onSubmit={(event) => void saveCommentEdit(event, comment)}>
@@ -1269,8 +1268,20 @@ export default function HomePage() {
         {!comment.deletedAt && imageUrls.length > 0 && <div className="feed-comment-media" aria-label="Echo images">{imageUrls.map((url, index) => <img key={url} src={url} alt={`Image attached by ${comment.authorName ?? 'member'}, ${index + 1}`} loading="lazy" decoding="async" />)}</div>}
         {!comment.deletedAt && (
           <div className="echo-action-pills">
-            {typeof comment.likeCount === 'number' && <button className="echo-like-pill" type="button" aria-label={comment.viewerLiked ? 'Unlike echo' : 'Like echo'} aria-pressed={Boolean(comment.viewerLiked)} disabled={comment.pending || comment.likePending || comment.actionPending} onClick={() => void likeComment(comment)}><FeedIcon name="heart"/><span>{new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(comment.likeCount)}</span></button>}
+            <button className="echo-like-pill" type="button" aria-label={comment.viewerLiked ? 'Unlike echo' : 'Like echo'} aria-pressed={Boolean(comment.viewerLiked)} disabled={comment.pending || comment.likePending || comment.actionPending} onClick={() => void likeComment(comment)}><FeedIcon name="heart"/><span>{new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(comment.likeCount ?? 0)}</span></button>
             <button className="echo-reply-pill" type="button" disabled={comment.pending || comment.actionPending} onClick={() => beginEchoReply(comment, rootId)}><FeedIcon name="message"/><span>Reply</span></button>
+            {!comment.pending && !comment.actionPending && editingCommentId !== comment.id && (
+              <details className="feed-comment-more echo-comment-menu" onClick={(event) => { if (event.target instanceof Element && event.target.closest('button')) event.currentTarget.open = false; }}>
+                <summary aria-label="More echo actions"><FeedIcon name="more"/></summary>
+                <div role="group" aria-label="Echo actions">
+                  <header><strong>Echo actions</strong><button type="button" aria-label="Close echo actions" onClick={(event) => event.currentTarget.closest('details')?.removeAttribute('open')}><FeedIcon name="close"/></button></header>
+                  {comment.viewerOwns ? <>
+                    <button type="button" onClick={() => { setEditingCommentId(comment.id); setCommentEditText(comment.content); setCommentError(''); setConfirmDeleteCommentId(null); }}>Edit</button>
+                    <button type="button" onClick={() => setConfirmDeleteCommentId(comment.id)}>Delete</button>
+                  </> : <button type="button" onClick={() => { setSelectedComment(comment); setCommentReportError(''); setReportReason('spam'); setReportNotes(''); setActivePanel('comment-report'); }}>Report comment</button>}
+                </div>
+              </details>
+            )}
           </div>
         )}
         {confirmDeleteCommentId === comment.id && <div className="feed-comment-delete-confirm" role="group" aria-label="Confirm echo deletion"><span>Delete this echo?</span><button type="button" onClick={() => setConfirmDeleteCommentId(null)}>Cancel</button><button type="button" className="feed-comment-delete-button" disabled={comment.actionPending} onClick={() => void deleteComment(comment)}>Delete</button></div>}
@@ -1296,91 +1307,31 @@ export default function HomePage() {
         <div className="feed-main-column">
           <div className="feed-controls-card">
             <div className="feed-category-row">
-              <div className="feed-toolbar">
-                <form className="feed-search-form" onSubmit={(event) => void submitSearch(event)}>
-                  <div className="feed-search-field">
-                    <label className="feed-search-label"><span className="sr-only">Search feed posts</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search feed posts" /></label>
-                    <button className="feed-search-submit" type="submit" aria-label="Search posts" title="Search posts"><FeedIcon name="search"/></button>
+              <details className="feed-filter-details" ref={feedFilterRef} onKeyDown={(event) => { if (event.key === 'Escape') closeFeedFilters(); }}>
+                <summary aria-label="Open feed filters"><FeedIcon name="options"/><span className="feed-filter-label">Filters</span>{(type !== 'all' || source !== 'all' || location || minPrice || maxPrice) && <i className="feed-filter-dot"/>}</summary>
+                <div className="feed-filter-popover">
+                  <header><strong>Feed filters</strong><button type="button" aria-label="Close feed filters" onClick={closeFeedFilters}><FeedIcon name="close"/></button></header>
+                  <div className="feed-filter-row"><Picker label="Content type" triggerLabel={selectedContentLabel} showPopoverHeading={false} value={type} options={typeOptions} onChange={(value) => { setType(value); closeFeedFilters(); }}/></div>
+                  <div className="feed-filter-row"><Picker label="Posted by" triggerLabel={selectedSourceLabel} showPopoverHeading={false} value={source} options={sourceOptions} onChange={(value) => { setSource(value); closeFeedFilters(); }}/></div>
+                  <div className="feed-filter-row feed-location-filter">
+                    <Picker label="Town or city" triggerLabel={selectedLocationLabel} showPopoverHeading={false} value={locationOptions.some((option) => option.value === location) ? location : ''} options={locationOptions} onChange={(value) => { setLocation(value); closeFeedFilters(); }}/>
                   </div>
-                  <details className="feed-filter-details" ref={feedFilterRef} onKeyDown={(event) => { if (event.key === 'Escape') closeFeedFilters(); }}>
-                    <summary aria-label="Open feed filters"><FeedIcon name="options"/><span className="feed-filter-label">Filters</span>{(type !== 'all' || source !== 'all' || location || minPrice || maxPrice) && <i className="feed-filter-dot"/>}</summary>
-                    <div className="feed-filter-popover">
-                      <header><strong>Feed filters</strong><button type="button" aria-label="Close feed filters" onClick={closeFeedFilters}><FeedIcon name="close"/></button></header>
-                      <div className="feed-filter-row feed-mobile-category-filter"><Picker label="Category" triggerLabel={selectedCategoryLabel} showPopoverHeading={false} value={category} options={categoryOptions} onChange={(value) => { setCategory(value); closeFeedFilters(); }}/></div>
-                      <div className="feed-filter-row"><Picker label="Content type" triggerLabel={selectedContentLabel} showPopoverHeading={false} value={type} options={typeOptions} onChange={(value) => { setType(value); closeFeedFilters(); }}/></div>
-                      <div className="feed-filter-row"><Picker label="Posted by" triggerLabel={selectedSourceLabel} showPopoverHeading={false} value={source} options={sourceOptions} onChange={(value) => { setSource(value); closeFeedFilters(); }}/></div>
-                      <div className="feed-filter-row feed-location-filter">
-                        <Picker label="Town or city" triggerLabel={selectedLocationLabel} showPopoverHeading={false} value={locationOptions.some((option) => option.value === location) ? location : ''} options={locationOptions} onChange={(value) => { setLocation(value); closeFeedFilters(); }}/>
-                      </div>
-                      <fieldset><legend>Product price (KSh)</legend><label>Minimum<input type="number" min="0" max="10000000000" inputMode="numeric" value={minPrice} onChange={(event) => setMinPrice(event.target.value)}/></label><label>Maximum<input type="number" min="0" max="10000000000" inputMode="numeric" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)}/></label></fieldset>
-                    </div>
-                  </details>
-                  <button className="feed-refresh-button" type="button" aria-label="Refresh feed" onClick={() => { setQuery(''); setAppliedQuery(''); setRetryToken((value) => value + 1); }}><FeedIcon name="refresh"/></button>
-                </form>
-              </div>
-              <div className="feed-bottom-controls">
-                <nav className="feed-tabs" aria-label="Feed view">
-                  {FEED_VIEWS.map(({ value: item, label }) => (
-                    <button type="button" key={item} aria-pressed={view === item} onClick={() => {
-                      if (item === 'nearby' && typeof navigator.geolocation === 'undefined') {
-                        setLocation('Nairobi');
-                        setView(item);
-                      } else if (item === 'nearby') {
-                        navigator.geolocation.getCurrentPosition(
-                          (position) => { setLatitude(position.coords.latitude); setLongitude(position.coords.longitude); setView(item); },
-                          () => { setLocation('Nairobi'); setView(item); },
-                          { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 },
-                        );
-                      } else {
-                        setView(item);
-                      }
-                    }}>
-                      {label}
-                    </button>
-                  ))}
-                </nav>
-                <details className="feed-view-menu" ref={feedViewRef} onKeyDown={(event) => { if (event.key === 'Escape') closeFeedView(); }}>
-                  <summary aria-label={`Feed view: ${FEED_VIEWS.find((item) => item.value === view)?.label ?? 'For you'}`}>
-                    <span>{FEED_VIEWS.find((item) => item.value === view)?.label ?? 'For you'}</span><FeedIcon name="chevron-down"/>
-                  </summary>
-                  <div className="feed-view-popover" role="group" aria-label="Feed view">
-                    <header><strong>Choose a feed</strong><button type="button" aria-label="Close feed views" onClick={closeFeedView}><FeedIcon name="close"/></button></header>
-                    {FEED_VIEWS.map(({ value, label }) => <button type="button" key={value} aria-pressed={view === value} onClick={() => {
-                      if (value === 'nearby' && typeof navigator.geolocation !== 'undefined') {
-                        navigator.geolocation.getCurrentPosition(
-                          (position) => { setLatitude(position.coords.latitude); setLongitude(position.coords.longitude); setView(value); },
-                          () => { setLocation('Nairobi'); setView(value); },
-                          { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 },
-                        );
-                      } else {
-                        if (value === 'nearby') setLocation('Nairobi');
-                        setView(value);
-                      }
-                      closeFeedView();
-                    }}>{label}</button>)}
-                  </div>
-                </details>
-                <details className="feed-category-menu" ref={feedCategoryRef} onKeyDown={(event) => { if (event.key === 'Escape') closeFeedCategory(); }}>
-                  <summary aria-label={`Categories: ${categoryOptions.find((option) => option.value === category)?.label ?? 'All categories'}`}><span>{categoryOptions.find((option) => option.value === category)?.label ?? 'All categories'}</span><FeedIcon name="chevron-down"/></summary>
-                  <div className="feed-category-popover" role="group" aria-label="Feed categories">
-                    <header><strong>Choose a category</strong><button type="button" aria-label="Close categories" onClick={closeFeedCategory}><FeedIcon name="close"/></button></header>
-                    <div className="feed-category-options">{categoryOptions.map((option) => <button type="button" key={option.value} aria-pressed={category === option.value} onClick={() => { setCategory(option.value); closeFeedCategory(); }}>{option.label}</button>)}</div>
-                  </div>
-                </details>
-              </div>
-              <button className="feed-inline-assistant community-assistant-button" type="button" aria-label="Ask BidhaaLink" onClick={() => window.dispatchEvent(new Event('bidhaalink:open-assistant'))}><FeedIcon name="wand"/></button>
+                  <fieldset><legend>Product price (KSh)</legend><label>Minimum<input type="number" min="0" max="10000000000" inputMode="numeric" value={minPrice} onChange={(event) => setMinPrice(event.target.value)}/></label><label>Maximum<input type="number" min="0" max="10000000000" inputMode="numeric" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)}/></label></fieldset>
+                </div>
+              </details>
+              <button className="feed-refresh-button" type="button" aria-label="Refresh feed" onClick={() => setRetryToken((value) => value + 1)}><FeedIcon name="refresh"/></button>
             </div>
           </div>
 
-          {loading && <div className="feed-state feed-loading" role="status"><span className="feed-spinner" aria-hidden="true" />{appliedQuery ? 'Searching posts…' : 'Loading posts…'}</div>}
+          {loading && <div className="feed-state feed-loading" role="status"><span className="feed-spinner" aria-hidden="true" />Loading posts…</div>}
           {!loading && error && <div className="feed-state feed-error" role="alert"><strong>We couldn’t load the feed.</strong><span>{error}</span><button type="button" onClick={() => setRetryToken((value) => value + 1)}>Retry</button></div>}
           {actionMessage && <p className="feed-interaction-status" role="status">{actionMessage}</p>}
           {!loading && !error && posts.length === 0 && (
             <div className="feed-empty" role="status">
               <div className="feed-empty-art" aria-hidden="true"><FeedIcon name="sparkle"/></div>
-              <h2>{needsLogin ? 'Sign in to see posts from people you follow' : appliedQuery ? `No posts match “${appliedQuery}”` : view === 'nearby' && !location ? 'Choose a town or county to find nearby posts' : 'No posts to show yet'}</h2>
-              <p>{needsLogin ? 'You can browse all public posts without an account.' : appliedQuery ? 'Try a different search.' : 'Explore businesses and check back soon.'}</p>
-              {needsLogin ? <a href="/login" className="feed-empty-action">Sign in to continue <FeedIcon name="arrow"/></a> : !appliedQuery && <a href="/businesses" className="feed-empty-action">Explore businesses <FeedIcon name="arrow"/></a>}
+              <h2>{needsLogin ? 'Sign in to see posts from people you follow' : view === 'nearby' && !location ? 'Choose a town or county to find nearby posts' : 'No posts to show yet'}</h2>
+              <p>{needsLogin ? 'You can browse all public posts without an account.' : 'Explore businesses and check back soon.'}</p>
+              {needsLogin && <a href="/login" className="feed-empty-action">Sign in to continue <FeedIcon name="arrow"/></a>}
             </div>
           )}
           {!loading && !error && posts.length > 0 && (
@@ -1403,7 +1354,27 @@ export default function HomePage() {
                       {post.cardType === 'produce' && <><button type="button" onClick={() => void startChat(post)}>Let’s talk</button><button type="button" disabled>Call unavailable</button></>}
                       {post.cardType === 'equipment' && <><button type="button" onClick={() => void addToCart(post)}><FeedIcon name="cart"/><span>Add to cart</span></button><button type="button" onClick={() => void startChat(post)}>Let’s talk</button></>}
                     </div>
-                    <div className="feed-post-info">{post.title && <h2>{post.cardType === 'product' ? <a className="feed-product-title-link" href={createSocialFeedCardLinks(post.id, post.authorId).detailHref} onClick={(event) => { event.preventDefault(); saveAndNavigate(createSocialFeedCardLinks(post.id, post.authorId).detailHref); }}>{post.title}</a> : post.title}</h2>}{post.price !== undefined && post.currency === 'KES' && <strong className="feed-product-price">KSh {new Intl.NumberFormat('en-KE').format(post.price)}</strong>}{post.cardType === 'product' && post.category === 'health' && <span className="feed-health-note">Contact the facility before visiting.</span>}<div className={descriptionOpen === post.id ? 'feed-description is-expanded' : 'feed-description'}><p className="feed-post-body">{post.body}</p>{post.body.length > 110 && <button className="feed-more-copy" type="button" onClick={() => setDescriptionOpen((current) => current === post.id ? null : post.id)}>{descriptionOpen === post.id ? 'Less' : 'More'}</button>}</div><div className="feed-post-tags">{post.category && <span className="feed-category-chip">{categories.find((item) => item.slug === post.category)?.name ?? post.category}</span>}{post.isDemo && <span className="feed-demo-chip">Demo</span>}</div></div>
+                    <div
+                      className="feed-post-info"
+                      data-expanded={descriptionOpen === post.id ? 'true' : undefined}
+                      onPointerDown={(event) => { descriptionSwipeStart.current = event.pointerType === 'touch' ? event.clientY : null; }}
+                      onPointerUp={(event) => {
+                        const start = descriptionSwipeStart.current;
+                        descriptionSwipeStart.current = null;
+                        if (start === null || Math.abs(event.clientY - start) < 48) return;
+                        setDescriptionOpen(event.clientY < start ? post.id : null);
+                      }}
+                      onPointerCancel={() => { descriptionSwipeStart.current = null; }}
+                    >
+                      {post.title && <h2>{post.cardType === 'product' ? <a className="feed-product-title-link" href={createSocialFeedCardLinks(post.id, post.authorId).detailHref} onClick={(event) => { event.preventDefault(); saveAndNavigate(createSocialFeedCardLinks(post.id, post.authorId).detailHref); }}>{post.title}</a> : post.title}</h2>}
+                      {post.price !== undefined && post.currency === 'KES' && <strong className="feed-product-price">KSh {new Intl.NumberFormat('en-KE').format(post.price)}</strong>}
+                      {post.cardType === 'product' && post.category === 'health' && <span className="feed-health-note">Contact the facility before visiting.</span>}
+                      <div className={descriptionOpen === post.id ? 'feed-description is-expanded' : 'feed-description'}>
+                        <p className="feed-post-body">{post.body}</p>
+                        {post.body.length > 110 && <button className="feed-more-copy" type="button" onClick={() => setDescriptionOpen((current) => current === post.id ? null : post.id)}>{descriptionOpen === post.id ? 'Show less' : 'more'}</button>}
+                      </div>
+                      <div className="feed-post-tags">{post.category && <span className="feed-category-chip">{categories.find((item) => item.slug === post.category)?.name ?? post.category}</span>}{post.isDemo && <span className="feed-demo-chip">Demo</span>}</div>
+                    </div>
                   </div>
                   <FeedMedia
                     post={post}
@@ -1419,10 +1390,6 @@ export default function HomePage() {
                     }}
                   >
                   <div className="feed-card-actions" role="group" aria-label="Post actions">
-                <a className="feed-side-profile" href={getFeedAuthorHref(post)} aria-label={`View ${post.authorName} profile`} onClick={(event) => { event.preventDefault(); saveAndNavigate(getFeedAuthorHref(post)); }}>
-                  <span className="feed-side-profile-frame"><FeedAvatar src={post.authorAvatarUrl ?? null} name={post.authorName}/></span>
-                  <span className="feed-side-profile-plus" aria-hidden="true">+</span>
-                </a>
                 {cardActions(post).filter((action) => (
                   ['like', 'comment', 'save', 'share', 'favourite'].includes(action)
                   && (action !== 'comment' || post.allowComments !== false)
@@ -1451,9 +1418,9 @@ export default function HomePage() {
                 <details className="feed-post-more" onClick={(event) => { if (event.target instanceof Element && event.target.closest('button')) event.currentTarget.open = false; }}>
                   <summary aria-label="More post actions"><FeedIcon name="more"/><span>More</span></summary>
                   <div className="feed-post-more-menu" role="group" aria-label="More post actions">
-                    <header><strong>Post actions</strong><button type="button" aria-label="Close post actions"><FeedIcon name="close"/></button></header>
+                    <header><strong>Post actions</strong><button type="button" aria-label="Close post actions" onClick={(event) => event.currentTarget.closest('details')?.removeAttribute('open')}><FeedIcon name="close"/></button></header>
                     {(post.mediaUrl || post.mediaUrls?.length) && <button className="feed-more-menu-action" type="button" onClick={() => void downloadPostMedia(post)}><FeedIcon name="download"/>Download media</button>}
-                    {post.viewer?.owns ? <><button className="feed-more-menu-action" type="button" onClick={() => saveAndNavigate(`/create?edit=${encodeURIComponent(post.id)}`)}>Edit post</button>{post.visibility !== 'private' && <button className="feed-more-menu-action" type="button" onClick={() => void hidePostFromPublic(post)}>Hide from public profile</button>}<button className="feed-more-menu-action" type="button" onClick={() => void deletePost(post)}>Delete post</button></> : <><button className="feed-more-menu-action" type="button" onClick={() => void hidePost(post)}>Not interested</button><button className="feed-more-menu-action" type="button" onClick={() => { setSelectedPost(post); setActivePanel('report'); }}>Report post</button><button className="feed-more-menu-action" type="button" onClick={() => void moderateAuthor(post, 'mute')}>Mute author</button><button className="feed-more-menu-action" type="button" onClick={() => void moderateAuthor(post, 'block')}>Block author</button></>}
+                    {post.viewer?.owns ? <><button className="feed-more-menu-action" type="button" onClick={() => saveAndNavigate(`/create?edit=${encodeURIComponent(post.id)}`)}>Edit post</button>{post.visibility !== 'private' && <button className="feed-more-menu-action" type="button" onClick={() => void hidePostFromPublic(post)}>Hide from public profile</button>}<button className="feed-more-menu-action" type="button" onClick={() => void deletePost(post)}>Delete post</button></> : <><button className="feed-more-menu-action" type="button" aria-pressed={Boolean(post.viewer?.favourited)} onClick={() => void favouritePost(post)}>Interested</button><button className="feed-more-menu-action" type="button" onClick={() => void hidePost(post)}>Not interested</button><button className="feed-more-menu-action" type="button" onClick={() => { setSelectedPost(post); setActivePanel('report'); }}>Report post</button><button className="feed-more-menu-action" type="button" onClick={() => void moderateAuthor(post, 'mute')}>Mute author</button><button className="feed-more-menu-action" type="button" onClick={() => void moderateAuthor(post, 'block')}>Block author</button></>}
                   </div>
                 </details>
               </div>
@@ -1471,7 +1438,8 @@ export default function HomePage() {
             <header className="echoes-header">
               <button className="feed-comments-close" type="button" aria-label="Back to feed" onClick={() => setActivePanel(null)}><FeedIcon name="arrow" className="echo-back-icon"/></button>
               <h2 id="feed-comments-title">Echoes</h2>
-              <span className="echo-count-badge" aria-label={`${echoCount} echoes`}>{new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(echoCount)}</span>
+              <span className="echo-count-badge" aria-label={`${echoCount} echoes`}>{new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(echoCount)} echoes</span>
+              <button className="echo-close-button" type="button" aria-label="Close Echoes" onClick={() => setActivePanel(null)}><FeedIcon name="close"/></button>
             </header>
             <div className="echoes-sort-pills" role="group" aria-label="Sort echoes">
               <button type="button" aria-pressed={commentSort === 'hot'} onClick={() => setCommentSort('hot')}><FeedIcon name="flame"/>Hot</button>
@@ -1479,7 +1447,7 @@ export default function HomePage() {
             </div>
             {commentError && <p className="echo-error" role="alert">{commentError}</p>}
             <div className="feed-comments-list feed-thread-log echoes-list" role="log" aria-live="polite">
-              {commentsLoading ? <p role="status">Loading echoes…</p> : comments.length === 0 && commentError ? <div className="echo-load-error"><span>Echoes could not be loaded.</span><button type="button" onClick={() => void showComments(selectedPost)}>Retry</button></div> : comments.length === 0 ? <p className="echo-empty">No echoes yet. Be the first.</p> : sortedEchoes.map((comment) => {
+              {commentsLoading ? <p role="status">Loading echoes…</p> : comments.length === 0 && commentError ? <div className="echo-load-error"><span>Echoes could not be loaded.</span><button type="button" onClick={() => void showComments(selectedPost)}>Retry</button></div> : comments.length === 0 ? <p className="echo-empty"><FeedIcon name="sparkle"/>Quiet in here. Drop the first echo.</p> : sortedEchoes.map((comment) => {
                 const replies = flattenEchoReplies(comment);
                 const expanded = expandedEchoIds.has(comment.id);
                 const visibleReplies = expanded || replies.length <= 2 ? replies : replies.slice(0, 2);
@@ -1512,6 +1480,7 @@ export default function HomePage() {
                 <label>
                   <span className="sr-only">{replyTo ? 'Write a reply' : 'Write a comment'}</span>
                   <textarea
+                    ref={commentInputRef}
                     value={commentText}
                     onChange={(event) => {
                       const value = event.target.value;
@@ -1522,6 +1491,7 @@ export default function HomePage() {
                     placeholder="Add to the echo..."
                   />
                 </label>
+                <button className="echo-emoji-toggle" type="button" aria-label="Open emoji picker" aria-expanded={emojiPickerOpen} onClick={() => setEmojiPickerOpen((open) => !open)}><FeedIcon name="smile"/></button>
                 <div className="echo-image-upload">
                   <FeedMediaUpload format="photo" mediaUrls={commentMediaUrls} onChange={setCommentMediaUrls} onBusyChange={setCommentUploading} nextPath="/" purpose="comment" maxFiles={4} disabled={commentUploading}/>
                 </div>
@@ -1534,6 +1504,17 @@ export default function HomePage() {
                   <FeedIcon name="send"/>
                 </button>
               </div>
+              {emojiPickerOpen && <div className="echo-emoji-picker" role="group" aria-label="Choose an emoji">{ECHO_EMOJIS.map((emoji) => <button key={emoji} type="button" aria-label={`Insert ${emoji} emoji`} onClick={() => {
+                const input = commentInputRef.current;
+                const start = input?.selectionStart ?? commentText.length;
+                const end = input?.selectionEnd ?? start;
+                setCommentText((current) => `${current.slice(0, start)}${emoji}${current.slice(end)}`);
+                setEmojiPickerOpen(false);
+                window.requestAnimationFrame(() => {
+                  input?.focus();
+                  input?.setSelectionRange(start + emoji.length, start + emoji.length);
+                });
+              }}>{emoji}</button>)}</div>}
               {(mentionLoading || mentionSuggestions.length > 0) && (
                 <div className="feed-mention-suggestions" role="group" aria-label="Mention suggestions">
                   {mentionLoading && <p role="status">Finding people…</p>}

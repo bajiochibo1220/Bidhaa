@@ -17,6 +17,10 @@ const iconPaths: Readonly<Record<string, ReactNode>> = {
   jobs: <><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18M10 12v2h4v-2"/></>,
   messages: <><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-4.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 4H13a8.5 8.5 0 0 1 8 7.5"/><path d="M8 10h8M8 14h5"/></>,
   notifications: <><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></>,
+  'for-you': <><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/><path d="m19 16 .8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z"/></>,
+  following: <><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></>,
+  trending: <><path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/></>,
+  nearby: <><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></>,
   filter: <><path d="M4 6h16M7 12h10m-7 6h4"/></>,
   search: <><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></>,
   login: <><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></>,
@@ -61,27 +65,23 @@ const communityDestinations = [
 function AccountControl({ currentUser }: {
   readonly currentUser: { id: string; fullName: string; avatarUrl: string | null; role: string } | null;
 }) {
-  if (currentUser) {
-    return (
-      <Link className="account-profile-link" href={currentUser.role === 'admin' ? '/admin' : `/profile/${encodeURIComponent(currentUser.id)}`} aria-label={currentUser.role === 'admin' ? 'Open admin area' : `Open ${currentUser.fullName} profile`}>
-        {currentUser.avatarUrl ? <img src={currentUser.avatarUrl} alt="" width="34" height="34" /> : <Icon name="user"/>}
-      </Link>
-    );
-  }
-
+  const profileHref = currentUser?.role === 'admin' ? '/admin' : currentUser ? `/profile/${encodeURIComponent(currentUser.id)}` : null;
   return (
     <details className="account-menu">
       <summary
         className="account-profile-link"
-        aria-label="Account options"
+        aria-label={currentUser ? `Open ${currentUser.fullName} account menu` : 'Open guest account menu'}
         aria-haspopup="menu"
       >
-        <Icon name="user"/>
+        {currentUser?.avatarUrl ? <img src={currentUser.avatarUrl} alt="" width="28" height="28" /> : <Icon name="user"/>}
       </summary>
       <div className="account-popover" role="menu" aria-label="Account options">
-        <Link href="/register" role="menuitem" onClick={(event) => event.currentTarget.closest('details')?.removeAttribute('open')}>Create an account</Link>
-        <Link href="/business/register" role="menuitem" onClick={(event) => event.currentTarget.closest('details')?.removeAttribute('open')}>Register a business</Link>
-        <Link href="/login" role="menuitem" onClick={(event) => event.currentTarget.closest('details')?.removeAttribute('open')}>Log in</Link>
+        {currentUser && profileHref && <Link href={profileHref} role="menuitem" onClick={(event) => event.currentTarget.closest('details')?.removeAttribute('open')}>My profile</Link>}
+        {!currentUser && <>
+          <Link href="/login" role="menuitem" onClick={(event) => event.currentTarget.closest('details')?.removeAttribute('open')}>Login</Link>
+          <Link href="/register" role="menuitem" onClick={(event) => event.currentTarget.closest('details')?.removeAttribute('open')}>Register</Link>
+          <Link href="/business/register" role="menuitem" onClick={(event) => event.currentTarget.closest('details')?.removeAttribute('open')}>Register a business</Link>
+        </>}
       </div>
     </details>
   );
@@ -91,6 +91,8 @@ export default function AppShell({ children }: AppShellProps) {
   const [chatOpen, setChatOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [categoryOpen, setCategoryOpen] = useState(false);
+  const [feedView, setFeedView] = useState<'for_you' | 'following' | 'trending' | 'nearby'>('for_you');
+  const [feedCategory, setFeedCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<readonly { title: string; detail: string; href: string; kind: string }[]>([]);
   const [searchLoading, setSearchLoading] = useState(false);
@@ -112,6 +114,7 @@ export default function AppShell({ children }: AppShellProps) {
 
   const isCommunityPage = pathname === '/' || pathname.startsWith('/businesses');
   const businessSearch = pathname.startsWith('/businesses');
+  const isFeedPage = pathname === '/';
 
   useEffect(() => {
     const query = searchQuery.trim();
@@ -241,22 +244,12 @@ export default function AppShell({ children }: AppShellProps) {
           <AccountControl currentUser={currentUser}/>
         </div>
         <Link className="brand" href="/" aria-label="BidhaaLink home"><span className="brand-mark"><Icon name="link"/></span></Link>
-        <nav className="primary-nav" aria-label="Explore">
-          {communityDestinations.map(({ href, label, icon }) => <Link key={href} href={href} aria-current={(href === '/' ? pathname === '/' : pathname.startsWith(href)) ? 'page' : undefined}><Icon name={icon}/><span>{label}</span></Link>)}
-        </nav>
         <nav className="header-shortcuts" aria-label="Your updates">
-          <Link href="/jobs" aria-current={pathname.startsWith('/jobs') ? 'page' : undefined}><Icon name="jobs"/><span>Jobs</span></Link>
-          <Link href="/inbox" aria-current={pathname.startsWith('/inbox') ? 'page' : undefined}><Icon name="messages"/><span>Messages</span></Link>
-          <Link href="/notifications" aria-current={pathname.startsWith('/notifications') ? 'page' : undefined}><Icon name="notifications"/><span>Notifications</span></Link>
-          {!currentUser && <>
-            <Link className="guest-login-link" href="/login"><Icon name="login"/><span>Login</span></Link>
-            <Link className="guest-register-link" href="/register"><Icon name="register"/><span>Register</span></Link>
-          </>}
+          <Link href="/jobs" aria-label="Jobs" aria-current={pathname.startsWith('/jobs') ? 'page' : undefined}><Icon name="jobs"/><span>Jobs</span></Link>
+          <Link href="/inbox" aria-label="Messages" aria-current={pathname.startsWith('/inbox') ? 'page' : undefined}><Icon name="messages"/><span>Messages</span></Link>
+          <Link href="/notifications" aria-label="Notifications" aria-current={pathname.startsWith('/notifications') ? 'page' : undefined}><Icon name="notifications"/><span>Notifications</span></Link>
         </nav>
       </header>
-      {pathname === '/' && <nav className="feed-overlay-tabs" aria-label="Social feed views">
-        <Link href="/?view=following">Following</Link><Link href="/?view=friends">Friends</Link><Link href="/" aria-current="page">For You</Link>
-      </nav>}
       <div className={pathname === '/' ? 'content-column home-content-column' : 'content-column'}>
         {!isCommunityPage && <nav className="community-return-nav" aria-label="Return to Social or Businesses">
           {communityDestinations.map(({ href, label, icon }) => <Link key={href} href={href}><Icon name={icon}/><span>{label}</span></Link>)}
@@ -265,21 +258,29 @@ export default function AppShell({ children }: AppShellProps) {
       </div>
 
       <nav className="bottom-nav" aria-label="Main navigation">
-        <Link href="/" aria-label="Social Feed" aria-current={pathname === '/' ? 'page' : undefined}><Icon name="social" /><span>Social</span></Link>
+        <Link href="/" aria-label="Social" aria-current={pathname === '/' ? 'page' : undefined}><Icon name="social" /><span>Social</span></Link>
         <Link href="/businesses" aria-label="Businesses" aria-current={pathname.startsWith('/businesses') ? 'page' : undefined}><Icon name="business" /><span>Businesses</span></Link>
         <button type="button" aria-label="Ask BidhaaLink" aria-expanded={chatOpen} onClick={() => setChatOpen(true)}><Icon name="wand" /><span>Ask</span></button>
         <button type="button" aria-label="Search" aria-expanded={searchOpen} onClick={() => { setSearchOpen(true); setCategoryOpen(false); }}><Icon name="search" /><span>Search</span></button>
         <button type="button" aria-label="Browse categories" aria-expanded={categoryOpen} onClick={() => { setCategoryOpen(true); setSearchOpen(false); }}><Icon name="filter" /><span>Categories</span></button>
-        <Link href="/inbox" aria-label="Inbox" aria-current={pathname.startsWith('/inbox') ? 'page' : undefined}><Icon name="messages" /><span>Inbox</span></Link>
+        {isFeedPage && ([
+          { value: 'for_you', label: 'For You', icon: 'for-you' },
+          { value: 'following', label: 'Following', icon: 'following' },
+          { value: 'trending', label: 'Trending', icon: 'trending' },
+          { value: 'nearby', label: 'Nearby', icon: 'nearby' },
+        ] as const).map(({ value, label, icon }) => <button className="feed-view-nav-item" type="button" key={value} aria-label={`Feed: ${label}`} aria-pressed={feedView === value} onClick={() => {
+          setFeedView(value);
+          window.dispatchEvent(new CustomEvent('bidhaalink:feed-view', { detail: value }));
+        }}><Icon name={icon}/><span>{label}</span></button>)}
         {currentUser
           ? <Link href={`/profile/${encodeURIComponent(currentUser.id)}`} aria-label="Me"><Icon name="user" /><span>Me</span></Link>
-          : <Link href="/login" aria-label="Me"><Icon name="user" /><span>Me</span></Link>}
+          : <button type="button" aria-label="Me" onClick={() => document.querySelector<HTMLElement>('.account-profile-link')?.click()}><Icon name="user" /><span>Me</span></button>}
       </nav>
 
       {searchOpen && <div className="shell-overlay-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setSearchOpen(false); }}>
         <section className="shell-search-panel" role="dialog" aria-modal="true" aria-labelledby="shell-search-title">
-          <header><h2 id="shell-search-title">{businessSearch ? 'Search businesses' : 'Search BidhaaLink'}</h2><button type="button" aria-label="Close search" onClick={() => setSearchOpen(false)}><Icon name="close"/></button></header>
-          <label><span className="sr-only">Search query</span><input autoFocus type="search" value={searchQuery} maxLength={120} placeholder={businessSearch ? 'Businesses, services, categories' : 'Posts, people, businesses'} onChange={(event) => setSearchQuery(event.target.value)} /></label>
+          <header><h2 id="shell-search-title">Search BidhaaLink</h2><button type="button" aria-label="Close search" onClick={() => setSearchOpen(false)}><Icon name="close"/></button></header>
+          <label><span className="sr-only">Search query</span><input autoFocus type="search" value={searchQuery} maxLength={120} placeholder="Posts, people, businesses" onChange={(event) => setSearchQuery(event.target.value)} /></label>
           <div className="shell-search-results" aria-live="polite">
             {searchLoading && <p role="status">Searching…</p>}
             {!searchLoading && searchError && <p role="alert">{searchError}</p>}
@@ -292,7 +293,9 @@ export default function AppShell({ children }: AppShellProps) {
       {categoryOpen && <div className="shell-overlay-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setCategoryOpen(false); }}>
         <section className="shell-category-panel" role="dialog" aria-modal="true" aria-labelledby="shell-category-title">
           <header><h2 id="shell-category-title">Browse businesses</h2><button type="button" aria-label="Close categories" onClick={() => setCategoryOpen(false)}><Icon name="close"/></button></header>
-          <div>{DEFAULT_CATEGORIES.map((category) => <Link key={category.id} href={`/businesses/${encodeURIComponent(category.slug)}`} onClick={() => setCategoryOpen(false)}><Icon name={category.icon}/><span>{category.name}</span></Link>)}</div>
+          <div>{isFeedPage && <button type="button" aria-pressed={feedCategory === 'all'} onClick={() => { setFeedCategory('all'); window.dispatchEvent(new CustomEvent('bidhaalink:feed-category', { detail: 'all' })); setCategoryOpen(false); }}>All categories</button>}{DEFAULT_CATEGORIES.map((category) => isFeedPage
+            ? <button key={category.id} type="button" aria-pressed={feedCategory === category.slug} onClick={() => { setFeedCategory(category.slug); window.dispatchEvent(new CustomEvent('bidhaalink:feed-category', { detail: category.slug })); setCategoryOpen(false); }}>{category.name}</button>
+            : <Link key={category.id} href={`/businesses/${encodeURIComponent(category.slug)}`} onClick={() => setCategoryOpen(false)}>{category.name}</Link>)}</div>
         </section>
       </div>}
       <ChatPanel open={chatOpen} onClose={() => setChatOpen(false)} />
