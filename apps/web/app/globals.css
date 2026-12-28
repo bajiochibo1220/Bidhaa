@@ -10858,3 +10858,448 @@ html body .app-shell .feed-post-seller .feed-post-info[data-expanded='true'] {
     transform: none !important;
   }
 }
+
+/* Keep the responsive shell controls on their bars and make every dock item usable. */
+html body .app-shell .top-bar,
+html body .app-shell .mobile-top-nav {
+  border: 0 !important;
+  border-bottom: 0 !important;
+}
+
+html body .app-shell .top-bar .header-shortcuts > a > svg,
+html body .app-shell .mobile-top-shortcuts > a > svg {
+  color: #fff !important;
+}
+
+html body .app-shell .bottom-nav,
+html body .app-shell .bottom-nav > * {
+  border: 0 !important;
+  border-top: 0 !important;
+  background: #000 !important;
+}
+
+html body .app-shell .bottom-nav {
+  justify-content: space-between !important;
+  overscroll-behavior-x: contain !important;
+  touch-action: pan-x !important;
+}
+
+html body .app-shell .bottom-nav > a,
+html body .app-shell .bottom-nav > button,
+html body .app-shell .bottom-nav > details > summary {
+  color: #fff !important;
+}
+
+html body .app-shell .bottom-nav > a > svg,
+html body .app-shell .bottom-nav > button > svg,
+html body .app-shell .bottom-nav > details > summary > svg {
+  width: 23px !important;
+  height: 23px !important;
+  color: #fff !important;
+}
+
+html body .app-shell .bottom-nav > a > span,
+html body .app-shell .bottom-nav > button > span,
+html body .app-shell .bottom-nav > details > summary > span {
+  display: block !important;
+  color: #fff !important;
+  font-size: 10px !important;
+  line-height: 1.1 !important;
+  white-space: nowrap !important;
+}
+
+html body .app-shell .bottom-nav > .mobile-feed-view-menu { display: none !important; }
+html body .app-shell .bottom-nav > .desktop-feed-view-item { display: flex !important; }
+html body .app-shell .bottom-nav > a[aria-current='page'],
+html body .app-shell .bottom-nav > button[aria-expanded='true'],
+html body .app-shell .bottom-nav > button[aria-pressed='true'] {
+  border-radius: 12px !important;
+  background: #252a2d !important;
+}
+
+html body .app-shell .mobile-feed-view-menu > summary {
+  list-style: none !important;
+  flex: 1 0 42px !important;
+  min-width: 42px !important;
+  height: 40px !important;
+  min-height: 40px !important;
+  display: grid !important;
+  grid-template-rows: 20px 12px;
+  align-content: center !important;
+  justify-items: center !important;
+  gap: 1px !important;
+  cursor: pointer;
+}
+
+html body .app-shell .bottom-nav > .mobile-feed-view-menu {
+  position: relative !important;
+  flex: 1 1 0 !important;
+  min-width: 42px !important;
+  max-width: 160px !important;
+  height: 40px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  overflow: visible !important;
+}
+
+html body .app-shell .mobile-feed-view-menu > summary::-webkit-details-marker { display: none !important; }
+html body .app-shell .mobile-feed-view-menu > div[role='menu'] { display: none; }
+
+@media (max-width: 1023px) {
+  html body .app-shell .bottom-nav > .mobile-feed-view-menu { display: block !important; }
+  html body .app-shell .bottom-nav > .desktop-feed-view-item { display: none !important; }
+}
+
+@media (max-width: 767px) {
+  html body .app-shell .bottom-nav { justify-content: flex-start !important; }
+  html body .app-shell .bottom-nav > a,
+  html body .app-shell .bottom-nav > button,
+  html body .app-shell .bottom-nav > .mobile-feed-view-menu {
+    flex: 0 0 64px !important;
+    min-width: 64px !important;
+    max-width: 64px !important;
+  }
+  html body .app-shell .mobile-feed-view-menu > summary {
+    width: 64px !important;
+    min-width: 64px !important;
+  }
+  html body .app-shell .mobile-feed-view-menu[open] > div[role='menu'] {
+    position: fixed !important;
+    z-index: 1250 !important;
+    right: 8px !important;
+    bottom: calc(var(--community-footer-total) + 8px) !important;
+    width: min(230px, calc(100vw - 16px)) !important;
+    max-height: min(45dvh, 300px) !important;
+    display: grid !important;
+    gap: 2px !important;
+    overflow-y: auto !important;
+    border: 1px solid #343b40 !important;
+    border-radius: 12px !important;
+    background: #111417 !important;
+    padding: 6px !important;
+    box-shadow: 0 12px 30px #000b !important;
+  }
+  html body .app-shell .mobile-feed-view-menu > div[role='menu'] > button {
+    min-height: 44px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 10px !important;
+    border: 0 !important;
+    border-radius: 8px !important;
+    background: transparent !important;
+    color: #fff !important;
+    padding: 6px 10px !important;
+    text-align: left !important;
+  }
+  html body .app-shell .mobile-feed-view-menu > div[role='menu'] > button[aria-checked='true'] {
+    background: #252a2d !important;
+  }
+}
+
+@media (min-width: 1024px) {
+  html body .app-shell .bottom-nav {
+    height: var(--community-footer-total) !important;
+    justify-content: space-between !important;
+    padding-inline: 12px !important;
+  }
+  html body .app-shell .bottom-nav > .mobile-feed-view-menu { display: none !important; }
+  html body .app-shell .bottom-nav > .desktop-feed-view-item { display: flex !important; }
+  html body .app-shell .bottom-nav > a,
+  html body .app-shell .bottom-nav > button,
+  html body .app-shell .bottom-nav > .desktop-feed-view-item {
+    flex: 1 1 0 !important;
+    min-width: 72px !important;
+    max-width: 180px !important;
+    height: 48px !important;
+    min-height: 48px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 2px !important;
+  }
+}
+
+/* Action icons stay white; portraits on wide screens use the empty side gutter. */
+html body .app-shell .feed-card-actions > button,
+html body .app-shell .feed-card-actions .feed-reaction-control > button,
+html body .app-shell .feed-card-actions .feed-post-more > summary {
+  color: #fff !important;
+}
+
+html body .app-shell .feed-card-actions svg,
+html body .app-shell .feed-card-actions svg * {
+  fill: none !important;
+  stroke: #fff !important;
+  color: #fff !important;
+}
+
+html body .app-shell .feed-card-actions .feed-action-label,
+html body .app-shell .feed-card-actions .feed-action-count,
+html body .app-shell .feed-card-actions .feed-reaction-count {
+  color: #fff !important;
+  font-weight: 750 !important;
+  text-shadow: 0 1px 4px #000 !important;
+}
+
+html body .app-shell .feed-follow-author {
+  width: 48px !important;
+  min-width: 48px !important;
+  height: 48px !important;
+  min-height: 48px !important;
+  display: grid !important;
+  place-items: center !important;
+  padding: 2px !important;
+}
+
+html body .app-shell .feed-follow-avatar {
+  position: relative !important;
+  width: 38px !important;
+  height: 38px !important;
+  display: block !important;
+  overflow: visible !important;
+}
+
+html body .app-shell .feed-follow-avatar > .feed-avatar {
+  width: 38px !important;
+  height: 38px !important;
+  overflow: hidden !important;
+  border: 2px solid #fff !important;
+  border-radius: 50% !important;
+}
+
+html body .app-shell .feed-follow-avatar .feed-avatar-main {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  object-position: center !important;
+}
+
+html body .app-shell .feed-follow-plus {
+  position: absolute !important;
+  right: -3px !important;
+  bottom: -3px !important;
+  width: 18px !important;
+  height: 18px !important;
+  display: grid !important;
+  place-items: center !important;
+  border: 2px solid #000 !important;
+  border-radius: 50% !important;
+  background: #e11d48 !important;
+}
+
+html body .app-shell .feed-follow-plus > svg {
+  width: 12px !important;
+  height: 12px !important;
+  stroke: #fff !important;
+}
+
+html body .app-shell .feed-follow-author:disabled { opacity: .6 !important; }
+
+html body .app-shell .feed-post-more[open] .feed-post-more-menu {
+  position: fixed !important;
+  z-index: 1400 !important;
+  top: auto !important;
+  right: 12px !important;
+  bottom: calc(var(--community-footer-total) + 10px) !important;
+  left: auto !important;
+  width: min(240px, calc(100vw - 24px)) !important;
+  max-height: min(70dvh, 460px) !important;
+  overflow-y: auto !important;
+  white-space: nowrap !important;
+}
+
+html body .app-shell .feed-post-more[open] .feed-post-more-menu > .feed-more-menu-action {
+  min-height: 40px !important;
+  flex: 0 0 40px !important;
+  white-space: nowrap !important;
+}
+
+@media (min-width: 768px) {
+  html body .app-shell .feed-media-frame[data-wide-portrait='true'] .feed-media-content > img.feed-media-main,
+  html body .app-shell .feed-media-frame[data-wide-portrait='true'] .feed-media-content > video {
+    object-fit: contain !important;
+  }
+  html body .app-shell .feed-card:has(> .feed-media-frame[data-wide-portrait='true']) .feed-post-seller .feed-post-info {
+    right: calc(50% + 290px) !important;
+    bottom: calc(var(--community-footer-total) + 8px) !important;
+    left: max(16px, calc(50% - 680px)) !important;
+    width: min(360px, calc(50vw - 300px)) !important;
+    max-width: 360px !important;
+    max-height: min(35dvh, 250px) !important;
+  }
+  html body .app-shell .feed-card:has(> .feed-media-frame[data-wide-portrait='true']) .feed-post-seller .feed-post-info:not([data-expanded='true']) .feed-description {
+    max-height: 2.8em !important;
+  }
+}
+
+@media (max-width: 767px) {
+  html body .app-shell .feed-media-frame .feed-media-main,
+  html body .app-shell .feed-media-frame video {
+    object-fit: cover !important;
+  }
+}
+
+html body .app-shell .feed-post-info .feed-description:not(.is-expanded) {
+  max-height: 1.55em !important;
+  overflow: hidden !important;
+}
+
+html body .app-shell .feed-post-info .feed-description:not(.is-expanded) .feed-post-body {
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+/* Filter rows remain plain text disclosures; their option lists flow below the row. */
+html body .app-shell .feed-filter-details[open] .feed-filter-popover {
+  position: fixed !important;
+  z-index: 1300 !important;
+  top: calc(var(--community-header-total) + 48px) !important;
+  right: 12px !important;
+  left: auto !important;
+  width: min(320px, calc(100vw - 24px)) !important;
+  max-height: calc(100dvh - var(--community-header-total) - var(--community-footer-total) - 64px) !important;
+  display: block !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  border: 1px solid #343b40 !important;
+  border-radius: 12px !important;
+  background: #111417 !important;
+  padding: 8px 12px !important;
+  box-shadow: 0 12px 30px #000b !important;
+}
+
+html body .app-shell .feed-filter-popover > header {
+  min-height: 40px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  border: 0 !important;
+  border-bottom: 1px solid #343b40 !important;
+  background: transparent !important;
+  color: #fff !important;
+  padding: 0 0 4px !important;
+}
+
+html body .app-shell .feed-filter-popover > header > button {
+  width: 40px !important;
+  min-width: 40px !important;
+  height: 40px !important;
+  min-height: 40px !important;
+  display: grid !important;
+  place-items: center !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: #fff !important;
+}
+
+html body .app-shell .feed-filter-row { margin: 0 !important; padding: 0 !important; }
+html body .app-shell .feed-filter-row .shared-picker { position: static !important; }
+
+html body .app-shell .feed-filter-row .shared-picker > summary {
+  min-height: 42px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  border: 0 !important;
+  border-bottom: 1px solid #2e3438 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: #f5f7f8 !important;
+  padding: 0 2px !important;
+  text-align: left !important;
+}
+
+html body .app-shell .feed-filter-row .shared-picker > summary svg { width: 16px !important; height: 16px !important; color: #cbd1d5 !important; }
+html body .app-shell .feed-filter-row .shared-picker-options { display: none !important; }
+html body .app-shell .feed-filter-row .shared-picker[open] > .shared-picker-options {
+  position: static !important;
+  display: block !important;
+  max-height: 180px !important;
+  overflow-y: auto !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: #171b1e !important;
+  padding: 2px 0 !important;
+  box-shadow: none !important;
+}
+
+html body .app-shell .feed-filter-row .shared-picker-option-list { display: grid !important; gap: 0 !important; }
+html body .app-shell .feed-filter-row .shared-picker-option-list > button {
+  min-height: 40px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: #f5f7f8 !important;
+  padding: 6px 10px !important;
+  text-align: left !important;
+}
+html body .app-shell .feed-filter-row .shared-picker-option-list > button[aria-selected='true'] { background: #252a2d !important; }
+html body .app-shell .feed-filter-row .shared-picker-option-list > button svg { width: 16px !important; height: 16px !important; color: #fff !important; }
+
+html body .app-shell .feed-filter-popover fieldset {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+  margin: 10px 0 2px !important;
+  border: 0 !important;
+  border-top: 1px solid #343b40 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  padding: 8px 0 0 !important;
+}
+html body .app-shell .feed-filter-popover fieldset legend {
+  grid-column: 1 / -1 !important;
+  color: #f5f7f8 !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  padding: 0 !important;
+}
+html body .app-shell .feed-filter-popover fieldset label {
+  display: grid !important;
+  gap: 4px !important;
+  color: #cbd1d5 !important;
+  font-size: 11px !important;
+}
+html body .app-shell .feed-filter-popover fieldset input {
+  min-height: 38px !important;
+  border: 1px solid #454c51 !important;
+  border-radius: 8px !important;
+  background: #090b0d !important;
+  color: #fff !important;
+  padding: 0 8px !important;
+}
+
+/* Echoes profile images stay centered and within a circular, unclipped frame. */
+html body .app-shell .feed-comments-panel .echo-comment-heading > .feed-avatar {
+  position: static !important;
+  top: auto !important;
+  left: auto !important;
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  flex: 0 0 32px !important;
+  overflow: hidden !important;
+  border-radius: 50% !important;
+}
+
+html body .app-shell .feed-comments-panel .echo-comment-heading > .feed-avatar img,
+html body .app-shell .feed-comments-panel .echo-comment-heading > .feed-avatar .feed-avatar-main {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  object-position: center !important;
+}
+
+html body .app-shell .feed-comments-panel .echo-close-button {
+  width: 40px !important;
+  min-width: 40px !important;
+  height: 40px !important;
+  min-height: 40px !important;
+}

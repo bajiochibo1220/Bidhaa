@@ -17,6 +17,7 @@ const iconPaths: Readonly<Record<string, ReactNode>> = {
   jobs: <><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18M10 12v2h4v-2"/></>,
   messages: <><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-4.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 4H13a8.5 8.5 0 0 1 8 7.5"/><path d="M8 10h8M8 14h5"/></>,
   notifications: <><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></>,
+  compass: <><circle cx="12" cy="12" r="9"/><path d="m15.8 8.2-2.6 5-5 2.6 2.6-5z"/></>,
   'for-you': <><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/><path d="m19 16 .8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z"/></>,
   following: <><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></>,
   trending: <><path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/></>,
@@ -92,6 +93,7 @@ export default function AppShell({ children }: AppShellProps) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [categoryOpen, setCategoryOpen] = useState(false);
   const [feedView, setFeedView] = useState<'for_you' | 'following' | 'trending' | 'nearby'>('for_you');
+  const [feedMenuOpen, setFeedMenuOpen] = useState(false);
   const [feedCategory, setFeedCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<readonly { title: string; detail: string; href: string; kind: string }[]>([]);
@@ -263,18 +265,30 @@ export default function AppShell({ children }: AppShellProps) {
         <button type="button" aria-label="Ask BidhaaLink" aria-expanded={chatOpen} onClick={() => setChatOpen(true)}><Icon name="wand" /><span>Ask</span></button>
         <button type="button" aria-label="Search" aria-expanded={searchOpen} onClick={() => { setSearchOpen(true); setCategoryOpen(false); }}><Icon name="search" /><span>Search</span></button>
         <button type="button" aria-label="Browse categories" aria-expanded={categoryOpen} onClick={() => { setCategoryOpen(true); setSearchOpen(false); }}><Icon name="filter" /><span>Categories</span></button>
+        {isFeedPage && <details className="mobile-feed-view-menu" open={feedMenuOpen} onToggle={(event) => setFeedMenuOpen(event.currentTarget.open)}>
+          <summary aria-label={`Choose feed view, currently ${feedView.replace('_', ' ')}`} aria-haspopup="menu" aria-expanded={feedMenuOpen}><Icon name="compass"/><span>Feed</span></summary>
+          <div role="menu" aria-label="Feed views">
+            {([
+              { value: 'for_you', label: 'For You', icon: 'for-you' },
+              { value: 'following', label: 'Following', icon: 'following' },
+              { value: 'trending', label: 'Trending', icon: 'trending' },
+              { value: 'nearby', label: 'Nearby', icon: 'nearby' },
+            ] as const).map(({ value, label, icon }) => <button type="button" role="menuitemradio" key={value} aria-checked={feedView === value} onClick={(event) => {
+              setFeedView(value);
+              event.currentTarget.closest('details')?.removeAttribute('open');
+              window.dispatchEvent(new CustomEvent('bidhaalink:feed-view', { detail: value }));
+            }}><Icon name={icon}/><span>{label}</span></button>)}
+          </div>
+        </details>}
         {isFeedPage && ([
           { value: 'for_you', label: 'For You', icon: 'for-you' },
           { value: 'following', label: 'Following', icon: 'following' },
           { value: 'trending', label: 'Trending', icon: 'trending' },
           { value: 'nearby', label: 'Nearby', icon: 'nearby' },
-        ] as const).map(({ value, label, icon }) => <button className="feed-view-nav-item" type="button" key={value} aria-label={`Feed: ${label}`} aria-pressed={feedView === value} onClick={() => {
+        ] as const).map(({ value, label, icon }) => <button className="desktop-feed-view-item" type="button" key={value} aria-label={`Feed: ${label}`} aria-pressed={feedView === value} onClick={() => {
           setFeedView(value);
           window.dispatchEvent(new CustomEvent('bidhaalink:feed-view', { detail: value }));
         }}><Icon name={icon}/><span>{label}</span></button>)}
-        {currentUser
-          ? <Link href={`/profile/${encodeURIComponent(currentUser.id)}`} aria-label="Me"><Icon name="user" /><span>Me</span></Link>
-          : <button type="button" aria-label="Me" onClick={() => document.querySelector<HTMLElement>('.account-profile-link')?.click()}><Icon name="user" /><span>Me</span></button>}
       </nav>
 
       {searchOpen && <div className="shell-overlay-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setSearchOpen(false); }}>

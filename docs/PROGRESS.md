@@ -1,5 +1,13 @@
 # BidhaaLink build progress
 
+## Cross-device feed and footer fixes (2026-12-28)
+
+- Removed the bottom Me entry. On mobile and tablet the four feed views are grouped into one Feed disclosure; desktop keeps the four views individually visible. The dock remains horizontally scrollable on phones, with white labels and icons, and the header/footer no longer draw divider borders.
+- Added the post-author avatar-plus follow/unfollow action using the existing follow API, including pending state, unauthenticated login continuation, and visible success/error feedback. The action rail now orders Like, Echoes, Share, Favourite, Save, and More; portrait media on wide screens keeps its aspect ratio and uses the left gutter for its truncated description.
+- Made the More menu fixed, scrollable, and bounded above the footer. Feed filters now display their selected defaults as plain disclosure rows and keep the first option order; changed the fallback location label to “All locations.” Echoes avatar sizing and centering are enforced without removing the existing close button or composer.
+- Verification: repository checks passed; web tests passed 15/15; web typecheck passed; production build passed using a temporary local `DATABASE_URL` value for Prisma generation. Browser geometry checks at CSS 390×844, 800×800, and 1366×768 found no document horizontal overflow; header/footer heights measured 48px on mobile, 52px on desktop, and the mobile feed-view grouping switches at the desktop breakpoint. Selecting Nearby updates the feed view and closes its sheet; Businesses marquee remains sticky below its header at 390×844.
+- Limitation: local feed requests cannot load because no working development database is configured, so author follow, post actions, and Echoes could not be exercised with real posts. Playwright’s persisted screenshot output placed the page in a scaled corner of a blank canvas; malformed captures were removed and no screenshot proof is claimed. Deployed-preview verification was not performed. No push or deployment was performed.
+
 ## Social navigation and responsive media correction (2026-12-27)
 
 - Updated the fixed black header to 48px on mobile and 52px on desktop, with the account control and brand at left and accessible Jobs, Messages, and Notifications at right. Login/Register remain inside the guest account menu. The bottom dock contains Social, Businesses, Ask, Search, Categories, Me, plus For You, Following, Trending, and Nearby on Social.

@@ -406,6 +406,7 @@ export default function HomePage() {
   const [descriptionOpen, setDescriptionOpen] = useState<string | null>(null);
   const [emojiPickerOpen, setEmojiPickerOpen] = useState(false);
   const [needsLogin, setNeedsLogin] = useState(false);
+  const [followingPendingIds, setFollowingPendingIds] = useState<ReadonlySet<string>>(() => new Set());
   const [productQuantities, setProductQuantities] = useState<Record<string, number>>({});
   const loadMoreRef = useRef<HTMLDivElement>(null);
   const feedStreamRef = useRef<HTMLDivElement>(null);
@@ -497,6 +498,37 @@ export default function HomePage() {
   };
 
   const updatePost = (postId: string, update: (post: FeedPost) => FeedPost) => setPosts((current) => current.map((post) => post.id === postId ? update(post) : post));
+  const updateAuthorFollowing = (authorId: string, following: boolean) => setPosts((current) => current.map((post) => post.authorId === authorId && post.viewer
+    ? { ...post, viewer: { ...post.viewer, following } }
+    : post));
+  const toggleAuthorFollowing = async (post: FeedPost) => {
+    if (post.viewer?.owns || followingPendingIds.has(post.authorId)) return;
+    const following = Boolean(post.viewer?.following);
+    setFollowingPendingIds((current) => new Set(current).add(post.authorId));
+    setActionMessage('');
+    try {
+      const response = await fetch(`/api/feed/follow${following ? `?followingId=${encodeURIComponent(post.authorId)}` : ''}`, {
+        method: following ? 'DELETE' : 'POST',
+        ...(!following ? { headers: { 'content-type': 'application/json' }, body: JSON.stringify({ followingId: post.authorId }) } : {}),
+      });
+      if (response.status === 401) {
+        window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+        return;
+      }
+      const result = await response.json().catch(() => ({})) as { following?: unknown; error?: string };
+      if (!response.ok || result.following !== !following) throw new Error(result.error ?? 'Follow status could not be updated.');
+      updateAuthorFollowing(post.authorId, result.following);
+      setActionMessage(result.following ? `Following ${post.authorName}.` : `Unfollowed ${post.authorName}.`);
+    } catch (cause) {
+      setActionMessage(cause instanceof Error ? cause.message : 'Follow status could not be updated.');
+    } finally {
+      setFollowingPendingIds((current) => {
+        const next = new Set(current);
+        next.delete(post.authorId);
+        return next;
+      });
+    }
+  };
   const updateComment = (commentId: string, update: (comment: FeedComment) => FeedComment) => {
     const visit = (items: readonly FeedComment[]): readonly FeedComment[] => items.map((item) => item.id === commentId
       ? update(item)
@@ -1077,7 +1109,7 @@ export default function HomePage() {
   ];
   const selectedContentLabel = typeOptions.find((option) => option.value === type)?.label ?? 'All content';
   const selectedSourceLabel = sourceOptions.find((option) => option.value === source)?.label ?? 'Everyone';
-  const selectedLocationLabel = locationOptions.find((option) => option.value === location)?.label ?? 'Town or city';
+  const selectedLocationLabel = locationOptions.find((option) => option.value === location)?.label ?? 'All locations';
 
   const loadMore = useCallback(async () => {
     if (!nextCursor || loading || loadingMoreRef.current) return;
@@ -1311,10 +1343,10 @@ export default function HomePage() {
                 <summary aria-label="Open feed filters"><FeedIcon name="options"/><span className="feed-filter-label">Filters</span>{(type !== 'all' || source !== 'all' || location || minPrice || maxPrice) && <i className="feed-filter-dot"/>}</summary>
                 <div className="feed-filter-popover">
                   <header><strong>Feed filters</strong><button type="button" aria-label="Close feed filters" onClick={closeFeedFilters}><FeedIcon name="close"/></button></header>
-                  <div className="feed-filter-row"><Picker label="Content type" triggerLabel={selectedContentLabel} showPopoverHeading={false} value={type} options={typeOptions} onChange={(value) => { setType(value); closeFeedFilters(); }}/></div>
-                  <div className="feed-filter-row"><Picker label="Posted by" triggerLabel={selectedSourceLabel} showPopoverHeading={false} value={source} options={sourceOptions} onChange={(value) => { setSource(value); closeFeedFilters(); }}/></div>
+                  <div className="feed-filter-row"><Picker label="Content type" triggerLabel={selectedContentLabel} showPopoverHeading={false} value={type} options={typeOptions} onChange={setType}/></div>
+                  <div className="feed-filter-row"><Picker label="Posted by" triggerLabel={selectedSourceLabel} showPopoverHeading={false} value={source} options={sourceOptions} onChange={setSource}/></div>
                   <div className="feed-filter-row feed-location-filter">
-                    <Picker label="Town or city" triggerLabel={selectedLocationLabel} showPopoverHeading={false} value={locationOptions.some((option) => option.value === location) ? location : ''} options={locationOptions} onChange={(value) => { setLocation(value); closeFeedFilters(); }}/>
+                    <Picker label="Town or city" triggerLabel={selectedLocationLabel} showPopoverHeading={false} value={locationOptions.some((option) => option.value === location) ? location : ''} options={locationOptions} onChange={setLocation}/>
                   </div>
                   <fieldset><legend>Product price (KSh)</legend><label>Minimum<input type="number" min="0" max="10000000000" inputMode="numeric" value={minPrice} onChange={(event) => setMinPrice(event.target.value)}/></label><label>Maximum<input type="number" min="0" max="10000000000" inputMode="numeric" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)}/></label></fieldset>
                 </div>
@@ -1390,8 +1422,12 @@ export default function HomePage() {
                     }}
                   >
                   <div className="feed-card-actions" role="group" aria-label="Post actions">
-                {cardActions(post).filter((action) => (
-                  ['like', 'comment', 'save', 'share', 'favourite'].includes(action)
+                {!post.viewer?.owns && <button className="feed-follow-author" type="button" aria-label={post.viewer?.following ? `Unfollow ${post.authorName}` : `Follow ${post.authorName}`} aria-pressed={Boolean(post.viewer?.following)} disabled={followingPendingIds.has(post.authorId)} onClick={() => void toggleAuthorFollowing(post)}>
+                  <span className="feed-follow-avatar"><FeedAvatar src={post.authorAvatarUrl ?? null} name={post.authorName}/><span className="feed-follow-plus" aria-hidden="true"><FeedIcon name="plus"/></span></span>
+                  <span className="sr-only">{post.viewer?.following ? 'Following' : 'Follow'}</span>
+                </button>}
+                {(['like', 'comment', 'share', 'favourite', 'save'] as const).filter((action) => (
+                  cardActions(post).includes(action)
                   && (action !== 'comment' || post.allowComments !== false)
                   && (action !== 'save' || post.allowSaves !== false)
                 )).map((action) => action === 'like' ? (
@@ -1406,7 +1442,7 @@ export default function HomePage() {
                     type="button"
                     key={action}
                     aria-pressed={action === 'save' ? Boolean(post.viewer?.saved) : action === 'favourite' ? Boolean(post.viewer?.favourited) : undefined}
-                    aria-label={action === 'favourite' && post.viewer?.favourited ? 'Remove favourite from post' : `${action === 'like' ? 'Like' : action === 'comment' ? 'Comment on' : action === 'share' ? 'Share' : action === 'favourite' ? 'Favourite' : 'Save'} post`}
+                    aria-label={action === 'favourite' && post.viewer?.favourited ? 'Remove favourite from post' : `${action === 'comment' ? 'Comment on' : action === 'share' ? 'Share' : action === 'favourite' ? 'Favourite' : 'Save'} post`}
                     data-action={action}
                     onClick={action === 'save' ? () => void openSavePicker(post) : action === 'favourite' ? () => void favouritePost(post) : action === 'share' ? () => void sharePost(post) : () => void showComments(post)}
                   >
