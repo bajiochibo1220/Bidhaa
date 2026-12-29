@@ -1,5 +1,10 @@
 # BidhaaLink build progress
 
+## Follow button visibility (2026-12-29)
+
+- Removed the Follow/Following label's pill border, fill, minimum width, and horizontal padding. Narrow layouts shift the label inward while preserving its 16px separation below More; existing follow state and API behavior are unchanged.
+- Verification: web typecheck passed and all 15 web tests passed. Browser checks at 390×844 and 1366×768 measured both labels within the viewport; the mobile “Following” label has 10px right clearance. Captures were reviewed in-session; the browser's file export produced malformed dimensions, so no screenshot files were retained.
+
 ## Feed captions, comments, and action refinements (2026-12-29)
 
 - Collapsed descriptions to one line with inline `... more` only when text wraps; expanded descriptions remain transparent and grow naturally over the post. Moved Follow below More in the action rail while retaining the existing authenticated follow API and persisted author state; active Like icons render pure green.
