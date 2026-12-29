@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode, type TouchEvent as ReactTouchEvent } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import ChatPanel from './ChatPanel';
 import { DEFAULT_CATEGORIES } from '../../../packages/shared-kernel/src/category-registry/index.ts';
 
@@ -100,8 +100,6 @@ export default function AppShell({ children }: AppShellProps) {
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchError, setSearchError] = useState('');
   const pathname = usePathname() ?? '/';
-  const router = useRouter();
-  const swipeStart = useRef<{ x: number; y: number; target: EventTarget | null } | null>(null);
   const [currentUser, setCurrentUser] = useState<{ id: string; fullName: string; username: string; avatarUrl: string | null; role: string } | null>(null);
 
   useEffect(() => {
@@ -200,45 +198,7 @@ export default function AppShell({ children }: AppShellProps) {
   }, [categoryOpen, searchOpen]);
 
   return (
-    <div
-      className="app-shell"
-      onTouchStart={(event: ReactTouchEvent<HTMLDivElement>) => {
-        if (event.touches.length !== 1) {
-          swipeStart.current = null;
-          return;
-        }
-        const touch = event.touches.item(0);
-        if (!touch) return;
-        swipeStart.current = { x: touch.clientX, y: touch.clientY, target: event.target };
-      }}
-      onTouchEnd={(event: ReactTouchEvent<HTMLDivElement>) => {
-        const start = swipeStart.current;
-        swipeStart.current = null;
-        if (!start || event.changedTouches.length !== 1) return;
-        const touch = event.changedTouches.item(0);
-        if (!touch) return;
-        const dx = touch.clientX - start.x;
-        const dy = touch.clientY - start.y;
-        if (Math.abs(dx) < 85 || Math.abs(dx) < Math.abs(dy) * 1.35) return;
-        if (pathname !== '/' && !pathname.startsWith('/businesses')) return;
-        if (!(start.target instanceof Element)) return;
-        if (start.target.closest('input,textarea,select,summary,[role="dialog"],.mobile-top-nav,.feed-controls-card,.feed-tabs,.feed-category-popover,.feed-filter-popover')) return;
-        let element: HTMLElement | null = start.target instanceof HTMLElement ? start.target : null;
-        while (element && element !== event.currentTarget) {
-          const style = window.getComputedStyle(element);
-          if (element.scrollWidth > element.clientWidth && /(auto|scroll)/u.test(style.overflowX)) return;
-          element = element.parentElement;
-        }
-        if (dx < 0 && pathname === '/') {
-          event.preventDefault();
-          router.push('/businesses');
-        }
-        if (dx > 0 && pathname.startsWith('/businesses')) {
-          event.preventDefault();
-          router.push('/');
-        }
-      }}
-    >
+    <div className="app-shell">
       <a className="skip-link" href="#main-content">Skip to content</a>
 
       <header className="top-bar" aria-label="Main site navigation" data-community-page={isCommunityPage}>

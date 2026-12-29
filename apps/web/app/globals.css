@@ -11794,3 +11794,125 @@ html body .app-shell .top-bar .account-profile-link {
 
   html body .app-shell .feed-card-actions .feed-action-label { display: block !important; }
 }
+
+html body .app-shell .content-column.home-content-column:has(.feed-page) .feed-media-frame .feed-media-content > .feed-card-actions,
+html body .app-shell .content-column.home-content-column:has(.feed-page) .feed-media-frame[data-media-ratio='landscape'] .feed-media-content > .feed-card-actions,
+html body .app-shell .content-column.home-content-column:has(.feed-page) .feed-media-frame[data-media-ratio='unknown'] .feed-media-content > .feed-card-actions,
+html body .app-shell .content-column.home-content-column:has(.feed-page) .feed-media-frame[data-wide-portrait='true'] .feed-media-content > .feed-card-actions {
+  right: calc(var(--feed-media-side-inset, 0px) + 6px) !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
+html body .app-shell .content-column.home-content-column:has(.feed-page) .feed-media-frame .feed-media-content > .feed-card-actions > button,
+html body .app-shell .content-column.home-content-column:has(.feed-page) .feed-media-frame .feed-media-content > .feed-card-actions .feed-reaction-control > button,
+html body .app-shell .content-column.home-content-column:has(.feed-page) .feed-media-frame .feed-media-content > .feed-card-actions .feed-post-more > summary {
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
+html body .app-shell .feed-post-info .feed-description:not(.is-expanded) {
+  position: relative !important;
+  display: block !important;
+  max-height: 2.8em !important;
+  overflow: hidden !important;
+  font-size: 13px !important;
+  line-height: 1.4 !important;
+  white-space: normal !important;
+}
+
+html body .app-shell .feed-post-info .feed-description:not(.is-expanded) .feed-post-body {
+  display: -webkit-box !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  max-height: 2.8em !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: pre-wrap !important;
+  -webkit-box-orient: vertical !important;
+  -webkit-line-clamp: 2 !important;
+}
+
+html body .app-shell .feed-post-info .feed-description[data-has-more='true']:not(.is-expanded) .feed-post-body {
+  padding-right: 3.5em !important;
+}
+
+html body .app-shell .feed-post-info .feed-description-measure {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: 100% !important;
+  display: block !important;
+  visibility: hidden !important;
+  overflow: visible !important;
+  padding: 0 !important;
+  white-space: pre-wrap !important;
+  overflow-wrap: anywhere !important;
+  pointer-events: none !important;
+}
+
+html body .app-shell .feed-post-info .feed-description .feed-more-copy {
+  position: absolute !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  z-index: 1 !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  height: auto !important;
+  display: block !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: #fff !important;
+  padding: 0 2px !important;
+  font-size: 13px !important;
+  font-weight: 400 !important;
+  line-height: 1.4 !important;
+  text-shadow: inherit !important;
+}
+
+html body .app-shell .feed-post-info .feed-description.is-expanded {
+  display: block !important;
+  max-height: min(55dvh, calc(100dvh - var(--community-header-total, 56px) - var(--community-footer-total, 62px) - 24px)) !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain !important;
+  touch-action: pan-y !important;
+}
+
+html body .app-shell .feed-post-info .feed-description.is-expanded .feed-post-body {
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  max-height: none !important;
+  overflow: visible !important;
+  padding-right: 0 !important;
+  white-space: pre-wrap !important;
+  -webkit-line-clamp: unset !important;
+}
+
+html body .app-shell .feed-post-info .feed-description.is-expanded .feed-more-copy {
+  position: static !important;
+  float: right !important;
+  display: inline !important;
+}
+
+html body .app-shell .content-column.home-content-column:has(.feed-page) .feed-card:has(> .feed-media-frame) .feed-post-seller .feed-post-info[data-expanded='true'] {
+  z-index: 4 !important;
+  max-height: calc(100dvh - var(--community-header-total, 56px) - var(--community-footer-total, 62px) - 16px) !important;
+  overflow: visible !important;
+  transform: translateY(-8vh) !important;
+}
+
+@media (max-width: 1023px) {
+  html body .app-shell .content-column.home-content-column:has(.feed-page) .feed-card:has(> .feed-media-frame) .feed-post-seller .feed-post-info[data-expanded='true'] {
+    bottom: calc(var(--community-footer-total, 62px) + 16px) !important;
+  }
+}
+
+@media (min-width: 1024px) {
+  html body .app-shell .content-column.home-content-column:has(.feed-page) .feed-card:has(> .feed-media-frame) .feed-post-seller .feed-post-info[data-expanded='true'] {
+    bottom: calc(var(--community-footer-total, 44px) + 20px) !important;
+  }
+}

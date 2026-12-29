@@ -169,6 +169,31 @@ function FeedMedia({ post, onDoubleLike, onView, preload = false, children }: { 
 
   useEffect(() => {
     const frame = frameRef.current;
+    const content = frame?.querySelector('.feed-media-content');
+    const mediaElement = content?.querySelector('img, video');
+    if (!frame || !content || !mediaElement || mediaAspectRatio === null) return;
+
+    const updateActionInset = () => {
+      const { width, height } = mediaElement.getBoundingClientRect();
+      const renderedWidth = getComputedStyle(mediaElement).objectFit === 'cover'
+        ? Math.max(width, height * mediaAspectRatio)
+        : Math.min(width, height * mediaAspectRatio);
+      const sideInset = Math.max(0, (width - renderedWidth) / 2);
+      frame.style.setProperty('--feed-media-side-inset', `${sideInset}px`);
+    };
+
+    updateActionInset();
+    const observer = new ResizeObserver(updateActionInset);
+    observer.observe(frame);
+    observer.observe(content);
+    return () => {
+      observer.disconnect();
+      frame.style.removeProperty('--feed-media-side-inset');
+    };
+  }, [mediaAspectRatio, current]);
+
+  useEffect(() => {
+    const frame = frameRef.current;
     if (!frame) return;
     let viewed = false;
     const viewObserver = new IntersectionObserver((entries) => {
@@ -239,6 +264,37 @@ function FeedMedia({ post, onDoubleLike, onView, preload = false, children }: { 
       {children}
     </div>
   </div>;
+}
+
+function FeedDescription({ postId, body, expanded, onToggle }: {
+  readonly postId: string;
+  readonly body: string;
+  readonly expanded: boolean;
+  readonly onToggle: () => void;
+}) {
+  const measureRef = useRef<HTMLSpanElement>(null);
+  const [hasMore, setHasMore] = useState(false);
+
+  useEffect(() => {
+    const element = measureRef.current;
+    if (!element || expanded) return;
+    const measureOverflow = () => {
+      const lineHeight = Number.parseFloat(window.getComputedStyle(element).lineHeight);
+      setHasMore(Number.isFinite(lineHeight) && element.scrollHeight > lineHeight * 2 + 1);
+    };
+    measureOverflow();
+    const observer = new ResizeObserver(measureOverflow);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [body, expanded]);
+
+  return (
+    <div className={expanded ? 'feed-description is-expanded' : 'feed-description'} data-has-more={hasMore ? 'true' : undefined}>
+      <p id={`feed-description-${postId}`} className="feed-post-body">{body}</p>
+      <span className="feed-description-measure" ref={measureRef} aria-hidden="true">{body}</span>
+      {hasMore && <button className="feed-more-copy" type="button" aria-expanded={expanded} aria-controls={`feed-description-${postId}`} onClick={onToggle}>{expanded ? 'Show less' : 'more'}</button>}
+    </div>
+  );
 }
 
 const REACTION_PRESENTATION = {
@@ -410,7 +466,6 @@ export default function HomePage() {
   const [productQuantities, setProductQuantities] = useState<Record<string, number>>({});
   const loadMoreRef = useRef<HTMLDivElement>(null);
   const feedStreamRef = useRef<HTMLDivElement>(null);
-  const descriptionSwipeStart = useRef<number | null>(null);
   const feedFilterRef = useRef<HTMLDetailsElement>(null);
   const loadingMoreRef = useRef(false);
   const closeFeedFilters = () => { if (feedFilterRef.current) feedFilterRef.current.open = false; };
@@ -1397,22 +1452,16 @@ export default function HomePage() {
                     <div
                       className="feed-post-info"
                       data-expanded={descriptionOpen === post.id ? 'true' : undefined}
-                      onPointerDown={(event) => { descriptionSwipeStart.current = event.pointerType === 'touch' ? event.clientY : null; }}
-                      onPointerUp={(event) => {
-                        const start = descriptionSwipeStart.current;
-                        descriptionSwipeStart.current = null;
-                        if (start === null || Math.abs(event.clientY - start) < 48) return;
-                        setDescriptionOpen(event.clientY < start ? post.id : null);
-                      }}
-                      onPointerCancel={() => { descriptionSwipeStart.current = null; }}
                     >
                       {post.title && <h2>{post.cardType === 'product' ? <a className="feed-product-title-link" href={createSocialFeedCardLinks(post.id, post.authorId).detailHref} onClick={(event) => { event.preventDefault(); saveAndNavigate(createSocialFeedCardLinks(post.id, post.authorId).detailHref); }}>{post.title}</a> : post.title}</h2>}
                       {post.price !== undefined && post.currency === 'KES' && <strong className="feed-product-price">KSh {new Intl.NumberFormat('en-KE').format(post.price)}</strong>}
                       {post.cardType === 'product' && post.category === 'health' && <span className="feed-health-note">Contact the facility before visiting.</span>}
-                      <div className={descriptionOpen === post.id ? 'feed-description is-expanded' : 'feed-description'}>
-                        <p className="feed-post-body">{post.body}</p>
-                        {post.body.length > 110 && <button className="feed-more-copy" type="button" onClick={() => setDescriptionOpen((current) => current === post.id ? null : post.id)}>{descriptionOpen === post.id ? 'Show less' : 'more'}</button>}
-                      </div>
+                      <FeedDescription
+                        postId={post.id}
+                        body={post.body}
+                        expanded={descriptionOpen === post.id}
+                        onToggle={() => setDescriptionOpen((current) => current === post.id ? null : post.id)}
+                      />
                       <div className="feed-post-tags">{post.category && <span className="feed-category-chip">{categories.find((item) => item.slug === post.category)?.name ?? post.category}</span>}{post.isDemo && <span className="feed-demo-chip">Demo</span>}</div>
                     </div>
                   </div>

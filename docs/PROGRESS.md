@@ -1,5 +1,11 @@
 # BidhaaLink build progress
 
+## Caption expansion and feed action fixes (2026-12-29)
+
+- Removed horizontal swipe navigation between Social and Businesses. Caption “more” is now based on actual rendered overflow beyond two lines, expands into a scrollable area that moves above the author row, and uses the caption’s font size. Cleared the remaining action-rail backgrounds and positioned the rail over the actual image area when `contain` leaves side bars, without changing action handlers.
+- Verification: web typecheck passed; web tests passed 15/15. Local Playwright checks at 390×844 confirmed short captions have no “more,” a long caption expands and scrolls, its expanded area clears the author row, and action buttons/rail have transparent backgrounds. Desktop 1366×768 still has no horizontal overflow and keeps the description left of the media.
+- Limitation: the mobile screenshot was reviewed in-session but not saved as proof; no deployed preview was checked.
+
 ## Final feed media, caption, and dock adjustments (2026-12-29)
 
 - Kept feed media fully visible and un-darkened, placed desktop captions in the left gutter and mobile captions above the footer, and removed the action-rail background. The author Follow action is beside the author details; the feed filter is available from the bottom dock, which keeps the mobile Feed menu and desktop feed tabs.
