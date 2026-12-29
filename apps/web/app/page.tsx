@@ -423,6 +423,13 @@ export default function HomePage() {
     document.addEventListener('pointerdown', closeOutside);
     return () => document.removeEventListener('pointerdown', closeOutside);
   }, []);
+  useEffect(() => {
+    const toggleFeedFilters = () => {
+      if (feedFilterRef.current) feedFilterRef.current.open = !feedFilterRef.current.open;
+    };
+    window.addEventListener('bidhaalink:toggle-feed-filters', toggleFeedFilters);
+    return () => window.removeEventListener('bidhaalink:toggle-feed-filters', toggleFeedFilters);
+  }, []);
 
   useEffect(() => {
     const setFeedViewFromShell = (event: Event) => {
@@ -1339,21 +1346,21 @@ export default function HomePage() {
         <div className="feed-main-column">
           <div className="feed-controls-card">
             <div className="feed-category-row">
-              <details className="feed-filter-details" ref={feedFilterRef} onKeyDown={(event) => { if (event.key === 'Escape') closeFeedFilters(); }}>
-                <summary aria-label="Open feed filters"><FeedIcon name="options"/><span className="feed-filter-label">Filters</span>{(type !== 'all' || source !== 'all' || location || minPrice || maxPrice) && <i className="feed-filter-dot"/>}</summary>
-                <div className="feed-filter-popover">
-                  <header><strong>Feed filters</strong><button type="button" aria-label="Close feed filters" onClick={closeFeedFilters}><FeedIcon name="close"/></button></header>
-                  <div className="feed-filter-row"><Picker label="Content type" triggerLabel={selectedContentLabel} showPopoverHeading={false} value={type} options={typeOptions} onChange={setType}/></div>
-                  <div className="feed-filter-row"><Picker label="Posted by" triggerLabel={selectedSourceLabel} showPopoverHeading={false} value={source} options={sourceOptions} onChange={setSource}/></div>
-                  <div className="feed-filter-row feed-location-filter">
-                    <Picker label="Town or city" triggerLabel={selectedLocationLabel} showPopoverHeading={false} value={locationOptions.some((option) => option.value === location) ? location : ''} options={locationOptions} onChange={setLocation}/>
-                  </div>
-                  <fieldset><legend>Product price (KSh)</legend><label>Minimum<input type="number" min="0" max="10000000000" inputMode="numeric" value={minPrice} onChange={(event) => setMinPrice(event.target.value)}/></label><label>Maximum<input type="number" min="0" max="10000000000" inputMode="numeric" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)}/></label></fieldset>
-                </div>
-              </details>
               <button className="feed-refresh-button" type="button" aria-label="Refresh feed" onClick={() => setRetryToken((value) => value + 1)}><FeedIcon name="refresh"/></button>
             </div>
           </div>
+          <details className="feed-filter-details feed-filter-host" ref={feedFilterRef} onKeyDown={(event) => { if (event.key === 'Escape') closeFeedFilters(); }}>
+            <summary aria-label="Toggle feed filters"><FeedIcon name="options"/><span className="feed-filter-label">Filters</span>{(type !== 'all' || source !== 'all' || location || minPrice || maxPrice) && <i className="feed-filter-dot"/>}</summary>
+            <div className="feed-filter-popover">
+              <header><strong>Feed filters</strong><button type="button" aria-label="Close feed filters" onClick={closeFeedFilters}><FeedIcon name="close"/></button></header>
+              <div className="feed-filter-row"><Picker label="Content type" triggerLabel={selectedContentLabel} showPopoverHeading={false} value={type} options={typeOptions} onChange={setType}/></div>
+              <div className="feed-filter-row"><Picker label="Posted by" triggerLabel={selectedSourceLabel} showPopoverHeading={false} value={source} options={sourceOptions} onChange={setSource}/></div>
+              <div className="feed-filter-row feed-location-filter">
+                <Picker label="Town or city" triggerLabel={selectedLocationLabel} showPopoverHeading={false} value={locationOptions.some((option) => option.value === location) ? location : ''} options={locationOptions} onChange={setLocation}/>
+              </div>
+              <fieldset><legend>Product price (KSh)</legend><label>Minimum<input type="number" min="0" max="10000000000" inputMode="numeric" value={minPrice} onChange={(event) => setMinPrice(event.target.value)}/></label><label>Maximum<input type="number" min="0" max="10000000000" inputMode="numeric" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)}/></label></fieldset>
+            </div>
+          </details>
 
           {loading && <div className="feed-state feed-loading" role="status"><span className="feed-spinner" aria-hidden="true" />Loading posts…</div>}
           {!loading && error && <div className="feed-state feed-error" role="alert"><strong>We couldn’t load the feed.</strong><span>{error}</span><button type="button" onClick={() => setRetryToken((value) => value + 1)}>Retry</button></div>}
@@ -1374,6 +1381,7 @@ export default function HomePage() {
                     <header className="feed-card-author">
                       <a className="feed-avatar-link" href={getFeedAuthorHref(post)} aria-label={`View ${post.authorName} profile`} onClick={(event) => { event.preventDefault(); saveAndNavigate(getFeedAuthorHref(post)); }}><FeedAvatar src={post.authorAvatarUrl ?? null} name={post.authorName}/></a>
                       <div className="feed-author-meta"><button className="feed-author-link" type="button" onClick={() => saveAndNavigate(getFeedAuthorHref(post))}><strong>{post.authorName}</strong></button>{post.authorVerified && <span className="feed-verified" aria-label="Verified business">Verified</span>}<span className="feed-post-time">{formatPostTime(post.createdAt)}{(post.locationLabel || post.landmark) ? ` · ${post.landmark ?? post.locationLabel}` : ''}</span></div>
+                      {!post.viewer?.owns && <button className="feed-follow-author" type="button" aria-label={post.viewer?.following ? `Unfollow ${post.authorName}` : `Follow ${post.authorName}`} aria-pressed={Boolean(post.viewer?.following)} disabled={followingPendingIds.has(post.authorId)} onClick={() => void toggleAuthorFollowing(post)}>{post.viewer?.following ? 'Following' : 'Follow'}</button>}
                     </header>
                     <div className="feed-commerce-actions">
                       {post.cardType === 'product' && <><button type="button" onClick={() => void startChat(post)}><FeedIcon name="comment"/><span>Let’s talk</span></button><div className="feed-quantity"><button type="button" aria-label="Decrease quantity" onClick={() => setProductQuantities((current) => ({ ...current, [post.id]: Math.max(1, (current[post.id] ?? 1) - 1) }))}>−</button><span aria-live="polite">{productQuantities[post.id] ?? 1}</span><button type="button" aria-label="Increase quantity" onClick={() => setProductQuantities((current) => ({ ...current, [post.id]: Math.min(99, (current[post.id] ?? 1) + 1) }))}>+</button></div><button type="button" onClick={() => void addToCart(post)}><FeedIcon name="cart"/><span>Add to cart</span></button><button type="button" onClick={() => void showSimilarProducts(post)}>Similar</button></>}
@@ -1422,10 +1430,6 @@ export default function HomePage() {
                     }}
                   >
                   <div className="feed-card-actions" role="group" aria-label="Post actions">
-                {!post.viewer?.owns && <button className="feed-follow-author" type="button" aria-label={post.viewer?.following ? `Unfollow ${post.authorName}` : `Follow ${post.authorName}`} aria-pressed={Boolean(post.viewer?.following)} disabled={followingPendingIds.has(post.authorId)} onClick={() => void toggleAuthorFollowing(post)}>
-                  <span className="feed-follow-avatar"><FeedAvatar src={post.authorAvatarUrl ?? null} name={post.authorName}/><span className="feed-follow-plus" aria-hidden="true"><FeedIcon name="plus"/></span></span>
-                  <span className="sr-only">{post.viewer?.following ? 'Following' : 'Follow'}</span>
-                </button>}
                 {(['like', 'comment', 'share', 'favourite', 'save'] as const).filter((action) => (
                   cardActions(post).includes(action)
                   && (action !== 'comment' || post.allowComments !== false)

@@ -263,8 +263,6 @@ export default function AppShell({ children }: AppShellProps) {
         <Link href="/" aria-label="Social" aria-current={pathname === '/' ? 'page' : undefined}><Icon name="social" /><span>Social</span></Link>
         <Link href="/businesses" aria-label="Businesses" aria-current={pathname.startsWith('/businesses') ? 'page' : undefined}><Icon name="business" /><span>Businesses</span></Link>
         <button type="button" aria-label="Ask BidhaaLink" aria-expanded={chatOpen} onClick={() => setChatOpen(true)}><Icon name="wand" /><span>Ask</span></button>
-        <button type="button" aria-label="Search" aria-expanded={searchOpen} onClick={() => { setSearchOpen(true); setCategoryOpen(false); }}><Icon name="search" /><span>Search</span></button>
-        <button type="button" aria-label="Browse categories" aria-expanded={categoryOpen} onClick={() => { setCategoryOpen(true); setSearchOpen(false); }}><Icon name="filter" /><span>Categories</span></button>
         {isFeedPage && <details className="mobile-feed-view-menu" open={feedMenuOpen} onToggle={(event) => setFeedMenuOpen(event.currentTarget.open)}>
           <summary aria-label={`Choose feed view, currently ${feedView.replace('_', ' ')}`} aria-haspopup="menu" aria-expanded={feedMenuOpen}><Icon name="compass"/><span>Feed</span></summary>
           <div role="menu" aria-label="Feed views">
@@ -289,6 +287,11 @@ export default function AppShell({ children }: AppShellProps) {
           setFeedView(value);
           window.dispatchEvent(new CustomEvent('bidhaalink:feed-view', { detail: value }));
         }}><Icon name={icon}/><span>{label}</span></button>)}
+        <button type="button" aria-label={isFeedPage ? 'Toggle feed filters' : 'Browse categories'} aria-expanded={isFeedPage ? undefined : categoryOpen} onClick={() => {
+          if (isFeedPage) window.dispatchEvent(new CustomEvent('bidhaalink:toggle-feed-filters'));
+          else { setCategoryOpen(true); setSearchOpen(false); }
+        }}><Icon name="filter" /><span>{isFeedPage ? 'Filter' : 'Categories'}</span></button>
+        <button type="button" aria-label="Search" aria-expanded={searchOpen} onClick={() => { setSearchOpen(true); setCategoryOpen(false); }}><Icon name="search" /><span>Search</span></button>
       </nav>
 
       {searchOpen && <div className="shell-overlay-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setSearchOpen(false); }}>

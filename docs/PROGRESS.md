@@ -1,5 +1,11 @@
 # BidhaaLink build progress
 
+## Final feed media, caption, and dock adjustments (2026-12-29)
+
+- Kept feed media fully visible and un-darkened, placed desktop captions in the left gutter and mobile captions above the footer, and removed the action-rail background. The author Follow action is beside the author details; the feed filter is available from the bottom dock, which keeps the mobile Feed menu and desktop feed tabs.
+- Verification: web typecheck passed; web tests passed 15/15. Local Playwright checks at CSS 390×844 and 1366×768 measured no document horizontal overflow; desktop caption bounds (x=12–372) stay left of the media (x=408–958). Mobile Follow is visible, the caption sits immediately above the footer, and media uses `contain` with no filter.
+- Limitation: screenshotPage showed the mobile and desktop layouts in-session, but the persisted screenshot API reset the viewport to 129×280 when saving, producing malformed images. Those invalid captures were removed; no screenshot proof is claimed as saved under `docs/proof/step-4/`. Local anonymous feed requests also returned 401, and deployed-preview verification, push, and deployment were not performed.
+
 ## Cross-device feed and footer fixes (2026-12-28)
 
 - Removed the bottom Me entry. On mobile and tablet the four feed views are grouped into one Feed disclosure; desktop keeps the four views individually visible. The dock remains horizontally scrollable on phones, with white labels and icons, and the header/footer no longer draw divider borders.
