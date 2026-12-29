@@ -280,7 +280,7 @@ function FeedDescription({ postId, body, expanded, onToggle }: {
     if (!element || expanded) return;
     const measureOverflow = () => {
       const lineHeight = Number.parseFloat(window.getComputedStyle(element).lineHeight);
-      setHasMore(Number.isFinite(lineHeight) && element.scrollHeight > lineHeight * 2 + 1);
+      setHasMore(Number.isFinite(lineHeight) && element.scrollHeight > lineHeight + 1);
     };
     measureOverflow();
     const observer = new ResizeObserver(measureOverflow);
@@ -292,6 +292,7 @@ function FeedDescription({ postId, body, expanded, onToggle }: {
     <div className={expanded ? 'feed-description is-expanded' : 'feed-description'} data-has-more={hasMore ? 'true' : undefined}>
       <p id={`feed-description-${postId}`} className="feed-post-body">{body}</p>
       <span className="feed-description-measure" ref={measureRef} aria-hidden="true">{body}</span>
+      {hasMore && !expanded && <span className="feed-description-ellipsis" aria-hidden="true">...</span>}
       {hasMore && <button className="feed-more-copy" type="button" aria-expanded={expanded} aria-controls={`feed-description-${postId}`} onClick={onToggle}>{expanded ? 'Show less' : 'more'}</button>}
     </div>
   );
@@ -1436,7 +1437,6 @@ export default function HomePage() {
                     <header className="feed-card-author">
                       <a className="feed-avatar-link" href={getFeedAuthorHref(post)} aria-label={`View ${post.authorName} profile`} onClick={(event) => { event.preventDefault(); saveAndNavigate(getFeedAuthorHref(post)); }}><FeedAvatar src={post.authorAvatarUrl ?? null} name={post.authorName}/></a>
                       <div className="feed-author-meta"><button className="feed-author-link" type="button" onClick={() => saveAndNavigate(getFeedAuthorHref(post))}><strong>{post.authorName}</strong></button>{post.authorVerified && <span className="feed-verified" aria-label="Verified business">Verified</span>}<span className="feed-post-time">{formatPostTime(post.createdAt)}{(post.locationLabel || post.landmark) ? ` · ${post.landmark ?? post.locationLabel}` : ''}</span></div>
-                      {!post.viewer?.owns && <button className="feed-follow-author" type="button" aria-label={post.viewer?.following ? `Unfollow ${post.authorName}` : `Follow ${post.authorName}`} aria-pressed={Boolean(post.viewer?.following)} disabled={followingPendingIds.has(post.authorId)} onClick={() => void toggleAuthorFollowing(post)}>{post.viewer?.following ? 'Following' : 'Follow'}</button>}
                     </header>
                     <div className="feed-commerce-actions">
                       {post.cardType === 'product' && <><button type="button" onClick={() => void startChat(post)}><FeedIcon name="comment"/><span>Let’s talk</span></button><div className="feed-quantity"><button type="button" aria-label="Decrease quantity" onClick={() => setProductQuantities((current) => ({ ...current, [post.id]: Math.max(1, (current[post.id] ?? 1) - 1) }))}>−</button><span aria-live="polite">{productQuantities[post.id] ?? 1}</span><button type="button" aria-label="Increase quantity" onClick={() => setProductQuantities((current) => ({ ...current, [post.id]: Math.min(99, (current[post.id] ?? 1) + 1) }))}>+</button></div><button type="button" onClick={() => void addToCart(post)}><FeedIcon name="cart"/><span>Add to cart</span></button><button type="button" onClick={() => void showSimilarProducts(post)}>Similar</button></>}
@@ -1512,6 +1512,7 @@ export default function HomePage() {
                     {post.viewer?.owns ? <><button className="feed-more-menu-action" type="button" onClick={() => saveAndNavigate(`/create?edit=${encodeURIComponent(post.id)}`)}>Edit post</button>{post.visibility !== 'private' && <button className="feed-more-menu-action" type="button" onClick={() => void hidePostFromPublic(post)}>Hide from public profile</button>}<button className="feed-more-menu-action" type="button" onClick={() => void deletePost(post)}>Delete post</button></> : <><button className="feed-more-menu-action" type="button" aria-pressed={Boolean(post.viewer?.favourited)} onClick={() => void favouritePost(post)}>Interested</button><button className="feed-more-menu-action" type="button" onClick={() => void hidePost(post)}>Not interested</button><button className="feed-more-menu-action" type="button" onClick={() => { setSelectedPost(post); setActivePanel('report'); }}>Report post</button><button className="feed-more-menu-action" type="button" onClick={() => void moderateAuthor(post, 'mute')}>Mute author</button><button className="feed-more-menu-action" type="button" onClick={() => void moderateAuthor(post, 'block')}>Block author</button></>}
                   </div>
                 </details>
+                {!post.viewer?.owns && <button className="feed-follow-author" type="button" aria-label={post.viewer?.following ? `Unfollow ${post.authorName}` : `Follow ${post.authorName}`} aria-pressed={Boolean(post.viewer?.following)} disabled={followingPendingIds.has(post.authorId)} onClick={() => void toggleAuthorFollowing(post)}>{post.viewer?.following ? 'Following' : 'Follow'}</button>}
               </div>
                   </FeedMedia>
                 </article>
@@ -1539,17 +1540,17 @@ export default function HomePage() {
               {commentsLoading ? <p role="status">Loading echoes…</p> : comments.length === 0 && commentError ? <div className="echo-load-error"><span>Echoes could not be loaded.</span><button type="button" onClick={() => void showComments(selectedPost)}>Retry</button></div> : comments.length === 0 ? <p className="echo-empty"><FeedIcon name="sparkle"/>Quiet in here. Drop the first echo.</p> : sortedEchoes.map((comment) => {
                 const replies = flattenEchoReplies(comment);
                 const expanded = expandedEchoIds.has(comment.id);
-                const visibleReplies = expanded || replies.length <= 2 ? replies : replies.slice(0, 2);
+                const visibleReplies = expanded ? replies : [];
                 return (
                   <div className="echo-thread" key={comment.id}>
                     {renderEchoPod(comment, comment.id)}
                     {visibleReplies.length > 0 && <div className="feed-comment-replies">{visibleReplies.map(({ comment: reply, replyToName }) => renderEchoPod(reply, comment.id, replyToName))}</div>}
-                    {replies.length > 2 && <button className="echo-view-replies" type="button" aria-expanded={expanded} onClick={() => setExpandedEchoIds((current) => {
+                    {replies.length > 0 && <button className="echo-view-replies" type="button" aria-expanded={expanded} onClick={() => setExpandedEchoIds((current) => {
                       const next = new Set(current);
                       if (next.has(comment.id)) next.delete(comment.id);
                       else next.add(comment.id);
                       return next;
-                    })}>{expanded ? 'Hide echoes' : `View ${replies.length} echoes`}</button>}
+                    })}>{expanded ? 'Hide replies' : `View ${replies.length} ${replies.length === 1 ? 'reply' : 'replies'}`}</button>}
                   </div>
                 );
               })}

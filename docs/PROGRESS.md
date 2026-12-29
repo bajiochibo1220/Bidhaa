@@ -1,5 +1,12 @@
 # BidhaaLink build progress
 
+## Feed captions, comments, and action refinements (2026-12-29)
+
+- Collapsed descriptions to one line with inline `... more` only when text wraps; expanded descriptions remain transparent and grow naturally over the post. Moved Follow below More in the action rail while retaining the existing authenticated follow API and persisted author state; active Like icons render pure green.
+- Comment replies are hidden until their count button is opened. Removed comment-row card backgrounds/borders, tightened avatar/text/action spacing, and gave the Echoes close button its own header column. Anchored the post-actions menu within the viewport and allowed its labels to wrap.
+- Verification: web typecheck passed; web tests passed 15/15. Local browser checks at 390×844 and 1366×768 confirmed inline truncation, transparent expanded text, the desktop caption left of media, Follow below More with transparent fill, pure-green active Like styling, readable in-viewport menu labels, hidden/expandable replies, compact comment rows, and separated close/badge controls. No feed actions or comments were submitted.
+- Limitation: screenshots were reviewed in-session but not saved under `docs/proof/step-4/`; deployed-preview verification was not performed.
+
 ## Caption expansion and feed action fixes (2026-12-29)
 
 - Removed horizontal swipe navigation between Social and Businesses. Caption “more” is now based on actual rendered overflow beyond two lines, expands into a scrollable area that moves above the author row, and uses the caption’s font size. Cleared the remaining action-rail backgrounds and positioned the rail over the actual image area when `contain` leaves side bars, without changing action handlers.
