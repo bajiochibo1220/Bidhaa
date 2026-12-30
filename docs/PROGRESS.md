@@ -1,5 +1,10 @@
 # BidhaaLink build progress
 
+## Mobile account and expanded caption behavior (2026-12-29)
+
+- On screens at or below 1023px, tapping the account icon navigates signed-in users to their existing account destination; desktop account-menu behavior is unchanged. Expanded captions omit “Show less” on small screens and collapse on clicks outside buttons, links, inputs, and caption text.
+- Verification: browser checks confirmed mobile navigation to the profile URL, unchanged desktop menu opening, no mobile “Show less,” action buttons leaving the caption expanded, and an empty-area tap collapsing it. Web typecheck and all 15 web tests passed.
+
 ## Follow button visibility (2026-12-29)
 
 - Removed the Follow/Following label's pill border, fill, minimum width, and horizontal padding. Narrow layouts shift the label inward while preserving its 16px separation below More; existing follow state and API behavior are unchanged.

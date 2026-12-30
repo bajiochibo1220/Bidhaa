@@ -73,6 +73,12 @@ function AccountControl({ currentUser }: {
         className="account-profile-link"
         aria-label={currentUser ? `Open ${currentUser.fullName} account menu` : 'Open guest account menu'}
         aria-haspopup="menu"
+        onClick={(event) => {
+          if (profileHref && window.matchMedia('(max-width: 1023px)').matches) {
+            event.preventDefault();
+            window.location.assign(profileHref);
+          }
+        }}
       >
         {currentUser?.avatarUrl ? <img src={currentUser.avatarUrl} alt="" width="28" height="28" /> : <Icon name="user"/>}
       </summary>

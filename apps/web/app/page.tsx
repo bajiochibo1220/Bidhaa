@@ -274,6 +274,7 @@ function FeedDescription({ postId, body, expanded, onToggle }: {
 }) {
   const measureRef = useRef<HTMLSpanElement>(null);
   const [hasMore, setHasMore] = useState(false);
+  const [smallScreen, setSmallScreen] = useState(false);
 
   useEffect(() => {
     const element = measureRef.current;
@@ -288,12 +289,20 @@ function FeedDescription({ postId, body, expanded, onToggle }: {
     return () => observer.disconnect();
   }, [body, expanded]);
 
+  useEffect(() => {
+    const breakpoint = window.matchMedia('(max-width: 1023px)');
+    const updateScreenSize = () => setSmallScreen(breakpoint.matches);
+    updateScreenSize();
+    breakpoint.addEventListener('change', updateScreenSize);
+    return () => breakpoint.removeEventListener('change', updateScreenSize);
+  }, []);
+
   return (
     <div className={expanded ? 'feed-description is-expanded' : 'feed-description'} data-has-more={hasMore ? 'true' : undefined}>
       <p id={`feed-description-${postId}`} className="feed-post-body">{body}</p>
       <span className="feed-description-measure" ref={measureRef} aria-hidden="true">{body}</span>
       {hasMore && !expanded && <span className="feed-description-ellipsis" aria-hidden="true">...</span>}
-      {hasMore && <button className="feed-more-copy" type="button" aria-expanded={expanded} aria-controls={`feed-description-${postId}`} onClick={onToggle}>{expanded ? 'Show less' : 'more'}</button>}
+      {hasMore && (!expanded || !smallScreen) && <button className="feed-more-copy" type="button" aria-expanded={expanded} aria-controls={`feed-description-${postId}`} onClick={onToggle}>{expanded ? 'Show less' : 'more'}</button>}
     </div>
   );
 }
@@ -486,6 +495,17 @@ export default function HomePage() {
     window.addEventListener('bidhaalink:toggle-feed-filters', toggleFeedFilters);
     return () => window.removeEventListener('bidhaalink:toggle-feed-filters', toggleFeedFilters);
   }, []);
+  useEffect(() => {
+    if (!descriptionOpen) return;
+    const collapseOnEmptyClick = (event: MouseEvent) => {
+      if (!window.matchMedia('(max-width: 1023px)').matches) return;
+      if (!(event.target instanceof Element)) return;
+      if (event.target.closest('button, a, input, select, textarea, label, summary, [role="button"], [role^="menuitem"], [contenteditable="true"], .feed-post-body')) return;
+      setDescriptionOpen(null);
+    };
+    document.addEventListener('click', collapseOnEmptyClick);
+    return () => document.removeEventListener('click', collapseOnEmptyClick);
+  }, [descriptionOpen]);
 
   useEffect(() => {
     const setFeedViewFromShell = (event: Event) => {
