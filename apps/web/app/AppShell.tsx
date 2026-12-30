@@ -22,6 +22,7 @@ const iconPaths: Readonly<Record<string, ReactNode>> = {
   following: <><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></>,
   trending: <><path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/></>,
   nearby: <><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></>,
+  categories: <><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></>,
   filter: <><path d="M4 6h16M7 12h10m-7 6h4"/></>,
   search: <><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></>,
   login: <><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></>,
@@ -229,7 +230,7 @@ export default function AppShell({ children }: AppShellProps) {
         <Link href="/" aria-label="Social" aria-current={pathname === '/' ? 'page' : undefined}><Icon name="social" /><span>Social</span></Link>
         <Link href="/businesses" aria-label="Businesses" aria-current={pathname.startsWith('/businesses') ? 'page' : undefined}><Icon name="business" /><span>Businesses</span></Link>
         <button type="button" aria-label="Ask BidhaaLink" aria-expanded={chatOpen} onClick={() => setChatOpen(true)}><Icon name="wand" /><span>Ask</span></button>
-        {isFeedPage && <details className="mobile-feed-view-menu" open={feedMenuOpen} onToggle={(event) => setFeedMenuOpen(event.currentTarget.open)}>
+        <details className="mobile-feed-view-menu" open={feedMenuOpen} onToggle={(event) => setFeedMenuOpen(event.currentTarget.open)}>
           <summary aria-label={`Choose feed view, currently ${feedView.replace('_', ' ')}`} aria-haspopup="menu" aria-expanded={feedMenuOpen}><Icon name="compass"/><span>Feed</span></summary>
           <div role="menu" aria-label="Feed views">
             {([
@@ -243,8 +244,8 @@ export default function AppShell({ children }: AppShellProps) {
               window.dispatchEvent(new CustomEvent('bidhaalink:feed-view', { detail: value }));
             }}><Icon name={icon}/><span>{label}</span></button>)}
           </div>
-        </details>}
-        {isFeedPage && ([
+        </details>
+        {([
           { value: 'for_you', label: 'For You', icon: 'for-you' },
           { value: 'following', label: 'Following', icon: 'following' },
           { value: 'trending', label: 'Trending', icon: 'trending' },
@@ -253,10 +254,11 @@ export default function AppShell({ children }: AppShellProps) {
           setFeedView(value);
           window.dispatchEvent(new CustomEvent('bidhaalink:feed-view', { detail: value }));
         }}><Icon name={icon}/><span>{label}</span></button>)}
-        <button type="button" aria-label={isFeedPage ? 'Toggle feed filters' : 'Browse categories'} aria-expanded={isFeedPage ? undefined : categoryOpen} onClick={() => {
+        <button type="button" aria-label="Browse categories" aria-expanded={categoryOpen} onClick={() => { setCategoryOpen(true); setSearchOpen(false); }}><Icon name="categories" /><span>Categories</span></button>
+        <button type="button" aria-label={isFeedPage ? 'Toggle feed filters' : 'Filter'} aria-expanded={isFeedPage ? undefined : categoryOpen} onClick={() => {
           if (isFeedPage) window.dispatchEvent(new CustomEvent('bidhaalink:toggle-feed-filters'));
           else { setCategoryOpen(true); setSearchOpen(false); }
-        }}><Icon name="filter" /><span>{isFeedPage ? 'Filter' : 'Categories'}</span></button>
+        }}><Icon name="filter" /><span>Filter</span></button>
         <button type="button" aria-label="Search" aria-expanded={searchOpen} onClick={() => { setSearchOpen(true); setCategoryOpen(false); }}><Icon name="search" /><span>Search</span></button>
       </nav>
 

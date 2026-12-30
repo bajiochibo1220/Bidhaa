@@ -6990,8 +6990,6 @@ body:has(.feed-page) .feed-card-actions button svg { width: 29px !important; hei
     transform: translateX(-50%);
   }
   .bottom-nav > .bottom-account-control,
-  .bottom-nav > a[aria-label='Social'],
-  .bottom-nav > a[aria-label='Businesses'],
   .bottom-nav > .dock-assistant-button { display: none !important; }
   .bottom-nav > a.mobile-utility-link {
     width: 100%;

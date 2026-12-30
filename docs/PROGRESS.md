@@ -1,5 +1,10 @@
 # BidhaaLink build progress
 
+## Persistent profile footer (2026-12-30)
+
+- Restored the shared Social and Businesses links on small-screen routes and rendered the Feed view controls, Categories, Filter, and Search controls consistently in the global footer, including on Profile. Kept the existing solid black, fixed, horizontally scrollable mobile footer and separate desktop feed-view controls.
+- Verification: web typecheck passed and all 15 web tests passed. Browser checks at 390×844 confirmed the fixed black swipeable footer and all seven controls on Profile and Businesses; at 1366×768 the desktop footer showed all four individual feed-view controls and the remaining standard actions. The mobile Feed menu exposed all four views.
+
 ## Mobile account and expanded caption behavior (2026-12-29)
 
 - On screens at or below 1023px, tapping the account icon navigates signed-in users to their existing account destination; desktop account-menu behavior is unchanged. Expanded captions omit “Show less” on small screens and collapse on clicks outside buttons, links, inputs, and caption text.
