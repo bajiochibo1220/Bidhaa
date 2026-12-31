@@ -1,5 +1,12 @@
 # BidhaaLink build progress
 
+## Profile and account experience refresh (2026-12-30)
+
+- Added the profile identity-card presentation, profile completion indicator, accessible content tabs for existing Posts/Stories plus business, saved, uploads, private and settings destinations, searchable Connections, follow state/actions, and native profile sharing with clipboard fallback. Profile tabs reuse existing account/feed data and do not change Social feed or Marketplace rendering.
+- Expanded Settings navigation and account/support/about/login sections. Log out is now available from Settings only, with an accessible confirmation dialog, duplicate-submit protection, server session revocation, cookie clearing, and a replace-navigation to login.
+- Verification: web TypeScript check passes and web tests pass 15/15. Local responsive Playwright proof could not be completed because the local unauthenticated profile fixture did not load reliably; no screenshot is claimed for this increment.
+- Not implemented: custom cover persistence, business listings/trust-score/likes data, additional settings without backing persistence, and account deletion/deactivation. The repository has no usable deletion request lifecycle, grace-period cancellation, scheduled purge, or confirmation-email delivery; exposing the requested multi-stage permanent deletion UI without those backend guarantees would be unsafe. Real account session logout and authenticated settings behavior still require configured database-backed verification. No preview deployment or push was performed.
+
 ## Persistent profile footer (2026-12-30)
 
 - Restored the shared Social and Businesses links on small-screen routes and rendered the Feed view controls, Categories, Filter, and Search controls consistently in the global footer, including on Profile. Kept the existing solid black, fixed, horizontally scrollable mobile footer and separate desktop feed-view controls.

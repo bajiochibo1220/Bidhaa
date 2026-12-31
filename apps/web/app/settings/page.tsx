@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { customerLocationFields, emptyCustomerLocation, type CustomerLocation } from '../customer-location';
 import { confirmSocialAsset } from '../social-media';
 import { uploadSocialAsset } from '../social-upload';
@@ -42,6 +42,10 @@ export default function SettingsPage() {
   const [moderationLoading, setModerationLoading] = useState(true);
   const [moderationError, setModerationError] = useState('');
   const [moderationSaving, setModerationSaving] = useState<string | null>(null);
+  const [logoutOpen, setLogoutOpen] = useState(false);
+  const [logoutBusy, setLogoutBusy] = useState(false);
+  const [logoutError, setLogoutError] = useState('');
+  const logoutCancelRef = useRef<HTMLButtonElement>(null);
 
   async function loadProfile() {
     setLoading(true);
@@ -100,6 +104,43 @@ export default function SettingsPage() {
     if (loading || !window.location.hash) return;
     document.getElementById(window.location.hash.slice(1))?.scrollIntoView({ block: 'start' });
   }, [loading]);
+  useEffect(() => {
+    if (!logoutOpen) return;
+    logoutCancelRef.current?.focus();
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !logoutBusy) setLogoutOpen(false);
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [logoutBusy, logoutOpen]);
+
+  function containLogoutFocus(event: ReactKeyboardEvent<HTMLElement>) {
+    if (event.key !== 'Tab') return;
+    const buttons = event.currentTarget.querySelectorAll<HTMLButtonElement>('button:not(:disabled)');
+    const first = buttons[0];
+    const last = buttons[buttons.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last?.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first?.focus();
+    }
+  }
+
+  async function signOut() {
+    if (logoutBusy) return;
+    setLogoutBusy(true);
+    setLogoutError('');
+    try {
+      const response = await fetch('/api/auth/logout', { method: 'POST' });
+      if (!response.ok) throw new Error('Log out could not be completed. Please try again.');
+      window.location.replace('/login');
+    } catch (cause) {
+      setLogoutError(cause instanceof Error ? cause.message : 'Log out could not be completed. Please try again.');
+      setLogoutBusy(false);
+    }
+  }
 
   async function uploadAvatar(file: File | undefined) {
     if (!file) return;
@@ -178,10 +219,11 @@ export default function SettingsPage() {
 
   return <section className="account-settings" aria-labelledby="account-settings-title">
     <header><p className="eyebrow">Your account</p><h1 id="account-settings-title">Profile and privacy</h1><p>Choose what people can see when they visit your profile.</p></header>
-    <nav className="account-settings-nav" aria-label="Profile settings sections">
-      <a href="#profile-photo">Profile photo</a><a href="#public-profile-settings">Public profile</a><a href="#contact-privacy-settings">Contact privacy</a><a href="#location-privacy-settings">Location privacy</a><a href="#blocked-accounts-settings">Blocked accounts</a><a href="#muted-accounts-settings">Muted accounts</a>
+    <nav className="account-settings-nav" aria-label="Settings sections">
+      <a href="#manage-account-settings">Account</a><a href="#public-profile-settings">Profile</a><a href="#contact-privacy-settings">Privacy</a><a href="#blocked-accounts-settings">Blocked accounts</a><a href="#muted-accounts-settings">Muted accounts</a><a href="#support-settings">Support</a><a href="#about-settings">About</a><a href="#login-settings">Login</a>
     </nav>
     {loading ? <p role="status">Loading your settings…</p> : error && !profile ? <div><p className="auth-message" role="alert">{error}</p><button className="feed-return" type="button" onClick={() => void loadProfile()}>Try again</button></div> : profile ? <form className="account-settings-form" onSubmit={(event) => void save(event)}>
+      <section id="manage-account-settings"><h2>Manage account</h2><p>Keep your account details and public profile up to date.</p><p className="account-private-contact">Email: {profile.email ?? 'Not added'}<br />Phone: {profile.phoneE164 ?? 'Not added'}</p><a href="#public-profile-settings">Edit profile information</a></section>
       <section id="public-profile-settings"><h2>Public profile</h2><label id="profile-photo">Profile photo {avatarUrl && <img className="account-avatar-preview" src={avatarUrl} alt="Current profile" width="64" height="64"/>}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={avatarBusy} onChange={(event) => void uploadAvatar(event.target.files?.[0])}/></label><small>{avatarBusy ? 'Uploading profile photo…' : 'JPEG, PNG or WebP · up to 20 MB'}</small><label>Username<input autoComplete="username" minLength={3} maxLength={30} pattern="[A-Za-z0-9_]+" required value={username} onChange={(event) => setUsername(event.target.value.toLowerCase())} aria-describedby="username-help" /></label><small id="username-help">Your username is always public. Use 3–30 letters, numbers, or underscores.</small><label>Bio <span className="auth-optional">optional</span><textarea maxLength={240} value={bio} onChange={(event) => setBio(event.target.value)} /></label><small>{bio.length}/240 characters</small><a href={`/u/${encodeURIComponent(profile.username)}`}>View your public profile</a></section>
       <section id="contact-privacy-settings"><h2>Contact privacy</h2><p>Email and phone are private unless you turn on the matching option.</p><p className="account-private-contact">Email: {profile.email ?? 'Not added'}<br />Phone: {profile.phoneE164 ?? 'Not added'}</p><label className="account-privacy-toggle"><input type="checkbox" checked={showEmail} disabled={!profile.email} onChange={(event) => setShowEmail(event.target.checked)} />Show my email on my public profile</label><label className="account-privacy-toggle"><input type="checkbox" checked={showPhone} disabled={!profile.phoneE164} onChange={(event) => setShowPhone(event.target.checked)} />Show my phone number on my public profile</label></section>
       <section id="location-privacy-settings"><h2>Location and privacy</h2><p>Add broad location details to help find nearby posts. Your location is private unless you turn on sharing.</p>
@@ -196,9 +238,20 @@ export default function SettingsPage() {
       <section id="muted-accounts-settings"><h2>Muted accounts</h2><p>Unmute an account to include its posts in your feed again.</p>
         {moderationLoading ? <p role="status">Loading muted accounts…</p> : moderationError ? <p>Muted accounts could not be loaded.</p> : mutedAccounts.length ? <ul className="account-moderated-list">{mutedAccounts.map((account) => <li key={account.id}><span><strong>{account.fullName}</strong>{account.username && <small>@{account.username}</small>}</span><button type="button" disabled={moderationSaving === `mute:${account.id}`} onClick={() => void updateModeration('mute', account)}>{moderationSaving === `mute:${account.id}` ? 'Unmuting…' : 'Unmute'}</button></li>)}</ul> : <p>You have no muted accounts.</p>}
       </section>
+      <section id="support-settings"><h2>Support</h2><a href="/safety-privacy">Help Centre and safety</a></section>
+      <section id="about-settings"><h2>About</h2><a href="/terms">Terms of Service</a><a href="/safety-privacy">Privacy and safety</a></section>
+      <section id="login-settings"><h2>Login</h2><a href="/login">Switch account</a><button type="button" className="account-settings-logout" onClick={() => { setLogoutError(''); setLogoutOpen(true); }}>Log out</button></section>
       {moderationError && <p role="alert" className="auth-message">{moderationError}<button type="button" onClick={() => void loadModeration()}>Try again</button></p>}
       {error && <p role="alert" className="auth-message">{error}</p>}{message && <p role="status" className="account-settings-success">{message}</p>}
       <footer><button className="auth-primary" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save settings'}</button></footer>
     </form> : null}
+    {logoutOpen && <div className="account-logout-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !logoutBusy) setLogoutOpen(false); }}>
+      <section className="account-logout-dialog" role="dialog" aria-modal="true" aria-labelledby="account-logout-title" aria-describedby="account-logout-description" onKeyDown={containLogoutFocus}>
+        <h2 id="account-logout-title">Log out of BidhaaLink?</h2>
+        <p id="account-logout-description">You can sign in again at any time. Your account and content will not be deleted.</p>
+        {logoutError && <p role="alert">{logoutError}</p>}
+        <div><button ref={logoutCancelRef} type="button" disabled={logoutBusy} onClick={() => setLogoutOpen(false)}>Cancel</button><button type="button" disabled={logoutBusy} onClick={() => void signOut()}>{logoutBusy ? 'Logging out…' : 'Log out'}</button></div>
+      </section>
+    </div>}
   </section>;
 }

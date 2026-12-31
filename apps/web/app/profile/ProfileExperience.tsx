@@ -48,6 +48,7 @@ type Connection = {
   readonly avatarUrl: string | null;
   readonly type: 'person' | 'business';
   readonly category?: string;
+  readonly viewerFollowing?: boolean;
 };
 type ProfileResult = {
   readonly profile: PublicProfile;
@@ -57,6 +58,7 @@ type ProfileResult = {
 };
 type ConnectionType = 'followers' | 'following' | 'mutual_followers' | 'mutual_following';
 type PostFilter = 'all' | 'photos' | 'videos' | 'files';
+type ProfileTab = 'posts' | 'stories' | 'business' | 'uploads' | 'vault' | 'saved' | 'connections' | 'settings';
 
 function validMediaUrls(post: ProfilePost): string[] {
   return [...new Set([...post.mediaUrls, ...(post.mediaUrl ? [post.mediaUrl] : [])])].filter((value) => {
@@ -104,9 +106,14 @@ export default function ProfileExperience({ params }: { readonly params: Promise
   const [connectionCursor, setConnectionCursor] = useState<string | null>(null);
   const [connectionLoading, setConnectionLoading] = useState(false);
   const [connectionError, setConnectionError] = useState('');
+  const [connectionSearch, setConnectionSearch] = useState('');
+  const [connectionFollowing, setConnectionFollowing] = useState<Record<string, boolean>>({});
+  const [connectionFollowBusy, setConnectionFollowBusy] = useState<string | null>(null);
   const [following, setFollowing] = useState(false);
   const [followPending, setFollowPending] = useState(false);
   const [followError, setFollowError] = useState('');
+  const [profileTab, setProfileTab] = useState<ProfileTab>('posts');
+  const [shareMessage, setShareMessage] = useState('');
   const [visibilityBusyId, setVisibilityBusyId] = useState<string | null>(null);
   const [visibilityError, setVisibilityError] = useState('');
   const [storyComposerOpen, setStoryComposerOpen] = useState(false);
@@ -152,7 +159,11 @@ export default function ProfileExperience({ params }: { readonly params: Promise
     void fetch(`/api/profiles/user/${encodeURIComponent(id)}/connections?${query}`, { cache: 'no-store' }).then(async (response) => {
       const data = await response.json() as { people?: Connection[]; nextCursor?: string | null; error?: string };
       if (!response.ok || !Array.isArray(data.people)) throw new Error(data.error ?? 'Connections could not be loaded.');
-      if (active) { setConnections(data.people); setConnectionCursor(data.nextCursor ?? null); }
+      if (active) {
+        setConnections(data.people);
+        setConnectionFollowing(Object.fromEntries(data.people.map((person) => [person.id, person.viewerFollowing ?? (connectionType === 'following' || connectionType === 'mutual_following')])));
+        setConnectionCursor(data.nextCursor ?? null);
+      }
     }).catch((cause: unknown) => {
       if (active) setConnectionError(cause instanceof Error ? cause.message : 'Connections could not be loaded.');
     }).finally(() => { if (active) setConnectionLoading(false); });
@@ -169,6 +180,10 @@ export default function ProfileExperience({ params }: { readonly params: Promise
       const data = await response.json() as { people?: Connection[]; nextCursor?: string | null; error?: string };
       if (!response.ok || !Array.isArray(data.people)) throw new Error(data.error ?? 'Connections could not be loaded.');
       setConnections((current) => [...current, ...data.people!]);
+      setConnectionFollowing((current) => ({
+        ...current,
+        ...Object.fromEntries(data.people!.map((person) => [person.id, person.viewerFollowing ?? (connectionType === 'following' || connectionType === 'mutual_following')])),
+      }));
       setConnectionCursor(data.nextCursor ?? null);
     } catch (cause) {
       setConnectionError(cause instanceof Error ? cause.message : 'Connections could not be loaded.');
@@ -211,6 +226,49 @@ export default function ProfileExperience({ params }: { readonly params: Promise
     } catch (cause) {
       setFollowError(cause instanceof Error ? cause.message : 'Follow status could not be updated.');
     } finally { setFollowPending(false); }
+  }
+
+  async function toggleConnectionFollowing(person: Connection) {
+    if (!profile.viewerAuthenticated || connectionFollowBusy) {
+      if (!profile.viewerAuthenticated) window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`);
+      return;
+    }
+    const isFollowing = connectionFollowing[person.id] ?? false;
+    setConnectionFollowBusy(person.id);
+    setConnectionError('');
+    try {
+      const response = await fetch(`/api/feed/follow${isFollowing ? `?followingId=${encodeURIComponent(person.id)}` : ''}`, {
+        method: isFollowing ? 'DELETE' : 'POST',
+        ...(!isFollowing ? { headers: { 'content-type': 'application/json' }, body: JSON.stringify({ followingId: person.id }) } : {}),
+      });
+      if (response.status === 401) {
+        window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`);
+        return;
+      }
+      const data = await response.json() as { following?: boolean; error?: string };
+      if (!response.ok || typeof data.following !== 'boolean') throw new Error(data.error ?? 'Follow status could not be updated.');
+      setConnectionFollowing((current) => ({ ...current, [person.id]: data.following! }));
+    } catch (cause) {
+      setConnectionError(cause instanceof Error ? cause.message : 'Follow status could not be updated.');
+    } finally {
+      setConnectionFollowBusy(null);
+    }
+  }
+
+  async function shareProfile() {
+    const url = `${window.location.origin}/u/${encodeURIComponent(profile.username)}`;
+    setShareMessage('');
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: `${profile.fullName} on BidhaaLink`, url });
+      } else {
+        await navigator.clipboard.writeText(url);
+        setShareMessage('Profile link copied.');
+      }
+    } catch (cause) {
+      if (cause instanceof Error && cause.name === 'AbortError') return;
+      setShareMessage('Profile link could not be shared. Try again.');
+    }
   }
 
   async function togglePostVisibility(post: ProfilePost) {
@@ -298,29 +356,40 @@ export default function ProfileExperience({ params }: { readonly params: Promise
     } finally { setStoryBusy(false); }
   }
 
-  async function signOut() {
-    try {
-      const response = await fetch('/api/auth/logout', { method: 'POST' });
-      if (!response.ok) throw new Error('Sign out could not be completed. Please try again.');
-      window.location.assign('/');
-    } catch (cause) {
-      setFollowError(cause instanceof Error ? cause.message : 'Sign out could not be completed.');
-    }
-  }
-
   if (loading) return <section className="customer-profile-page profile-loading"><p role="status">Loading profile…</p></section>;
   if (error) return <section className="customer-profile-page profile-error"><p role="alert">{error}</p><button type="button" onClick={() => setRetry((value) => value + 1)}>Try again</button></section>;
   if (!result) return <section className="customer-profile-page profile-error"><p role="status">This profile is not available.</p></section>;
 
   const { profile } = result;
   const stories = result.stories ?? [];
-  const visiblePosts = result.posts.filter((post) => post.visibility !== 'private' || profile.viewerOwns).filter((post) => postMatchesFilter(post, postFilter));
+  const visiblePosts = result.posts
+    .filter((post) => post.visibility !== 'private' || profile.viewerOwns)
+    .filter((post) => profileTab !== 'vault' || post.visibility === 'private')
+    .filter((post) => profileTab !== 'uploads' || post.format !== 'text' && post.format !== 'article')
+    .filter((post) => postMatchesFilter(post, postFilter));
   const connectionTitle = connectionType === 'followers' ? 'Followers' : connectionType === 'following' ? 'Following' : connectionType === 'mutual_followers' ? 'Shared followers' : 'Shared following';
   const connectionTypeLabel = (person: Connection) => person.type === 'business' ? `${person.category ?? 'Business'} business` : `@${person.username}`;
+  const filteredConnections = connections.filter((person) => `${person.name} ${person.username ?? ''} ${person.category ?? ''}`.toLowerCase().includes(connectionSearch.trim().toLowerCase()));
+  const profileCompletion = [Boolean(profile.avatarUrl), Boolean(profile.bio.trim()), Boolean(profile.location), profile.postCount > 0].filter(Boolean).length;
+  const profileTabs: readonly { id: ProfileTab; label: string; icon: 'grid' | 'image' | 'link' | 'file' | 'lock' | 'bookmark' | 'followers' | 'settings' }[] = [
+    { id: 'posts', label: 'Posts', icon: 'grid' },
+    { id: 'stories', label: 'Stories', icon: 'image' },
+    { id: 'business', label: 'Business', icon: 'link' },
+    { id: 'uploads', label: 'Uploads', icon: 'file' },
+    ...(profile.viewerOwns ? [{ id: 'vault' as const, label: 'Private / Vault', icon: 'lock' as const }] : []),
+    { id: 'saved', label: 'Saved / Favorites', icon: 'bookmark' },
+    { id: 'connections', label: 'Connections', icon: 'followers' },
+    ...(profile.viewerOwns ? [{ id: 'settings' as const, label: 'Settings & Privacy', icon: 'settings' as const }] : []),
+  ];
 
   return <section className="customer-profile-page profile-experience" aria-labelledby="customer-profile-title">
     <header className="profile-hero">
       <div className="profile-cover-art" aria-hidden="true"><span/><span/><span/></div>
+      <nav className="profile-top-actions" aria-label="Profile actions">
+        <button type="button" onClick={() => { setProfileTab('connections'); setConnectionType('followers'); }}><FeedIcon name="followers"/><span>Connections</span></button>
+        <Link href={`/u/${encodeURIComponent(profile.username)}`} aria-label="View public profile"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><span>Public view</span></Link>
+        {profile.viewerOwns && <Link href="/settings" aria-label="More profile settings"><FeedIcon name="more"/><span>More</span></Link>}
+      </nav>
       <div className="profile-hero-main">
         <div className="profile-avatar-wrap">
           <span className="customer-profile-avatar profile-avatar" aria-hidden="true">{profile.avatarUrl ? <img src={profile.avatarUrl} alt="" width="104" height="104" fetchPriority="high" decoding="async"/> : profile.fullName.slice(0, 1).toUpperCase()}</span>
@@ -335,28 +404,35 @@ export default function ProfileExperience({ params }: { readonly params: Promise
           {(profile.email || profile.phone) && <div className="profile-contact-list" aria-label="Public contact details">
             {profile.phone && <a href={`tel:${profile.phone}`}><FeedIcon name="phone"/><span>Call</span><strong>{profile.phone}</strong></a>}
             {profile.email && <a href={`mailto:${profile.email}`}><FeedIcon name="mail"/><span>Email</span><strong>{profile.email}</strong></a>}
+            {profile.phone && <a href={`https://wa.me/${profile.phone.replace(/\D/gu, '')}`} target="_blank" rel="noopener noreferrer"><FeedIcon name="message"/><span>WhatsApp</span></a>}
           </div>}
         </div>
         <div className="profile-hero-actions">
           {profile.viewerOwns
             ? <Link className="profile-secondary-action" href="/settings"><FeedIcon name="settings"/>Edit profile</Link>
             : <button className="profile-primary-action" type="button" aria-pressed={following} disabled={followPending} onClick={() => void toggleFollowing()}><FeedIcon name={following ? 'following' : 'follow'}/>{followPending ? 'Updating…' : following ? 'Following' : 'Follow'}</button>}
-          {profile.viewerOwns && <button className="profile-signout-action" type="button" onClick={() => void signOut()}>Sign out</button>}
+          <button className="profile-share-action" type="button" onClick={() => void shareProfile()}><FeedIcon name="share"/>Share profile</button>
+          {profile.viewerOwns && <Link className="profile-create-compact" href="/create"><FeedIcon name="plus"/>Add / Upload</Link>}
           {followError && <p role="alert">{followError}</p>}
+          {shareMessage && <p role="status">{shareMessage}</p>}
         </div>
       </div>
       <div className="profile-stats" aria-label="Profile activity">
-        <button type="button" onClick={() => { setConnectionType('followers'); document.getElementById('profile-connections')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}><strong>{profile.followerCount || 'New'}</strong><span>Followers</span></button>
-        <button type="button" onClick={() => { setConnectionType('following'); document.getElementById('profile-connections')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}><strong>{profile.followingCount || 'New'}</strong><span>Following</span></button>
+        <button type="button" onClick={() => { setProfileTab('connections'); setConnectionType('followers'); }}><strong>{profile.followerCount || 'New'}</strong><span>Followers</span></button>
+        <button type="button" onClick={() => { setProfileTab('connections'); setConnectionType('following'); }}><strong>{profile.followingCount || 'New'}</strong><span>Following</span></button>
         <div><strong>{profile.postCount}</strong><span>Posts</span></div>
       </div>
+      {profile.viewerOwns && <div className="profile-completion" aria-label={`Profile completion ${profileCompletion} of 4`}>
+        <span className="profile-completion-ring" style={{ '--completion': `${profileCompletion * 25}%` } as React.CSSProperties}>{profileCompletion}/4</span>
+        <span><strong>Profile completion</strong><small>Add a photo, bio, location and first post to help people find you.</small></span>
+      </div>}
     </header>
 
-    {profile.viewerOwns && <nav className="profile-settings-links" aria-label="Account settings sections">
-      <span>Account</span><Link href="/settings">Profile &amp; contact</Link>
-    </nav>}
+    <nav className="profile-content-tabs" role="tablist" aria-label="Profile content">
+      {profileTabs.map((tab) => <button key={tab.id} type="button" role="tab" id={`profile-tab-${tab.id}`} aria-selected={profileTab === tab.id} aria-controls={`profile-panel-${tab.id}`} onClick={() => { setProfileTab(tab.id); if (tab.id === 'connections' && !connectionType) setConnectionType('followers'); }}><FeedIcon name={tab.icon}/><span>{tab.label}</span></button>)}
+    </nav>
 
-    <section className="profile-stories-section" aria-labelledby="profile-stories-title">
+    <section className="profile-stories-section" id="profile-panel-stories" role="tabpanel" aria-labelledby="profile-tab-stories" hidden={profileTab !== 'stories'}>
       <div className="profile-section-heading"><div><p className="profile-kicker">Little moments, here for a day</p><h2 id="profile-stories-title">Stories</h2></div>{profile.viewerOwns && <button className="profile-story-add" type="button" onClick={() => { setStoryComposerOpen((open) => !open); setStoryError(''); }}><FeedIcon name="plus"/><span>Add story</span></button>}</div>
       <div className="profile-story-rail">
         {profile.viewerOwns && <button className="profile-story-add-card" type="button" onClick={() => setStoryComposerOpen(true)}><span className="profile-story-add-avatar"><FeedIcon name="plus"/></span><span>Your story</span></button>}
@@ -375,7 +451,7 @@ export default function ProfileExperience({ params }: { readonly params: Promise
       {storyMessage && <p className="profile-story-success" role="status">{storyMessage}</p>}
     </section>
 
-    <section className="profile-connections-section" id="profile-connections" aria-labelledby="profile-connections-title">
+    <section className="profile-connections-section" id="profile-panel-connections" role="tabpanel" aria-labelledby="profile-tab-connections" hidden={profileTab !== 'connections'}>
       <div className="profile-section-heading"><div><p className="profile-kicker">People and places</p><h2 id="profile-connections-title">Connections</h2></div></div>
       <nav className="profile-connection-tabs" aria-label="Connection lists">
         <button type="button" aria-pressed={connectionType === 'followers'} onClick={() => setConnectionType((current) => current === 'followers' ? null : 'followers')}><FeedIcon name="followers"/>Followers</button>
@@ -387,20 +463,24 @@ export default function ProfileExperience({ params }: { readonly params: Promise
       </nav>
       {connectionType && <section className="profile-connection-list" aria-label={connectionTitle}>
         <h3>{connectionTitle}</h3>
+        <label className="profile-connection-search"><FeedIcon name="search"/><span className="sr-only">Search connections</span><input type="search" value={connectionSearch} onChange={(event) => setConnectionSearch(event.target.value)} placeholder="Search connections" /></label>
         {connectionLoading && <p role="status">Loading connections…</p>}
         {connectionError && <p role="alert">{connectionError}</p>}
         {!connectionLoading && !connectionError && connections.length === 0 && <p>{connectionType.startsWith('mutual') ? 'No shared connections yet.' : 'No connections to show yet.'}</p>}
-        {connections.map((person) => <Link className="profile-connection-person" key={`${person.type}:${person.id}`} href={connectionHref(person)}>
-          <span className="profile-connection-avatar">{person.avatarUrl ? <img src={person.avatarUrl} alt="" width="42" height="42" loading="lazy" decoding="async"/> : person.type === 'business' ? <FeedIcon name="business"/> : person.name.slice(0, 1).toUpperCase()}</span>
-          <span className="profile-connection-details"><strong>{person.name}</strong><small>{connectionTypeLabel(person)}</small></span>
-          {person.type === 'business' && <span className="profile-connection-kind">Business</span>}
-        </Link>)}
+        {!connectionLoading && connections.length > 0 && filteredConnections.length === 0 && <p>No connections match your search.</p>}
+        {filteredConnections.map((person) => <div className="profile-connection-person" key={`${person.type}:${person.id}`}>
+          <Link className="profile-connection-link" href={connectionHref(person)}>
+            <span className="profile-connection-avatar">{person.avatarUrl ? <img src={person.avatarUrl} alt="" width="42" height="42" loading="lazy" decoding="async"/> : person.type === 'business' ? <FeedIcon name="link"/> : person.name.slice(0, 1).toUpperCase()}</span>
+            <span className="profile-connection-details"><strong>{person.name}</strong><small>{connectionTypeLabel(person)}</small></span>
+          </Link>
+          {profile.viewerAuthenticated && <button className="profile-connection-follow" type="button" aria-pressed={connectionFollowing[person.id] ?? person.viewerFollowing ?? false} disabled={connectionFollowBusy !== null} onClick={() => void toggleConnectionFollowing(person)}>{connectionFollowBusy === person.id ? 'Updating…' : connectionFollowing[person.id] ?? person.viewerFollowing ? 'Following' : 'Follow'}</button>}
+        </div>)}
         {connectionCursor && <button className="profile-load-more" type="button" disabled={connectionLoading} onClick={() => void loadMoreConnections()}>{connectionLoading ? 'Loading…' : 'Show more'}</button>}
       </section>}
     </section>
 
-    <section className="profile-posts-section" aria-labelledby="profile-posts-title">
-      <div className="profile-section-heading profile-posts-heading"><div><p className="profile-kicker">{profile.viewerOwns ? 'Your moments and finds' : 'From this profile'}</p><h2 id="profile-posts-title">Posts</h2></div>{profile.viewerOwns && <Link className="profile-create-compact" href="/create"><FeedIcon name="plus"/>Create post</Link>}</div>
+    <section className="profile-posts-section" id="profile-panel-posts" role="tabpanel" aria-labelledby="profile-tab-posts" hidden={profileTab !== 'posts' && profileTab !== 'uploads' && profileTab !== 'vault'}>
+      <div className="profile-section-heading profile-posts-heading"><div><p className="profile-kicker">{profile.viewerOwns ? 'Your moments and finds' : 'From this profile'}</p><h2 id="profile-posts-title">{profileTab === 'vault' ? 'Private / Vault' : profileTab === 'uploads' ? 'Uploads' : 'Posts'}</h2></div>{profile.viewerOwns && <Link className="profile-create-compact" href="/create"><FeedIcon name="plus"/>Create post</Link>}</div>
       <div className="profile-post-controls">
         <nav className="profile-post-filters" aria-label="Filter profile posts">{([{ id: 'all', label: 'All' }, { id: 'photos', label: 'Photos' }, { id: 'videos', label: 'Videos' }, { id: 'files', label: 'Audio & files' }] as const).map((filter) => <button type="button" key={filter.id} aria-pressed={postFilter === filter.id} onClick={() => setPostFilter(filter.id)}>{filter.label}</button>)}</nav>
         <div className="profile-post-views" role="group" aria-label="Post layout"><button type="button" aria-label="Grid view" aria-pressed={view === 'grid'} onClick={() => setView('grid')}><FeedIcon name="grid"/></button><button type="button" aria-label="Feed view" aria-pressed={view === 'feed'} onClick={() => setView('feed')}><FeedIcon name="list"/></button></div>
@@ -436,6 +516,25 @@ export default function ProfileExperience({ params }: { readonly params: Promise
         </div>}
       {postCursor && <button className="profile-load-more" type="button" disabled={postLoading} onClick={() => void loadMorePosts()}>{postLoading ? 'Loading…' : 'Load more posts'}</button>}
       {visibilityError && <p className="profile-inline-error" role="alert">{visibilityError}</p>}
+    </section>
+
+    <section className="profile-hub-panel" id="profile-panel-business" role="tabpanel" aria-labelledby="profile-tab-business" hidden={profileTab !== 'business'}>
+      <p className="profile-kicker">Marketplace</p><h2>{profile.viewerOwns ? 'Your business workspace' : 'Explore businesses'}</h2>
+      <p>{profile.viewerOwns ? 'Manage your business account and its listings from your workspace.' : 'Discover local businesses, services and products on BidhaaLink.'}</p>
+      <Link className="profile-primary-action" href={profile.viewerOwns ? '/dashboard' : '/businesses'}>{profile.viewerOwns ? 'Manage workspace' : 'Visit Businesses'}<FeedIcon name="arrow"/></Link>
+      {profile.viewerOwns && <Link className="profile-hub-secondary" href="/businesses">Visit BidhaaLink Marketplace</Link>}
+    </section>
+
+    <section className="profile-hub-panel" id="profile-panel-saved" role="tabpanel" aria-labelledby="profile-tab-saved" hidden={profileTab !== 'saved'}>
+      <p className="profile-kicker">Keep what matters</p><h2>Saved &amp; Favorites</h2>
+      <p>Open your saved posts and favourite businesses.</p>
+      <div className="profile-hub-links"><Link href="/saved">Saved posts<FeedIcon name="arrow"/></Link><Link href="/favourites">Favourite businesses<FeedIcon name="arrow"/></Link></div>
+    </section>
+
+    <section className="profile-hub-panel" id="profile-panel-settings" role="tabpanel" aria-labelledby="profile-tab-settings" hidden={profileTab !== 'settings'}>
+      <p className="profile-kicker">Your account</p><h2>Settings &amp; Privacy</h2>
+      <p>Update your profile, contact visibility, location and account safety preferences.</p>
+      <Link className="profile-primary-action" href="/settings">Open Settings &amp; Privacy<FeedIcon name="arrow"/></Link>
     </section>
 
     {selectedStory && <div className="profile-story-viewer" role="dialog" aria-modal="true" aria-label="Story" onClick={() => setSelectedStory(null)}>
