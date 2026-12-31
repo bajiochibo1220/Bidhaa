@@ -11835,6 +11835,32 @@ html body .app-shell .bottom-nav :where(a, button, summary):focus-visible {
   outline-offset: -2px !important;
 }
 
+@media (max-width: 1023px) {
+  html body .app-shell .top-bar:has(.account-menu[open]) {
+    z-index: 9998 !important;
+    overflow: visible !important;
+  }
+
+  html body .app-shell .top-bar .desktop-account-control:has(.account-menu[open]),
+  html body .app-shell .top-bar .account-menu[open] {
+    position: relative !important;
+    z-index: 9999 !important;
+  }
+
+  html body .app-shell .top-bar .account-menu[open] > .account-popover {
+    position: fixed !important;
+    z-index: 10000 !important;
+    top: 56px !important;
+    right: auto !important;
+    bottom: auto !important;
+    left: max(12px, calc((100vw - 720px) / 2 + 12px)) !important;
+    width: min(240px, calc(100vw - 24px)) !important;
+    max-height: calc(100dvh - 72px) !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+  }
+}
+
 html body .app-shell .top-bar .account-menu > summary.account-profile-link,
 html body .app-shell .top-bar .account-profile-link {
   width: 36px !important;

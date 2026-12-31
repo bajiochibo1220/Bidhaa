@@ -1,5 +1,10 @@
 # BidhaaLink build progress
 
+## Mobile account menu stacking (2026-12-31)
+
+- On screens up to 1023px, the account menu now opens for signed-in users instead of immediately navigating away. When open, the header/account control gains a higher stacking order and the menu is viewport-positioned beneath the icon with a solid background, bounded width/height, and internal scrolling. Desktop menu rules remain outside this responsive override.
+- Verification: web typecheck and all 15 web tests pass. Local browser at 312×675 confirmed the guest options are visible, their 40px rows receive taps, and the menu renders at z-index 10000 above the header; tablet and desktop behavior were not directly browser-measured. No feed, footer, or marketplace code changed.
+
 ## Profile and account experience refresh (2026-12-30)
 
 - Added the profile identity-card presentation, profile completion indicator, accessible content tabs for existing Posts/Stories plus business, saved, uploads, private and settings destinations, searchable Connections, follow state/actions, and native profile sharing with clipboard fallback. Profile tabs reuse existing account/feed data and do not change Social feed or Marketplace rendering.
