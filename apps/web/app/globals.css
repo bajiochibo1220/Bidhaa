@@ -4298,6 +4298,7 @@ body:has(.feed-page) .bottom-nav .account-popover { position: absolute; top: aut
 .account-logout-dialog > div { display: flex; justify-content: flex-end; gap: 9px; margin-top: 5px; }
 .account-logout-dialog button { min-height: 42px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); padding: 0 14px; font: 650 13px Inter,ui-sans-serif,system-ui,sans-serif; cursor: pointer; }
 .account-logout-dialog button:last-child { border-color: #a53131; background: #a53131; color: #fff; }
+
 .account-logout-dialog button:disabled { opacity: .65; cursor: wait; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -12309,3 +12310,71 @@ html body .app-shell .feed-comments-panel .echo-view-replies {
   padding: 0 4px !important;
   font-size: 11px !important;
 }
+
+html body .app-shell .profile-experience {
+  --green: #111;
+  --ink: #111;
+  --muted: #666;
+  --line: #dedede;
+  --surface: #fff;
+  --paper: #f5f5f5;
+  --profile-forest: #0a0a0a;
+  --profile-forest-deep: #000;
+  --profile-teal: #fff;
+  --profile-white: #fff;
+}
+html body .app-shell .profile-experience .profile-hero { border-color: #111; background: #080808; }
+html body .app-shell .profile-experience .profile-cover-art { background: linear-gradient(125deg, #121212, #000 78%); }
+html body .app-shell .profile-experience .profile-cover-art span { border-color: #ffffff24; }
+html body .app-shell .profile-experience .profile-avatar { outline-color: #fff; background: #151515; color: #fff; }
+html body .app-shell .profile-experience .profile-avatar-edit { border-color: #080808; background: #fff; color: #111; }
+html body .app-shell .profile-experience .profile-kicker,
+html body .app-shell .profile-experience .profile-content-tabs button[aria-selected='true'],
+html body .app-shell .profile-experience .profile-hub-secondary { color: #111; }
+html body .app-shell .profile-experience .profile-hero .profile-kicker,
+html body .app-shell .profile-experience .profile-hero .profile-contact-list svg,
+html body .app-shell .profile-experience .profile-hero .profile-identity h1 { color: #fff; }
+html body .app-shell .profile-experience .profile-content-tabs button[aria-selected='true']::after { background: #111; }
+html body .app-shell .profile-experience .profile-contact-list a { border-color: #ffffff38; background: #ffffff0b; }
+html body .app-shell .profile-experience .profile-hero-actions .profile-create-compact { background: #fff; color: #111; }
+html body .app-shell .profile-experience .profile-connection-tabs button[aria-pressed='true'],
+html body .app-shell .profile-experience .profile-post-filters button[aria-pressed='true'],
+html body .app-shell .profile-experience .profile-post-views button[aria-pressed='true'] { border-color: #111; background: #f0f0f0; color: #111; }
+html body .app-shell .profile-experience .profile-story-ring { background: conic-gradient(#111, #777, #111); }
+html body .app-shell .profile-experience .profile-story-add-avatar { border-color: #111; color: #111; }
+html body .app-shell .profile-experience .profile-post-text-art { background: linear-gradient(135deg, #f3f3f3, #e8e8e8); color: #111; }
+html body .app-shell .profile-experience .profile-post-private,
+html body .app-shell .profile-experience .profile-post-media-count { background: #111e; }
+html body .app-shell .profile-experience .profile-completion-ring { background: conic-gradient(#fff var(--completion, 0%), #ffffff30 0); color: #fff; }
+html body .app-shell .profile-experience .profile-hub-panel { border: 1px solid #e3e3e3; background: #fff; }
+html body .app-shell .profile-experience .profile-connection-follow { color: #111; }
+html body .app-shell .profile-experience .profile-load-more,
+html body .app-shell .profile-experience .profile-primary-action,
+html body .app-shell .profile-experience .profile-error button { border-color: #111; background: #111; color: #fff; }
+html body .app-shell .profile-experience .profile-secondary-action { border-color: #fff; color: #fff; }
+html body .app-shell .profile-experience .profile-share-action { border-color: #ffffff66; background: #ffffff0b; }
+html body .app-shell .profile-experience :focus-visible,
+html body .app-shell .account-settings :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+
+html body .app-shell .account-settings {
+  --green: #111;
+  --ink: #111;
+  --muted: #666;
+  --line: #e2e2e2;
+  --surface: #fff;
+  --paper: #f5f5f5;
+  color: #111;
+}
+html body .app-shell .account-settings > header h1 { color: #111; }
+html body .app-shell .account-settings .account-settings-form > section { border-color: #e2e2e2; }
+html body .app-shell .account-settings .account-settings-form > section > h2 { color: #666; }
+html body .app-shell .account-settings .account-settings-form section > a,
+html body .app-shell .account-settings .account-settings-nav a { color: #111; }
+html body .app-shell .account-settings .account-settings-form input:not([type="checkbox"]),
+html body .app-shell .account-settings .account-settings-form textarea,
+html body .app-shell .account-settings .customer-location-fields input { border-color: #d7d7d7; }
+html body .app-shell .account-settings .account-settings-form input[type="checkbox"] { accent-color: #111; }
+html body .app-shell .account-settings .account-settings-nav a:hover,
+html body .app-shell .account-settings .account-settings-nav a:focus-visible { color: #111; }
+html body .app-shell .account-settings .account-settings-logout { color: #222; }
+html body .app-shell .account-settings .account-logout-dialog button:last-child { border-color: #111; background: #111; color: #fff; }

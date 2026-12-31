@@ -1,5 +1,12 @@
 # BidhaaLink build progress
 
+## Profile and settings monochrome styling (2026-12-31)
+
+- Added a profile- and settings-scoped black-and-white palette with monochrome profile cover, avatar ring, active tabs, action controls, icons, and settings controls. Existing handwritten SVG icons remain in use; no Social Feed, Marketplace, shared header/footer, or desktop menu styles were changed.
+- Existing account profile editing, contact privacy, connections, blocked/muted management, and confirmed logout behavior remain backed by their current APIs. This styling pass does not create unsupported account preferences or imply that unavailable account-deletion/data-export workflows are implemented.
+- Web typecheck and all 15 web tests pass; the production build passes using a temporary local `DATABASE_URL` for Prisma generation. Local browser checks with read-only mocked profile/settings responses confirmed monochrome cover/title and settings headings, and no horizontal document overflow at the browser's reported 312px and 1093px widths.
+- The browser could not retain a valid requested-size proof screenshot: its capture was a scaled, partially blank canvas and was removed. Authenticated/database-backed behavior, 390×844 and 1366×768 screenshots, and deployed-preview checks remain unverified. Full account deletion, data export, and settings without existing persistence remain unimplemented because the application has no safe deletion/purge/recovery lifecycle or those backing APIs.
+
 ## Mobile account menu stacking (2026-12-31)
 
 - On screens up to 1023px, the account menu now opens for signed-in users instead of immediately navigating away. When open, the header/account control gains a higher stacking order and the menu is viewport-positioned beneath the icon with a solid background, bounded width/height, and internal scrolling. Desktop menu rules remain outside this responsive override.
