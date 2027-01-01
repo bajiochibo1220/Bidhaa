@@ -7,6 +7,14 @@
 - Screenshots: `docs/proof/step-5/account-profile-light-mobile-390x844.png`, `account-profile-light-desktop-1366x768.png`, `business-profile-light-mobile-390x844.png`, and `location-settings-light-mobile-390x844.png`.
 - Web typecheck, all 15 web tests, `git diff --check`, and optimized production build passed. Prisma generation used a synthetic local `DATABASE_URL`; no database connection was made. Social Feed and Marketplace home were not changed, and deployed-preview behavior was not checked.
 
+## Mobile and tablet Social Feed overlay correction (2027-01-01)
+
+- Removed the mobile feed's reserved header offset so portrait media and its frame begin at the viewport origin and fill `100vw × 100dvh`. Portrait media uses `cover`; landscape media uses `contain` on black. Kept desktop media and layout rules unchanged.
+- Positioned the mobile/tablet author and caption above the fixed dock, kept the action rail clear of the caption and dock, restored the five requested mobile shortcuts and dock labels, and made the Follow action readable.
+- Playwright fixtures verified 360×800, 390×844, 430×932, 768×1024, and 1366×768. Portrait/landscape fit, viewport bounds, caption/action clearance, shortcut and dock labels, colored icons, and horizontal overflow were checked. Desktop bounds remained at the existing 52px top and 52px bottom chrome.
+- Final local proof: [360×800](./proof/step-5/social-feed-mobile-final-360x800.png), [390×844](./proof/step-5/social-feed-mobile-final-390x844.png), [430×932](./proof/step-5/social-feed-mobile-final-430x932.png), [tablet 768×1024](./proof/step-5/social-feed-tablet-final-768x1024.png), and [desktop 1366×768](./proof/step-5/social-feed-desktop-after-1366x768.png). Fixtures used synthetic SVG media; the provided comparison screenshots and deployed preview were unavailable, so no live-media or pixel-identical reference comparison is claimed.
+- Web typecheck passed, web tests passed 15/15, optimized production build passed with a synthetic local `DATABASE_URL`, and `git diff --check` passed. No account or post data was changed; no push or deployment was performed.
+
 ## Full-bleed feed media and shared icon colors (2027-01-01)
 
 - On phone and tablet layouts, the media-bearing Social feed now spans the full viewport behind transparent top and bottom navigation, with actions and captions layered above it. Portrait media uses `cover`; landscape media keeps its proportion with `contain` on black. Desktop media uses a centered, bounded frame with `contain` to avoid zoom/cropping, and the action rail remains in the adjacent black gutter.

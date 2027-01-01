@@ -1411,6 +1411,13 @@ export default function HomePage() {
 
   return (
     <section className="feed-page" aria-labelledby="feed-title">
+      <nav className="feed-mobile-top-actions" aria-label="Social feed shortcuts">
+        <a href="/" aria-label="Link home"><FeedIcon name="link"/><span>Link</span></a>
+        <button type="button" aria-label="Refresh feed" onClick={() => setRetryToken((value) => value + 1)}><FeedIcon name="refresh"/><span>Refresh</span></button>
+        <a href="/jobs" aria-label="Jobs"><FeedIcon name="jobs"/><span>Jobs</span></a>
+        <a href="/inbox" aria-label="Messages"><FeedIcon name="messages"/><span>Messages</span></a>
+        <a href="/notifications" aria-label="Notifications"><FeedIcon name="notifications"/><span>Notifications</span></a>
+      </nav>
       <header className="feed-heading">
         <div className="feed-heading-copy">
           <p className="eyebrow"><span className="feed-live-dot" aria-hidden="true" /> BIDHAALINK SOCIAL</p>
