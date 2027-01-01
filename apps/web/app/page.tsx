@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import FeedIcon from './FeedIcon';
+import { getFeedMediaFit, type FeedMediaFit } from './feed-media-fit';
 import { getCloudinaryImageDeliveryUrl } from './social-media';
 import FeedMediaUpload from './FeedMediaUpload';
 import Picker, { type PickerOption } from './Picker';
@@ -140,6 +141,7 @@ function FeedMedia({ post, onDoubleLike, onView, preload = false, children }: { 
   const [muted, setMuted] = useState(true);
   const [playing, setPlaying] = useState(false);
   const [mediaAspectRatio, setMediaAspectRatio] = useState<number | null>(null);
+  const [mobileMediaFit, setMobileMediaFit] = useState<FeedMediaFit | null>(null);
   const [wideViewport, setWideViewport] = useState(false);
   const frameRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -154,7 +156,10 @@ function FeedMedia({ post, onDoubleLike, onView, preload = false, children }: { 
     if (width > 0 && height > 0) setMediaAspectRatio(width / height);
   };
 
-  useEffect(() => { setMediaAspectRatio(null); }, [current]);
+  useEffect(() => {
+    setMediaAspectRatio(null);
+    setMobileMediaFit(null);
+  }, [current]);
 
   useEffect(() => {
     const updateViewport = () => setWideViewport(window.matchMedia('(min-width: 768px)').matches);
@@ -174,8 +179,17 @@ function FeedMedia({ post, onDoubleLike, onView, preload = false, children }: { 
     if (!frame || !content || !mediaElement || mediaAspectRatio === null) return;
 
     const updateActionInset = () => {
+      const { width: frameWidth, height: frameHeight } = frame.getBoundingClientRect();
+      if (frameWidth > 0 && frameHeight > 0) {
+        const fit = getFeedMediaFit(mediaAspectRatio, frameWidth / frameHeight);
+        setMobileMediaFit(fit);
+      }
       const { width, height } = mediaElement.getBoundingClientRect();
-      const renderedWidth = getComputedStyle(mediaElement).objectFit === 'cover'
+      const mobileViewport = window.matchMedia('(max-width: 1023px)').matches;
+      const objectFit = mobileViewport && frameWidth > 0 && frameHeight > 0
+        ? getFeedMediaFit(mediaAspectRatio, frameWidth / frameHeight)
+        : getComputedStyle(mediaElement).objectFit;
+      const renderedWidth = objectFit === 'cover'
         ? Math.max(width, height * mediaAspectRatio)
         : Math.min(width, height * mediaAspectRatio);
       const sideInset = Math.max(0, (width - renderedWidth) / 2);
@@ -223,6 +237,7 @@ function FeedMedia({ post, onDoubleLike, onView, preload = false, children }: { 
     className="feed-media-frame"
     ref={frameRef}
     data-media-ratio={mediaAspectRatio === null ? 'unknown' : mediaAspectRatio < 1 ? 'portrait' : 'landscape'}
+    data-mobile-fit={mobileMediaFit ?? undefined}
     data-wide-portrait={wideViewport && mediaAspectRatio !== null && mediaAspectRatio < 1 ? 'true' : undefined}
     onDoubleClick={onDoubleLike}
   >

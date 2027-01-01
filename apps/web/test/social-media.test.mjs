@@ -3,7 +3,17 @@ import test from 'node:test';
 import { getSocialMediaKind, SOCIAL_MEDIA_LIMITS, socialPostFormatFromUpload } from '../../../domains/social-platform/src/media/index.ts';
 import { validateUserPostDraft } from '../../../domains/social-platform/src/feed/index.ts';
 import { confirmSocialAsset, getCloudinaryImageDeliveryUrl } from '../app/social-media.ts';
+import { getFeedMediaFit } from '../app/feed-media-fit.ts';
 import { uploadSocialAsset } from '../app/social-upload.ts';
+
+test('feed media uses cover only when its aspect ratio closely matches the mobile viewport', () => {
+  assert.equal(getFeedMediaFit(526 / 1176, 390 / 844), 'cover');
+  assert.equal(getFeedMediaFit(526 / 1176, 430 / 932), 'cover');
+  assert.equal(getFeedMediaFit(738 / 985, 390 / 844), 'contain');
+  assert.equal(getFeedMediaFit(16 / 9, 390 / 844), 'contain');
+  assert.equal(getFeedMediaFit(526 / 1176, 768 / 1024), 'contain');
+  assert.equal(getFeedMediaFit(0, 390 / 844), 'contain');
+});
 
 test('classifies supported social upload extensions by Cloudinary resource type', () => {
   assert.equal(getSocialMediaKind('JPG'), 'photo');
