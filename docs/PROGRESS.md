@@ -1,5 +1,11 @@
 # BidhaaLink build progress
 
+## Social feed media framing and colorful icons (2026-12-31)
+
+- Removed the feed media's centered-width constraint so its frame and media element fill the viewport (`100vw × 100dvh`). Portrait assets use `cover`; landscape and unknown-ratio assets use `contain` over solid black. Added feed-scoped color accents and soft glows for the header, action rail, and bottom navigation icons, without changing shared components or non-feed styling.
+- Verified with read-only browser fixtures at 390×844, 768×1024, and 1440×900: portrait/landscape ratios select the required fit modes, media and frame bounds match the viewport, feed icon colors are applied, and the document has no horizontal overflow. Saved captures under `docs/proof/step-4/`.
+- Web typecheck passed, all 15 web tests passed, and the production build passed. Verification used local mocked feed responses and test SVG assets; the deployed preview and real uploaded media were not checked. No post or account data was changed.
+
 ## Profile and settings monochrome styling (2026-12-31)
 
 - Added a profile- and settings-scoped black-and-white palette with monochrome profile cover, avatar ring, active tabs, action controls, icons, and settings controls. Existing handwritten SVG icons remain in use; no Social Feed, Marketplace, shared header/footer, or desktop menu styles were changed.
