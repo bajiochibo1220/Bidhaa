@@ -1,5 +1,12 @@
 # BidhaaLink build progress
 
+## Account profile light design polish (2027-01-01)
+
+- Applied the light pink-white design to profile, account settings, and business profile surfaces only. The profile hero, tabs, contact actions, location fields, and settings controls use the requested high-contrast colors; scoped desktop layout removes the unused side-rail gap and keeps the utility labels readable. The black footer remains intact.
+- Local Playwright fixtures verified 132px centered avatar placement, black footer, and no horizontal overflow at 360×800, 390×844, 430×932, 768×1024, 1280×800, 1366×768, and 1440×900. Contact edit and settings interactions were checked with mocked account data; these checks do not verify live account persistence.
+- Screenshots: `docs/proof/step-5/account-profile-light-mobile-390x844.png`, `account-profile-light-desktop-1366x768.png`, `business-profile-light-mobile-390x844.png`, and `location-settings-light-mobile-390x844.png`.
+- Web typecheck, all 15 web tests, `git diff --check`, and optimized production build passed. Prisma generation used a synthetic local `DATABASE_URL`; no database connection was made. Social Feed and Marketplace home were not changed, and deployed-preview behavior was not checked.
+
 ## Full-bleed feed media and shared icon colors (2027-01-01)
 
 - On phone and tablet layouts, the media-bearing Social feed now spans the full viewport behind transparent top and bottom navigation, with actions and captions layered above it. Portrait media uses `cover`; landscape media keeps its proportion with `contain` on black. Desktop media uses a centered, bounded frame with `contain` to avoid zoom/cropping, and the action rail remains in the adjacent black gutter.
