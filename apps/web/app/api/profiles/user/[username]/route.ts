@@ -35,7 +35,7 @@ export async function GET(request: Request, context: { params: Promise<{ usernam
       isDemo: false,
       ...(!viewerOwns ? { visibility: viewerFollowing ? { in: ['public', 'authorized'] as ('public' | 'authorized')[] } : 'public' as const } : {}),
     };
-    const [rows, postCount, followerCount, followingCount, stories] = await Promise.all([
+    const [rows, postCount, followerCount, followingCount, stories, listings, listingCount, likesCount] = await Promise.all([
       database.socialFeedPost.findMany({
         where: visiblePostsWhere,
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
@@ -54,6 +54,20 @@ export async function GET(request: Request, context: { params: Promise<{ usernam
         take: 20,
         select: { id: true, mediaUrl: true, text: true, duration: true, createdAt: true, expiresAt: true },
       }),
+      database.directoryEntityRecord.findMany({
+        where: {
+          ownerAccountId: account.id,
+          isDemo: false,
+          ...(!viewerOwns ? { isPublished: true } : {}),
+        },
+        orderBy: [{ updatedAt: 'desc' }, { id: 'asc' }],
+        take: 30,
+        select: { id: true, name: true, category: true, location: true, availability: true, verification: true, isPublished: true },
+      }),
+      database.directoryEntityRecord.count({
+        where: { ownerAccountId: account.id, isDemo: false, ...(!viewerOwns ? { isPublished: true } : {}) },
+      }),
+      database.socialFeedEngagement.count({ where: { type: 'like', post: { authorId: account.id, authorKind: 'user', status: 'published', isDemo: false } } }),
     ]);
     const hasMorePosts = rows.length > 30;
     const posts = hasMorePosts ? rows.slice(0, 30) : rows;
@@ -64,8 +78,9 @@ export async function GET(request: Request, context: { params: Promise<{ usernam
         fullName: account.fullName,
         avatarUrl: account.avatarUrl,
         bio: account.bio,
-        email: account.showEmail ? account.email : null,
-        phone: account.showPhone ? account.phoneE164 : null,
+        email: viewerOwns || account.showEmail ? account.email : null,
+        phone: viewerOwns || account.showPhone ? account.phoneE164 : null,
+        ...(viewerOwns ? { showEmail: account.showEmail, showPhone: account.showPhone } : {}),
         location: publicCustomerLocation(account, account.showLocation),
         viewerOwns,
         viewerAuthenticated: Boolean(viewer?.userId),
@@ -73,6 +88,8 @@ export async function GET(request: Request, context: { params: Promise<{ usernam
         postCount,
         followerCount,
         followingCount,
+        listingCount,
+        likesCount,
       },
       posts: posts.map((post) => ({
         ...post,
@@ -84,6 +101,7 @@ export async function GET(request: Request, context: { params: Promise<{ usernam
         createdAt: story.createdAt.toISOString(),
         expiresAt: story.expiresAt.toISOString(),
       })),
+      businesses: listings,
     }, { headers: { 'cache-control': 'private, no-store' } });
   } catch {
     return Response.json({ error: 'Profile could not be loaded. Please retry.' }, { status: 500 });

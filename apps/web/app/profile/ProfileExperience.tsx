@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import Link from 'next/link';
 import FeedIcon from '../FeedIcon';
 import { uploadSocialAsset } from '../social-upload';
@@ -33,6 +33,8 @@ type PublicProfile = {
   readonly bio: string;
   readonly email: string | null;
   readonly phone: string | null;
+  readonly showEmail?: boolean;
+  readonly showPhone?: boolean;
   readonly location: string | null;
   readonly viewerOwns: boolean;
   readonly viewerAuthenticated: boolean;
@@ -40,6 +42,30 @@ type PublicProfile = {
   readonly postCount: number;
   readonly followerCount: number;
   readonly followingCount: number;
+  readonly listingCount: number;
+  readonly likesCount: number;
+};
+type ProfileBusiness = {
+  readonly id: string;
+  readonly name: string;
+  readonly category: string;
+  readonly location: string;
+  readonly availability: string;
+  readonly verification: string;
+  readonly isPublished: boolean;
+};
+type SavedPost = {
+  readonly id: string;
+  readonly title: string | null;
+  readonly body: string;
+  readonly authorName: string;
+  readonly categoryName: string;
+};
+type FavouriteBusiness = {
+  readonly id: string;
+  readonly entityId: string;
+  readonly category: string;
+  readonly label: string;
 };
 type Connection = {
   readonly id: string;
@@ -54,11 +80,12 @@ type ProfileResult = {
   readonly profile: PublicProfile;
   readonly posts: readonly ProfilePost[];
   readonly stories?: readonly ProfileStory[];
+  readonly businesses?: readonly ProfileBusiness[];
   readonly nextPostCursor?: string | null;
 };
 type ConnectionType = 'followers' | 'following' | 'mutual_followers' | 'mutual_following';
 type PostFilter = 'all' | 'photos' | 'videos' | 'files';
-type ProfileTab = 'posts' | 'stories' | 'business' | 'uploads' | 'vault' | 'saved' | 'connections' | 'settings';
+type ProfileTab = 'business' | 'posts' | 'uploads' | 'stories' | 'vault' | 'saved' | 'connections' | 'settings';
 
 function validMediaUrls(post: ProfilePost): string[] {
   return [...new Set([...post.mediaUrls, ...(post.mediaUrl ? [post.mediaUrl] : [])])].filter((value) => {
@@ -112,7 +139,7 @@ export default function ProfileExperience({ params }: { readonly params: Promise
   const [following, setFollowing] = useState(false);
   const [followPending, setFollowPending] = useState(false);
   const [followError, setFollowError] = useState('');
-  const [profileTab, setProfileTab] = useState<ProfileTab>('posts');
+  const [profileTab, setProfileTab] = useState<ProfileTab>('business');
   const [shareMessage, setShareMessage] = useState('');
   const [visibilityBusyId, setVisibilityBusyId] = useState<string | null>(null);
   const [visibilityError, setVisibilityError] = useState('');
@@ -123,9 +150,49 @@ export default function ProfileExperience({ params }: { readonly params: Promise
   const [storyError, setStoryError] = useState('');
   const [storyMessage, setStoryMessage] = useState('');
   const [selectedStory, setSelectedStory] = useState<ProfileStory | null>(null);
+  const [contactEditorOpen, setContactEditorOpen] = useState(false);
+  const [contactSaving, setContactSaving] = useState(false);
+  const [contactError, setContactError] = useState('');
+  const [contactMessage, setContactMessage] = useState('');
+  const [showEmail, setShowEmail] = useState(false);
+  const [showPhone, setShowPhone] = useState(false);
+  const [savedPosts, setSavedPosts] = useState<readonly SavedPost[]>([]);
+  const [favoritePosts, setFavoritePosts] = useState<readonly SavedPost[]>([]);
+  const [favoriteBusinesses, setFavoriteBusinesses] = useState<readonly FavouriteBusiness[]>([]);
+  const [savedLoading, setSavedLoading] = useState(false);
+  const [savedError, setSavedError] = useState('');
+  const [deletePost, setDeletePost] = useState<ProfilePost | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+  const [completionDismissed, setCompletionDismissed] = useState(false);
   const storyFileRef = useRef<HTMLInputElement>(null);
+  const contactDialogRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => { void params.then((value) => setId(value.id)); }, [params]);
+
+  useEffect(() => {
+    if (!contactEditorOpen) return;
+    contactDialogRef.current?.querySelector<HTMLButtonElement>('.profile-dialog-close')?.focus();
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !contactSaving) setContactEditorOpen(false);
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [contactEditorOpen, contactSaving]);
+
+  function containContactDialogFocus(event: ReactKeyboardEvent<HTMLFormElement>) {
+    if (event.key !== 'Tab') return;
+    const elements = event.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], input:not(:disabled)');
+    const first = elements[0];
+    const last = elements[elements.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last?.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first?.focus();
+    }
+  }
 
   useEffect(() => {
     if (!id) return;
@@ -140,6 +207,8 @@ export default function ProfileExperience({ params }: { readonly params: Promise
       if (active) {
         setResult(data);
         setFollowing(data.profile.viewerFollowing);
+        setShowEmail(data.profile.showEmail ?? false);
+        setShowPhone(data.profile.showPhone ?? false);
         setPostCursor(data.nextPostCursor ?? null);
       }
     }).catch((cause: unknown) => {
@@ -169,6 +238,38 @@ export default function ProfileExperience({ params }: { readonly params: Promise
     }).finally(() => { if (active) setConnectionLoading(false); });
     return () => { active = false; };
   }, [connectionType, id]);
+
+  useEffect(() => {
+    if (profileTab !== 'saved' || !result?.profile.viewerOwns) return;
+    let active = true;
+    setSavedLoading(true);
+    setSavedError('');
+    void Promise.all([
+      fetch('/api/feed/saved', { cache: 'no-store' }).then(async (response) => {
+        const data = await response.json() as { items?: { post: { id: string; title: string | null; body: string; authorName: string; categoryName: string } }[]; error?: string };
+        if (!response.ok || !Array.isArray(data.items)) throw new Error(data.error ?? 'Saved posts could not be loaded.');
+        return data.items.map(({ post }) => ({ id: post.id, title: post.title, body: post.body, authorName: post.authorName, categoryName: post.categoryName }));
+      }),
+      fetch('/api/feed/favourites', { cache: 'no-store' }).then(async (response) => {
+        const data = await response.json() as { favourites?: { post: { id: string; title: string | null; body: string; authorName: string; categoryName: string } }[]; error?: string };
+        if (!response.ok || !Array.isArray(data.favourites)) throw new Error(data.error ?? 'Favourite posts could not be loaded.');
+        return data.favourites.map(({ post }) => ({ id: post.id, title: post.title, body: post.body, authorName: post.authorName, categoryName: post.categoryName }));
+      }),
+      fetch('/api/favourites?entityType=business', { cache: 'no-store' }).then(async (response) => {
+        const data = await response.json() as { favourites?: { id: string; entityId: string; category: string; customLabel: string | null }[]; error?: string };
+        if (!response.ok || !Array.isArray(data.favourites)) throw new Error(data.error ?? 'Favourite businesses could not be loaded.');
+        return data.favourites.map((favourite) => ({ id: favourite.id, entityId: favourite.entityId, category: favourite.category, label: favourite.customLabel ?? 'Saved business' }));
+      }),
+    ]).then(([saved, favorites, businesses]) => {
+      if (!active) return;
+      setSavedPosts(saved);
+      setFavoritePosts(favorites);
+      setFavoriteBusinesses(businesses);
+    }).catch((cause: unknown) => {
+      if (active) setSavedError(cause instanceof Error ? cause.message : 'Saved items could not be loaded.');
+    }).finally(() => { if (active) setSavedLoading(false); });
+    return () => { active = false; };
+  }, [profileTab, result?.profile.viewerOwns]);
 
   async function loadMoreConnections() {
     if (!connectionType || !connectionCursor || connectionLoading) return;
@@ -294,6 +395,47 @@ export default function ProfileExperience({ params }: { readonly params: Promise
     } finally { setVisibilityBusyId(null); }
   }
 
+  async function saveContactVisibility(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!result?.profile.viewerOwns || contactSaving) return;
+    setContactSaving(true);
+    setContactError('');
+    setContactMessage('');
+    try {
+      const response = await fetch('/api/account/profile', {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ showEmail, showPhone }),
+      });
+      const data = await response.json() as { profile?: { email: string | null; phoneE164: string | null; showEmail: boolean; showPhone: boolean }; error?: string };
+      if (!response.ok || !data.profile) throw new Error(data.error ?? 'Contact visibility could not be saved.');
+      setResult((current) => current ? { ...current, profile: { ...current.profile, email: data.profile!.email, phone: data.profile!.phoneE164, showEmail: data.profile!.showEmail, showPhone: data.profile!.showPhone } } : current);
+      setContactMessage('Contact visibility saved.');
+      setContactEditorOpen(false);
+    } catch (cause) {
+      setContactError(cause instanceof Error ? cause.message : 'Contact visibility could not be saved.');
+    } finally { setContactSaving(false); }
+  }
+
+  async function confirmDeletePost() {
+    if (!deletePost || deleteBusy) return;
+    setDeleteBusy(true);
+    setDeleteError('');
+    try {
+      const response = await fetch(`/api/feed/posts/${encodeURIComponent(deletePost.id)}`, { method: 'DELETE' });
+      const data = await response.json() as { error?: string };
+      if (response.status === 401) {
+        window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`);
+        return;
+      }
+      if (!response.ok) throw new Error(data.error ?? 'Post could not be deleted.');
+      setResult((current) => current ? { ...current, posts: current.posts.filter((post) => post.id !== deletePost.id), profile: { ...current.profile, postCount: Math.max(0, current.profile.postCount - 1) } } : current);
+      setDeletePost(null);
+    } catch (cause) {
+      setDeleteError(cause instanceof Error ? cause.message : 'Post could not be deleted.');
+    } finally { setDeleteBusy(false); }
+  }
+
   async function createStory(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (storyBusy || !result?.profile.viewerOwns) return;
@@ -370,42 +512,48 @@ export default function ProfileExperience({ params }: { readonly params: Promise
   const connectionTitle = connectionType === 'followers' ? 'Followers' : connectionType === 'following' ? 'Following' : connectionType === 'mutual_followers' ? 'Shared followers' : 'Shared following';
   const connectionTypeLabel = (person: Connection) => person.type === 'business' ? `${person.category ?? 'Business'} business` : `@${person.username}`;
   const filteredConnections = connections.filter((person) => `${person.name} ${person.username ?? ''} ${person.category ?? ''}`.toLowerCase().includes(connectionSearch.trim().toLowerCase()));
-  const profileCompletion = [Boolean(profile.avatarUrl), Boolean(profile.bio.trim()), Boolean(profile.location), profile.postCount > 0].filter(Boolean).length;
+  const completionItems = [
+    { complete: Boolean(profile.avatarUrl), label: 'a profile photo' },
+    { complete: Boolean(profile.bio.trim()), label: 'a short bio' },
+    { complete: Boolean(profile.location), label: 'your location' },
+    { complete: profile.listingCount > 0, label: 'your first business listing' },
+  ];
+  const missingCompletionItems = completionItems.filter((item) => !item.complete);
+  const profileCompletion = completionItems.length - missingCompletionItems.length;
+  const completionMessage = missingCompletionItems.length
+    ? `Add ${missingCompletionItems.map((item) => item.label).join(', ')} to help people find you.`
+    : 'Your profile is ready for people to discover.';
   const profileTabs: readonly { id: ProfileTab; label: string; icon: 'grid' | 'image' | 'link' | 'file' | 'lock' | 'bookmark' | 'followers' | 'settings' }[] = [
-    { id: 'posts', label: 'Posts', icon: 'grid' },
-    { id: 'stories', label: 'Stories', icon: 'image' },
     { id: 'business', label: 'Business', icon: 'link' },
+    { id: 'posts', label: 'Posts', icon: 'grid' },
     { id: 'uploads', label: 'Uploads', icon: 'file' },
+    { id: 'stories', label: 'Stories', icon: 'image' },
     ...(profile.viewerOwns ? [{ id: 'vault' as const, label: 'Private / Vault', icon: 'lock' as const }] : []),
-    { id: 'saved', label: 'Saved / Favorites', icon: 'bookmark' },
+    ...(profile.viewerOwns ? [{ id: 'saved' as const, label: 'Saved / Favorites', icon: 'bookmark' as const }] : []),
     { id: 'connections', label: 'Connections', icon: 'followers' },
     ...(profile.viewerOwns ? [{ id: 'settings' as const, label: 'Settings & Privacy', icon: 'settings' as const }] : []),
   ];
 
   return <section className="customer-profile-page profile-experience" aria-labelledby="customer-profile-title">
     <header className="profile-hero">
-      <div className="profile-cover-art" aria-hidden="true"><span/><span/><span/></div>
       <nav className="profile-top-actions" aria-label="Profile actions">
         <button type="button" onClick={() => { setProfileTab('connections'); setConnectionType('followers'); }}><FeedIcon name="followers"/><span>Connections</span></button>
         <Link href={`/u/${encodeURIComponent(profile.username)}`} aria-label="View public profile"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><span>Public view</span></Link>
         {profile.viewerOwns && <Link href="/settings" aria-label="More profile settings"><FeedIcon name="more"/><span>More</span></Link>}
       </nav>
-      <div className="profile-hero-main">
+      <div className="profile-marquee" aria-label={profile.viewerOwns ? 'Your BidhaaLink space' : 'BidhaaLink profile'}>
+        <div className="profile-marquee-track" aria-hidden="true"><span>YOUR BIDHAALINK SPACE&nbsp;&nbsp;·&nbsp;&nbsp;</span><span>YOUR BIDHAALINK SPACE&nbsp;&nbsp;·&nbsp;&nbsp;</span></div>
+      </div>
+      <div className="profile-hero-main profile-hero-centered">
         <div className="profile-avatar-wrap">
           <span className="customer-profile-avatar profile-avatar" aria-hidden="true">{profile.avatarUrl ? <img src={profile.avatarUrl} alt="" width="104" height="104" fetchPriority="high" decoding="async"/> : profile.fullName.slice(0, 1).toUpperCase()}</span>
           {profile.viewerOwns && <Link className="profile-avatar-edit" href="/settings#profile-photo" aria-label="Change profile photo"><FeedIcon name="camera"/></Link>}
         </div>
         <div className="profile-identity">
-          <p className="profile-kicker">{profile.viewerOwns ? 'Your BidhaaLink space' : 'Community profile'}</p>
           <h1 id="customer-profile-title">{profile.fullName}</h1>
           <p className="profile-handle">@{profile.username}</p>
           {profile.bio && <p className="profile-bio">{profile.bio}</p>}
           {profile.location && <p className="profile-location"><FeedIcon name="location"/>{profile.location}</p>}
-          {(profile.email || profile.phone) && <div className="profile-contact-list" aria-label="Public contact details">
-            {profile.phone && <a href={`tel:${profile.phone}`}><FeedIcon name="phone"/><span>Call</span><strong>{profile.phone}</strong></a>}
-            {profile.email && <a href={`mailto:${profile.email}`}><FeedIcon name="mail"/><span>Email</span><strong>{profile.email}</strong></a>}
-            {profile.phone && <a href={`https://wa.me/${profile.phone.replace(/\D/gu, '')}`} target="_blank" rel="noopener noreferrer"><FeedIcon name="message"/><span>WhatsApp</span></a>}
-          </div>}
         </div>
         <div className="profile-hero-actions">
           {profile.viewerOwns
@@ -417,16 +565,41 @@ export default function ProfileExperience({ params }: { readonly params: Promise
           {shareMessage && <p role="status">{shareMessage}</p>}
         </div>
       </div>
+      <section className="profile-contact-block" aria-labelledby="profile-contact-heading">
+        <div className="profile-contact-heading"><h2 id="profile-contact-heading">Contact</h2>{profile.viewerOwns && <button type="button" onClick={() => { setShowEmail(profile.showEmail ?? false); setShowPhone(profile.showPhone ?? false); setContactError(''); setContactMessage(''); setContactEditorOpen(true); }}>Edit</button>}</div>
+        <div className="profile-contact-list" aria-label="Public contact details">
+          {profile.email && (!profile.viewerOwns || showEmail) && <a href={`mailto:${profile.email}`}><FeedIcon name="mail"/><span>Email</span></a>}
+          {profile.phone && (!profile.viewerOwns || showPhone) && <a href={`tel:${profile.phone}`}><FeedIcon name="phone"/><span>Phone</span></a>}
+          {profile.phone && (!profile.viewerOwns || showPhone) && <a href={`https://wa.me/${profile.phone.replace(/\D/gu, '')}`} target="_blank" rel="noopener noreferrer"><FeedIcon name="message"/><span>WhatsApp</span></a>}
+          {(!profile.email || profile.viewerOwns && !showEmail) && (!profile.phone || profile.viewerOwns && !showPhone) && <p>{profile.viewerOwns ? 'Choose which contact details to show on your public profile.' : 'No public contact details.'}</p>}
+        </div>
+        {contactMessage && <p className="profile-inline-success" role="status">{contactMessage}</p>}
+      </section>
       <div className="profile-stats" aria-label="Profile activity">
         <button type="button" onClick={() => { setProfileTab('connections'); setConnectionType('followers'); }}><strong>{profile.followerCount || 'New'}</strong><span>Followers</span></button>
         <button type="button" onClick={() => { setProfileTab('connections'); setConnectionType('following'); }}><strong>{profile.followingCount || 'New'}</strong><span>Following</span></button>
         <div><strong>{profile.postCount}</strong><span>Posts</span></div>
+        <button type="button" onClick={() => setProfileTab('business')}><strong>{profile.listingCount || 'New'}</strong><span>Listings</span></button>
+        <div><strong>{profile.likesCount || 'New'}</strong><span>Likes</span></div>
       </div>
-      {profile.viewerOwns && <div className="profile-completion" aria-label={`Profile completion ${profileCompletion} of 4`}>
+      {profile.viewerOwns && !completionDismissed && <div className="profile-completion" aria-label={`Profile completion ${profileCompletion} of 4`}>
         <span className="profile-completion-ring" style={{ '--completion': `${profileCompletion * 25}%` } as React.CSSProperties}>{profileCompletion}/4</span>
-        <span><strong>Profile completion</strong><small>Add a photo, bio, location and first post to help people find you.</small></span>
+        <span><strong>Profile completion</strong><small>{completionMessage}</small></span>
+        <button type="button" aria-label="Dismiss profile completion" onClick={() => setCompletionDismissed(true)}><FeedIcon name="close"/></button>
       </div>}
     </header>
+
+    {contactEditorOpen && <div className="profile-dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !contactSaving) setContactEditorOpen(false); }}>
+      <form ref={contactDialogRef} className="profile-dialog" role="dialog" aria-modal="true" aria-labelledby="profile-contact-dialog-title" onKeyDown={containContactDialogFocus} onSubmit={(event) => void saveContactVisibility(event)}>
+        <button className="profile-dialog-close" type="button" aria-label="Close contact settings" onClick={() => setContactEditorOpen(false)}><FeedIcon name="close"/></button>
+        <p className="profile-kicker">Public profile</p><h2 id="profile-contact-dialog-title">Contact visibility</h2>
+        <p>Choose which saved contact details visitors can see. Your phone setting also controls WhatsApp visibility.</p>
+        <label><span><strong>Show email</strong><small>{profile.email ?? 'Add an email from Account settings first.'}</small></span><input type="checkbox" checked={showEmail} disabled={!profile.email} onChange={(event) => setShowEmail(event.target.checked)}/></label>
+        <label><span><strong>Show phone and WhatsApp</strong><small>{profile.phone ?? 'Add a phone number from Account settings first.'}</small></span><input type="checkbox" checked={showPhone} disabled={!profile.phone} onChange={(event) => setShowPhone(event.target.checked)}/></label>
+        {contactError && <p className="profile-dialog-error" role="alert">{contactError}</p>}
+        <div className="profile-dialog-actions"><Link href="/settings#contact-privacy-settings">Manage contact privacy</Link><button type="button" onClick={() => setContactEditorOpen(false)}>Cancel</button><button type="submit" disabled={contactSaving}>{contactSaving ? 'Saving…' : 'Save visibility'}</button></div>
+      </form>
+    </div>}
 
     <nav className="profile-content-tabs" role="tablist" aria-label="Profile content">
       {profileTabs.map((tab) => <button key={tab.id} type="button" role="tab" id={`profile-tab-${tab.id}`} aria-selected={profileTab === tab.id} aria-controls={`profile-panel-${tab.id}`} onClick={() => { setProfileTab(tab.id); if (tab.id === 'connections' && !connectionType) setConnectionType('followers'); }}><FeedIcon name={tab.icon}/><span>{tab.label}</span></button>)}
@@ -510,7 +683,14 @@ export default function ProfileExperience({ params }: { readonly params: Promise
               {mediaUrls.length > 1 && <span className="profile-post-media-count">{mediaUrls.length} items</span>}
               {view === 'feed' && post.body && firstMedia && <p className="profile-post-caption">{post.body}</p>}
               <time dateTime={post.createdAt}>{new Intl.DateTimeFormat('en-KE', { dateStyle: 'medium' }).format(new Date(post.createdAt))}</time>
-              {profile.viewerOwns && <div className="profile-post-actions"><Link href={`/create?edit=${encodeURIComponent(post.id)}`}>Edit</Link><button type="button" disabled={visibilityBusyId === post.id} onClick={() => void togglePostVisibility(post)}>{visibilityBusyId === post.id ? 'Saving…' : post.visibility === 'private' ? 'Make public' : 'Hide'}</button></div>}
+              {profile.viewerOwns && <details className="profile-post-menu">
+                <summary aria-label={`Post options for ${post.title ?? 'post'}`}><FeedIcon name="more"/></summary>
+                <div role="menu" aria-label="Post actions">
+                  <Link role="menuitem" href={`/create?edit=${encodeURIComponent(post.id)}`}>Edit post</Link>
+                  <button role="menuitem" type="button" disabled={visibilityBusyId === post.id} onClick={() => void togglePostVisibility(post)}>{visibilityBusyId === post.id ? 'Saving…' : post.visibility === 'private' ? 'Make public' : 'Hide post'}</button>
+                  <button role="menuitem" type="button" onClick={() => { setDeleteError(''); setDeletePost(post); }}>Delete post</button>
+                </div>
+              </details>}
             </article>;
           })}
         </div>}
@@ -518,23 +698,52 @@ export default function ProfileExperience({ params }: { readonly params: Promise
       {visibilityError && <p className="profile-inline-error" role="alert">{visibilityError}</p>}
     </section>
 
-    <section className="profile-hub-panel" id="profile-panel-business" role="tabpanel" aria-labelledby="profile-tab-business" hidden={profileTab !== 'business'}>
-      <p className="profile-kicker">Marketplace</p><h2>{profile.viewerOwns ? 'Your business workspace' : 'Explore businesses'}</h2>
-      <p>{profile.viewerOwns ? 'Manage your business account and its listings from your workspace.' : 'Discover local businesses, services and products on BidhaaLink.'}</p>
-      <Link className="profile-primary-action" href={profile.viewerOwns ? '/dashboard' : '/businesses'}>{profile.viewerOwns ? 'Manage workspace' : 'Visit Businesses'}<FeedIcon name="arrow"/></Link>
-      {profile.viewerOwns && <Link className="profile-hub-secondary" href="/businesses">Visit BidhaaLink Marketplace</Link>}
+    {deletePost && <div className="profile-dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !deleteBusy) setDeletePost(null); }}>
+      <section className="profile-dialog profile-delete-dialog" role="dialog" aria-modal="true" aria-labelledby="profile-delete-title">
+        <p className="profile-kicker">Post management</p><h2 id="profile-delete-title">Delete this post?</h2>
+        <p>This will remove the post from your profile and archive it.</p>
+        {deleteError && <p className="profile-dialog-error" role="alert">{deleteError}</p>}
+        <div className="profile-dialog-actions"><button type="button" disabled={deleteBusy} onClick={() => setDeletePost(null)}>Cancel</button><button type="button" className="profile-destructive-action" disabled={deleteBusy} onClick={() => void confirmDeletePost()}>{deleteBusy ? 'Deleting…' : 'Delete post'}</button></div>
+      </section>
+    </div>}
+
+    <section className="profile-hub-panel profile-business-panel" id="profile-panel-business" role="tabpanel" aria-labelledby="profile-tab-business" hidden={profileTab !== 'business'}>
+      <div className="profile-section-heading"><div><p className="profile-kicker">Business / Marketplace</p><h2>{profile.viewerOwns ? 'Your listings' : 'Businesses from this profile'}</h2></div>{profile.viewerOwns && <Link className="profile-secondary-action" href="/dashboard">Manage workspace<FeedIcon name="arrow"/></Link>}</div>
+      {result.businesses?.length ? <div className="profile-business-grid">{result.businesses.map((business) => <article className="profile-business-card" key={business.id}>
+        <span className="profile-business-icon"><FeedIcon name="link"/></span><div><h3>{business.name}</h3><p>{business.category.replace(/[-_]/gu, ' ')} · {business.location}</p><small>{business.isPublished ? 'Published' : 'Not listed'} · {business.availability.replace(/_/gu, ' ')}</small></div>
+        <Link href={`/businesses/${encodeURIComponent(business.category)}/${encodeURIComponent(business.id)}`}>View listing</Link>
+      </article>)}</div> : <div className="profile-hub-empty"><p>{profile.viewerOwns ? 'No business listings are connected to this profile yet.' : 'No public business listings are available.'}</p>{profile.viewerOwns && <Link href="/business/register">Register a business<FeedIcon name="arrow"/></Link>}</div>}
+      <Link className="profile-hub-secondary" href="/businesses">Visit BidhaaLink Marketplace<FeedIcon name="arrow"/></Link>
     </section>
 
-    <section className="profile-hub-panel" id="profile-panel-saved" role="tabpanel" aria-labelledby="profile-tab-saved" hidden={profileTab !== 'saved'}>
-      <p className="profile-kicker">Keep what matters</p><h2>Saved &amp; Favorites</h2>
-      <p>Open your saved posts and favourite businesses.</p>
-      <div className="profile-hub-links"><Link href="/saved">Saved posts<FeedIcon name="arrow"/></Link><Link href="/favourites">Favourite businesses<FeedIcon name="arrow"/></Link></div>
+    <section className="profile-hub-panel profile-saved-panel" id="profile-panel-saved" role="tabpanel" aria-labelledby="profile-tab-saved" hidden={profileTab !== 'saved'}>
+      <div className="profile-section-heading"><div><p className="profile-kicker">Your library</p><h2>Saved &amp; Favorites</h2></div></div>
+      {savedLoading ? <p role="status">Loading saved items…</p> : savedError ? <p role="alert">{savedError}</p> : <>
+        <section className="profile-saved-group" aria-labelledby="saved-posts-heading"><h3 id="saved-posts-heading">Saved posts</h3>
+          {savedPosts.length ? <div className="profile-saved-grid">{savedPosts.map((post) => <Link className="profile-saved-card" href={`/feed/${encodeURIComponent(post.id)}`} key={`saved:${post.id}`}><small>{post.categoryName} · {post.authorName}</small><strong>{post.title ?? post.body.slice(0, 100) ?? 'Post'}</strong></Link>)}</div> : <p>No saved posts yet.</p>}
+        </section>
+        <section className="profile-saved-group" aria-labelledby="favorite-posts-heading"><h3 id="favorite-posts-heading">Favorite posts</h3>
+          {favoritePosts.length ? <div className="profile-saved-grid">{favoritePosts.map((post) => <Link className="profile-saved-card" href={`/feed/${encodeURIComponent(post.id)}`} key={`favorite:${post.id}`}><small>{post.categoryName} · {post.authorName}</small><strong>{post.title ?? post.body.slice(0, 100) ?? 'Post'}</strong></Link>)}</div> : <p>No favorite posts yet.</p>}
+        </section>
+        <section className="profile-saved-group" aria-labelledby="favorite-businesses-heading"><h3 id="favorite-businesses-heading">Favorite businesses</h3>
+          {favoriteBusinesses.length ? <div className="profile-hub-links">{favoriteBusinesses.map((business) => <Link href={`/businesses/${encodeURIComponent(business.category)}/${encodeURIComponent(business.entityId)}`} key={business.id}>{business.label}<FeedIcon name="arrow"/></Link>)}</div> : <p>No favorite businesses yet.</p>}
+        </section>
+      </>}
     </section>
 
-    <section className="profile-hub-panel" id="profile-panel-settings" role="tabpanel" aria-labelledby="profile-tab-settings" hidden={profileTab !== 'settings'}>
-      <p className="profile-kicker">Your account</p><h2>Settings &amp; Privacy</h2>
-      <p>Update your profile, contact visibility, location and account safety preferences.</p>
-      <Link className="profile-primary-action" href="/settings">Open Settings &amp; Privacy<FeedIcon name="arrow"/></Link>
+    <section className="profile-hub-panel profile-settings-panel" id="profile-panel-settings" role="tabpanel" aria-labelledby="profile-tab-settings" hidden={profileTab !== 'settings'}>
+      <div className="profile-section-heading"><div><p className="profile-kicker">Your account</p><h2>Settings &amp; Privacy</h2></div></div>
+      <div className="profile-settings-links">
+        <Link href="/settings#manage-account-settings">Account details<FeedIcon name="arrow"/></Link>
+        <Link href="/settings#public-profile-settings">Profile and avatar<FeedIcon name="arrow"/></Link>
+        <Link href="/settings#contact-privacy-settings">Contact privacy<FeedIcon name="arrow"/></Link>
+        <Link href="/settings#location-privacy-settings">Location privacy<FeedIcon name="arrow"/></Link>
+        <Link href="/settings#blocked-accounts-settings">Blocked accounts<FeedIcon name="arrow"/></Link>
+        <Link href="/settings#muted-accounts-settings">Muted accounts<FeedIcon name="arrow"/></Link>
+        <Link href="/settings#support-settings">Support and help<FeedIcon name="arrow"/></Link>
+        <Link href="/settings#about-settings">Policies and about<FeedIcon name="arrow"/></Link>
+        <Link href="/settings#login-settings">Login and log out<FeedIcon name="arrow"/></Link>
+      </div>
     </section>
 
     {selectedStory && <div className="profile-story-viewer" role="dialog" aria-modal="true" aria-label="Story" onClick={() => setSelectedStory(null)}>

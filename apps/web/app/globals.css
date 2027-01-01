@@ -12312,69 +12312,236 @@ html body .app-shell .feed-comments-panel .echo-view-replies {
 }
 
 html body .app-shell .profile-experience {
-  --green: #111;
-  --ink: #111;
-  --muted: #666;
-  --line: #dedede;
-  --surface: #fff;
-  --paper: #f5f5f5;
-  --profile-forest: #0a0a0a;
-  --profile-forest-deep: #000;
-  --profile-teal: #fff;
-  --profile-white: #fff;
+  --green: #fafafa;
+  --ink: #fafafa;
+  --muted: #a1a1aa;
+  --line: rgba(255,255,255,.08);
+  --surface: #111114;
+  --paper: #18181b;
+  --profile-forest: #111114;
+  --profile-forest-deep: #09090b;
+  --profile-teal: #10b981;
+  --profile-white: #fafafa;
+  width: min(100%, 1100px);
+  gap: 20px;
+  color: #fafafa;
+  background: #09090b;
+  padding: 22px 18px 48px;
 }
-html body .app-shell .profile-experience .profile-hero { border-color: #111; background: #080808; }
-html body .app-shell .profile-experience .profile-cover-art { background: linear-gradient(125deg, #121212, #000 78%); }
-html body .app-shell .profile-experience .profile-cover-art span { border-color: #ffffff24; }
-html body .app-shell .profile-experience .profile-avatar { outline-color: #fff; background: #151515; color: #fff; }
-html body .app-shell .profile-experience .profile-avatar-edit { border-color: #080808; background: #fff; color: #111; }
-html body .app-shell .profile-experience .profile-kicker,
-html body .app-shell .profile-experience .profile-content-tabs button[aria-selected='true'],
-html body .app-shell .profile-experience .profile-hub-secondary { color: #111; }
-html body .app-shell .profile-experience .profile-hero .profile-kicker,
-html body .app-shell .profile-experience .profile-hero .profile-contact-list svg,
-html body .app-shell .profile-experience .profile-hero .profile-identity h1 { color: #fff; }
-html body .app-shell .profile-experience .profile-content-tabs button[aria-selected='true']::after { background: #111; }
-html body .app-shell .profile-experience .profile-contact-list a { border-color: #ffffff38; background: #ffffff0b; }
-html body .app-shell .profile-experience .profile-hero-actions .profile-create-compact { background: #fff; color: #111; }
+html body .app-shell .content-column main:has(.profile-experience),
+html body .app-shell .content-column main:has(.account-settings) { min-height: calc(100dvh - 112px); background: #09090b; color: #fafafa; }
+html body .app-shell .profile-experience .profile-hero { overflow: hidden; border: 1px solid rgba(255,255,255,.08); background: linear-gradient(180deg,#141418 0%,#0e0e11 100%); box-shadow: 0 18px 48px #0008; }
+html body .app-shell .profile-experience .profile-cover-art { display: none; }
+html body .app-shell .profile-experience .profile-marquee { height: 38px; overflow: hidden; border-bottom: 1px solid rgba(255,255,255,.06); background: #1a1a1f; color: #d4d4d8; }
+html body .app-shell .profile-experience .profile-marquee-track { width: max-content; min-width: 100%; height: 100%; display: flex; align-items: center; animation: profile-marquee-scroll 28s linear infinite; }
+html body .app-shell .profile-experience .profile-marquee-track span { flex: 0 0 auto; padding-left: 28px; font-size: 11px; font-weight: 650; letter-spacing: .12em; white-space: nowrap; }
+@keyframes profile-marquee-scroll { to { transform: translateX(-50%); } }
+html body .app-shell .profile-experience .profile-hero-main.profile-hero-centered { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 22px 24px 12px; text-align: center; }
+html body .app-shell .profile-experience .profile-avatar-wrap { margin: 0; }
+html body .app-shell .profile-experience .profile-avatar { width: 112px; height: 112px; border: 2px solid rgba(255,255,255,.15); outline: 0; background: #18181b; color: #fafafa; }
+html body .app-shell .profile-experience .profile-avatar { border-radius: 50% !important; }
+html body .app-shell .profile-experience .profile-avatar img { width: 100%; height: 100%; border-radius: 50% !important; object-fit: cover !important; object-position: center; }
+html body .app-shell .profile-experience .profile-avatar-edit { right: 0; bottom: 0; border: 2px solid #111114; background: #1a1a1f; color: #fafafa; }
+html body .app-shell .profile-experience .profile-identity { justify-items: center; gap: 4px; padding: 0; }
+html body .app-shell .profile-experience .profile-identity h1 { color: #fafafa; font-size: 32px; font-weight: 700; letter-spacing: -.02em; }
+html body .app-shell .profile-experience .profile-handle { color: #a1a1aa; font-size: 14px; }
+html body .app-shell .profile-experience .profile-bio { max-width: 66ch; margin-top: 5px; color: #d4d4d8; font-size: 15px; line-height: 1.5; text-align: center; }
+html body .app-shell .profile-experience .profile-location { justify-content: center; color: #a1a1aa; }
+html body .app-shell .profile-experience .profile-hero-actions { display: flex; flex-wrap: wrap; justify-content: center; justify-items: center; gap: 9px; padding: 6px 0 0; }
+html body .app-shell .profile-experience .profile-primary-action,
+html body .app-shell .profile-experience .profile-secondary-action,
+html body .app-shell .profile-experience .profile-share-action,
+html body .app-shell .profile-experience .profile-create-compact { min-height: 44px; border: 1px solid rgba(255,255,255,.14); border-radius: 12px; background: #1a1a1f; color: #fafafa; padding: 0 14px; font-size: 14px; font-weight: 600; }
+html body .app-shell .profile-experience .profile-primary-action,
+html body .app-shell .profile-experience .profile-hero-actions .profile-create-compact { border-color: #fafafa; background: #fafafa; color: #09090b; }
+html body .app-shell .profile-experience .profile-primary-action:hover,
+html body .app-shell .profile-experience .profile-hero-actions .profile-create-compact:hover { background: #e4e4e7; }
+html body .app-shell .profile-experience .profile-contact-block { border-top: 1px solid rgba(255,255,255,.06); padding: 14px 22px 16px; }
+html body .app-shell .profile-experience .profile-contact-heading { display: flex; align-items: center; gap: 10px; margin-bottom: 9px; }
+html body .app-shell .profile-experience .profile-contact-heading h2 { margin: 0; color: #71717a; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+html body .app-shell .profile-experience .profile-contact-heading button { min-height: 36px; border: 1px solid rgba(255,255,255,.14); border-radius: 10px; background: #1a1a1f; color: #fafafa; padding: 0 12px; font: 600 13px Inter,ui-sans-serif,system-ui,sans-serif; cursor: pointer; }
+html body .app-shell .profile-experience .profile-contact-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+html body .app-shell .profile-experience .profile-contact-list a { min-height: 42px; border: 1px solid rgba(255,255,255,.08); border-radius: 999px; background: #1a1a1f; color: #fafafa; padding: 0 13px; }
+html body .app-shell .profile-experience .profile-contact-list a span { color: #fafafa; font-size: 13px; }
+html body .app-shell .profile-experience .profile-contact-list svg { color: #d4d4d8; }
+html body .app-shell .profile-experience .profile-contact-list > p { margin: 0; color: #71717a; font-size: 13px; }
+html body .app-shell .profile-experience .profile-inline-success { margin: 8px 0 0; color: #10b981; font-size: 12px; }
+html body .app-shell .profile-experience .profile-stats { justify-content: center; border-top: 1px solid rgba(255,255,255,.06); padding: 8px 12px; }
+html body .app-shell .profile-experience .profile-stats > * { min-width: 100px; justify-items: center; border-color: rgba(255,255,255,.08); padding: 9px 14px; text-align: center; }
+html body .app-shell .profile-experience .profile-stats strong { color: #fafafa; font-size: 20px; font-weight: 700; }
+html body .app-shell .profile-experience .profile-stats span { color: #a1a1aa; font-size: 12px; }
+html body .app-shell .profile-experience .profile-completion { border-top: 1px solid rgba(255,255,255,.06); color: #fafafa; }
+html body .app-shell .profile-experience .profile-completion-ring { border: 1px solid #10b981; background: conic-gradient(#10b981 var(--completion,0%),#27272a 0); color: #fafafa; }
+html body .app-shell .profile-experience .profile-completion > span:not(.profile-completion-ring) { min-width: 0; display: grid; gap: 4px; }
+html body .app-shell .profile-experience .profile-completion small { color: #a1a1aa; }
+html body .app-shell .profile-experience .profile-completion > button { width: 36px; height: 36px; margin-left: auto; border: 1px solid rgba(255,255,255,.08); border-radius: 10px; background: #1a1a1f; color: #a1a1aa; cursor: pointer; }
+html body .app-shell .profile-experience .profile-completion > button svg { width: 16px; height: 16px; }
+html body .app-shell .profile-experience .profile-content-tabs { gap: 20px; border-color: rgba(255,255,255,.08); scrollbar-width: none; }
+html body .app-shell .profile-experience .profile-content-tabs button { min-height: 48px; color: #a1a1aa; font-size: 13px; }
+html body .app-shell .profile-experience .profile-content-tabs button[aria-selected='true'] { color: #fafafa; }
+html body .app-shell .profile-experience .profile-content-tabs button[aria-selected='true']::after { height: 2px; background: #10b981; }
+html body .app-shell .profile-experience .profile-content-tabs svg { color: currentColor; }
 html body .app-shell .profile-experience .profile-connection-tabs button[aria-pressed='true'],
 html body .app-shell .profile-experience .profile-post-filters button[aria-pressed='true'],
-html body .app-shell .profile-experience .profile-post-views button[aria-pressed='true'] { border-color: #111; background: #f0f0f0; color: #111; }
-html body .app-shell .profile-experience .profile-story-ring { background: conic-gradient(#111, #777, #111); }
-html body .app-shell .profile-experience .profile-story-add-avatar { border-color: #111; color: #111; }
-html body .app-shell .profile-experience .profile-post-text-art { background: linear-gradient(135deg, #f3f3f3, #e8e8e8); color: #111; }
+html body .app-shell .profile-experience .profile-post-views button[aria-pressed='true'] { border-color: rgba(255,255,255,.25); background: #27272a; color: #fafafa; }
+html body .app-shell .profile-experience .profile-connection-tabs button,
+html body .app-shell .profile-experience .profile-post-filters button,
+html body .app-shell .profile-experience .profile-post-views button { border-color: rgba(255,255,255,.12); background: #18181b; color: #a1a1aa; }
+html body .app-shell .profile-experience .profile-story-ring { background: conic-gradient(#10b981,#22d3ee,#10b981); }
+html body .app-shell .profile-experience .profile-story-add-avatar { border-color: #10b981; background: #18181b; color: #fafafa; }
+html body .app-shell .profile-experience .profile-post-text-art { background: linear-gradient(145deg,#1a1a1f,#111114); color: #d4d4d8; }
 html body .app-shell .profile-experience .profile-post-private,
-html body .app-shell .profile-experience .profile-post-media-count { background: #111e; }
-html body .app-shell .profile-experience .profile-completion-ring { background: conic-gradient(#fff var(--completion, 0%), #ffffff30 0); color: #fff; }
-html body .app-shell .profile-experience .profile-hub-panel { border: 1px solid #e3e3e3; background: #fff; }
-html body .app-shell .profile-experience .profile-connection-follow { color: #111; }
-html body .app-shell .profile-experience .profile-load-more,
-html body .app-shell .profile-experience .profile-primary-action,
-html body .app-shell .profile-experience .profile-error button { border-color: #111; background: #111; color: #fff; }
-html body .app-shell .profile-experience .profile-secondary-action { border-color: #fff; color: #fff; }
-html body .app-shell .profile-experience .profile-share-action { border-color: #ffffff66; background: #ffffff0b; }
+html body .app-shell .profile-experience .profile-post-media-count { background: #1a1a1f; color: #fafafa; }
+html body .app-shell .profile-experience .profile-hub-panel,
+html body .app-shell .profile-experience .profile-stories-section,
+html body .app-shell .profile-experience .profile-connections-section,
+html body .app-shell .profile-experience .profile-posts-section { border: 1px solid rgba(255,255,255,.08); border-radius: 16px; background: linear-gradient(180deg,#141418 0%,#0e0e11 100%); color: #fafafa; }
+html body .app-shell .profile-experience .profile-hub-panel h2,
+html body .app-shell .profile-experience .profile-section-heading h2 { color: #fafafa; }
+html body .app-shell .profile-experience .profile-hub-panel > p:not(.profile-kicker),
+html body .app-shell .profile-experience .profile-stories-section > p,
+html body .app-shell .profile-experience .profile-hub-panel .profile-saved-group > p { color: #a1a1aa; }
+html body .app-shell .profile-experience .profile-connection-person,
+html body .app-shell .profile-experience .profile-post-card { border-color: rgba(255,255,255,.08); background: #111114; }
+html body .app-shell .profile-experience .profile-connection-avatar,
+html body .app-shell .profile-experience .profile-story-avatar { background: #27272a; color: #fafafa; }
+html body .app-shell .profile-experience .profile-connection-details strong,
+html body .app-shell .profile-experience .profile-post-card h3,
+html body .app-shell .profile-experience .profile-post-caption { color: #fafafa; }
+html body .app-shell .profile-experience .profile-connection-follow { color: #fafafa; }
+html body .app-shell .profile-experience .profile-post-card time { color: #71717a; }
+html body .app-shell .profile-experience .profile-post-card .profile-post-menu > summary { color: #fafafa; }
+html body .app-shell .profile-experience .profile-load-more { border-color: rgba(255,255,255,.14); background: #1a1a1f; color: #fafafa; }
+html body .app-shell .profile-experience .profile-post-empty,
+html body .app-shell .profile-experience .profile-hub-empty { border-color: rgba(255,255,255,.12); color: #a1a1aa; }
+html body .app-shell .profile-experience .profile-hub-secondary { color: #d4d4d8; }
+html body .app-shell .profile-experience .profile-settings-links a,
+html body .app-shell .profile-experience .profile-hub-links a { border-color: rgba(255,255,255,.06); color: #fafafa; }
 html body .app-shell .profile-experience :focus-visible,
 html body .app-shell .account-settings :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 
-html body .app-shell .account-settings {
-  --green: #111;
-  --ink: #111;
-  --muted: #666;
-  --line: #e2e2e2;
-  --surface: #fff;
-  --paper: #f5f5f5;
-  color: #111;
+@media (min-width: 768px) {
+  html body .app-shell .profile-experience .profile-post-grid { grid-template-columns: repeat(auto-fill,minmax(220px,1fr)); }
 }
-html body .app-shell .account-settings > header h1 { color: #111; }
-html body .app-shell .account-settings .account-settings-form > section { border-color: #e2e2e2; }
-html body .app-shell .account-settings .account-settings-form > section > h2 { color: #666; }
+
+html body .app-shell .account-settings {
+  --green: #fafafa;
+  --ink: #fafafa;
+  --muted: #a1a1aa;
+  --line: rgba(255,255,255,.08);
+  --surface: #111114;
+  --paper: #18181b;
+  width: min(100% - 36px, 960px);
+  padding: 30px 0 64px;
+  color: #fafafa;
+}
+html body .app-shell .account-settings > header h1 { color: #fafafa; }
+html body .app-shell .account-settings > header > p:last-child,
+html body .app-shell .account-settings-form section > p { color: #a1a1aa; }
+html body .app-shell .account-settings .account-settings-form > section { border-color: rgba(255,255,255,.06); background: transparent; }
+html body .app-shell .account-settings .account-settings-form > section > h2 { color: #71717a; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
 html body .app-shell .account-settings .account-settings-form section > a,
-html body .app-shell .account-settings .account-settings-nav a { color: #111; }
+html body .app-shell .account-settings .account-settings-nav a { color: #d4d4d8; }
 html body .app-shell .account-settings .account-settings-form input:not([type="checkbox"]),
 html body .app-shell .account-settings .account-settings-form textarea,
-html body .app-shell .account-settings .customer-location-fields input { border-color: #d7d7d7; }
-html body .app-shell .account-settings .account-settings-form input[type="checkbox"] { accent-color: #111; }
+html body .app-shell .account-settings .customer-location-fields input { border: 1px solid rgba(255,255,255,.12); background: #18181b; color: #fafafa; }
+html body .app-shell .account-settings .account-settings-form input:not([type="checkbox"]):focus,
+html body .app-shell .account-settings .account-settings-form textarea:focus,
+html body .app-shell .account-settings .customer-location-fields input:focus { border-color: rgba(255,255,255,.35); outline: 0; }
+html body .app-shell .account-settings .account-settings-form input[type="checkbox"] { width: 18px; height: 18px; accent-color: #10b981; }
 html body .app-shell .account-settings .account-settings-nav a:hover,
-html body .app-shell .account-settings .account-settings-nav a:focus-visible { color: #111; }
-html body .app-shell .account-settings .account-settings-logout { color: #222; }
-html body .app-shell .account-settings .account-logout-dialog button:last-child { border-color: #111; background: #111; color: #fff; }
+html body .app-shell .account-settings .account-settings-nav a:focus-visible { color: #fafafa; }
+html body .app-shell .account-settings .account-private-contact { border: 1px solid rgba(255,255,255,.08); background: #18181b; color: #a1a1aa; }
+html body .app-shell .account-settings .account-settings-success { border: 1px solid rgba(16,185,129,.25); background: #101c18; color: #a7f3d0; }
+html body .app-shell .account-settings .account-settings-logout { color: #ef4444; }
+html body .app-shell .account-settings .account-logout-dialog { border-color: rgba(255,255,255,.08); background: #1a1a1f; }
+html body .app-shell .account-settings .account-logout-dialog h2 { color: #fafafa; }
+html body .app-shell .account-settings .account-logout-dialog button { border-color: rgba(255,255,255,.14); background: #1a1a1f; color: #fafafa; }
+html body .app-shell .account-settings .account-logout-dialog button:last-child { border-color: #fafafa; background: #fafafa; color: #09090b; }
+html body .app-shell .profile-experience .profile-post-menu { position: absolute; z-index: 3; top: 6px; right: 6px; }
+html body .app-shell .profile-experience .profile-post-menu > summary { width: 40px; height: 40px; display: grid; place-items: center; list-style: none; border: 1px solid rgba(255,255,255,.12); border-radius: 12px; background: #1a1a1f; cursor: pointer; }
+html body .app-shell .profile-experience .profile-post-menu > summary::-webkit-details-marker { display: none; }
+html body .app-shell .profile-experience .profile-post-menu > summary svg { width: 19px; height: 19px; }
+html body .app-shell .profile-experience .profile-post-menu > div { position: absolute; z-index: 4; top: 44px; right: 0; width: 160px; display: grid; gap: 3px; border: 1px solid rgba(255,255,255,.08); border-radius: 12px; background: #1a1a1f; padding: 6px; box-shadow: 0 12px 30px #0009; }
+html body .app-shell .profile-experience .profile-post-menu > div > * { min-height: 40px; display: flex; align-items: center; border: 0; border-radius: 8px; background: transparent; color: #fafafa; padding: 0 9px; font: 500 13px Inter,ui-sans-serif,system-ui,sans-serif; text-align: left; text-decoration: none; cursor: pointer; }
+html body .app-shell .profile-experience .profile-post-menu > div > *:hover { background: #27272a; }
+html body .app-shell .profile-experience .profile-business-grid,
+html body .app-shell .profile-experience .profile-saved-grid { width: 100%; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
+html body .app-shell .profile-experience .profile-business-card,
+html body .app-shell .profile-experience .profile-saved-card { min-width: 0; display: grid; align-content: start; gap: 9px; border: 1px solid rgba(255,255,255,.08); border-radius: 14px; background: #111114; color: #fafafa; padding: 14px; text-decoration: none; }
+html body .app-shell .profile-experience .profile-business-card { grid-template-columns: auto minmax(0,1fr); align-items: start; }
+html body .app-shell .profile-experience .profile-business-card h3,
+html body .app-shell .profile-experience .profile-business-card p { margin: 0; }
+html body .app-shell .profile-experience .profile-business-card h3 { color: #fafafa; font-size: 15px; }
+html body .app-shell .profile-experience .profile-business-card p,
+html body .app-shell .profile-experience .profile-business-card small,
+html body .app-shell .profile-experience .profile-saved-card small { color: #a1a1aa; font-size: 12px; line-height: 1.45; }
+html body .app-shell .profile-experience .profile-business-card > a { grid-column: 2; color: #d4d4d8; font-size: 12px; }
+html body .app-shell .profile-experience .profile-business-icon { width: 40px; height: 40px; display: grid; place-items: center; border: 1px solid rgba(255,255,255,.08); border-radius: 12px; background: #1a1a1f; color: #a1a1aa; }
+html body .app-shell .profile-experience .profile-saved-card strong { display: -webkit-box; overflow: hidden; color: #fafafa; font-size: 14px; line-height: 1.4; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
+html body .app-shell .profile-experience .profile-saved-group { width: 100%; display: grid; gap: 9px; }
+html body .app-shell .profile-experience .profile-saved-group h3 { margin: 8px 0 0; color: #71717a; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+html body .app-shell .profile-experience .profile-hub-empty { width: 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; border: 1px dashed rgba(255,255,255,.12); border-radius: 14px; padding: 18px; }
+html body .app-shell .profile-experience .profile-hub-empty p { margin: 0; }
+html body .app-shell .profile-experience .profile-hub-empty a { display: inline-flex; align-items: center; gap: 8px; color: #fafafa; font-weight: 600; text-decoration: none; }
+html body .app-shell .profile-experience .profile-settings-links { width: 100%; display: grid; gap: 0; border: 0; background: transparent; padding: 0; }
+html body .app-shell .profile-experience .profile-settings-links a { min-height: 50px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid rgba(255,255,255,.06); color: #fafafa; }
+html body .app-shell .profile-experience .profile-settings-links a svg { width: 17px; height: 17px; flex: 0 0 17px; }
+html body .app-shell .profile-experience .profile-business-grid { grid-template-columns: repeat(auto-fit,minmax(min(100%,260px),1fr)); }
+html body .app-shell .profile-experience .profile-dialog-backdrop { position: fixed; z-index: 10000; inset: 0; display: grid; place-items: center; background: #000b; padding: 18px; }
+html body .app-shell .profile-experience .profile-dialog { position: relative; width: min(100%,520px); display: grid; gap: 14px; border: 1px solid rgba(255,255,255,.08); border-radius: 20px; background: #1a1a1f; color: #fafafa; padding: 24px; box-shadow: 0 28px 80px #000b; }
+html body .app-shell .profile-experience .profile-dialog h2,
+html body .app-shell .profile-experience .profile-dialog p { margin: 0; }
+html body .app-shell .profile-experience .profile-dialog h2 { color: #fafafa; font-size: 21px; }
+html body .app-shell .profile-experience .profile-dialog > p:not(.profile-kicker) { color: #a1a1aa; font-size: 14px; line-height: 1.5; }
+html body .app-shell .profile-experience .profile-dialog > label { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid rgba(255,255,255,.06); padding: 12px 0; }
+html body .app-shell .profile-experience .profile-dialog > label span { display: grid; gap: 4px; }
+html body .app-shell .profile-experience .profile-dialog > label strong { color: #fafafa; font-size: 14px; }
+html body .app-shell .profile-experience .profile-dialog > label small { color: #a1a1aa; font-size: 12px; overflow-wrap: anywhere; }
+html body .app-shell .profile-experience .profile-dialog input[type="checkbox"] { width: 20px; height: 20px; accent-color: #10b981; }
+html body .app-shell .profile-experience .profile-dialog-close { position: absolute; top: 14px; right: 14px; width: 40px; height: 40px; display: grid; place-items: center; border: 1px solid rgba(255,255,255,.08); border-radius: 12px; background: #27272a; color: #fafafa; cursor: pointer; }
+html body .app-shell .profile-experience .profile-dialog-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 9px; margin-top: 3px; }
+html body .app-shell .profile-experience .profile-dialog-actions > * { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,.14); border-radius: 11px; background: #1a1a1f; color: #fafafa; padding: 0 13px; font: 600 13px Inter,ui-sans-serif,system-ui,sans-serif; text-decoration: none; cursor: pointer; }
+html body .app-shell .profile-experience .profile-dialog-actions > button[type="submit"] { background: #fafafa; color: #09090b; }
+html body .app-shell .profile-experience .profile-dialog-actions .profile-destructive-action { border-color: #ef4444; background: transparent; color: #ef4444; }
+html body .app-shell .profile-experience .profile-dialog-error { color: #ef4444; }
+html body .app-shell .account-settings .account-settings-form input:not([type="checkbox"]),
+html body .app-shell .account-settings .account-settings-form textarea { border-radius: 11px; }
+
+@media (max-width: 1023px) {
+  html body .app-shell .top-bar:has(.account-menu[open]) { z-index: 9998 !important; overflow: visible !important; }
+  html body .app-shell .top-bar .account-menu[open] { position: relative; z-index: 9999 !important; }
+  html body .app-shell .top-bar .account-menu[open] > .account-popover { position: fixed !important; z-index: 10000 !important; top: calc(var(--community-header-total,56px) + 8px) !important; right: auto !important; bottom: auto !important; left: max(8px, env(safe-area-inset-left)) !important; width: min(280px, calc(100vw - 16px)) !important; max-height: calc(100dvh - var(--community-header-total,56px) - 16px) !important; overflow-y: auto !important; background: #1a1a1f !important; }
+  html body .app-shell .top-bar .account-menu[open] > .account-popover > a { min-height: 44px !important; color: #fafafa !important; }
+}
+
+@media (max-width: 767px) {
+  html body .app-shell .profile-experience { gap: 14px; padding: 12px 10px 32px; }
+  html body .app-shell .profile-experience .profile-marquee { height: 36px; }
+  html body .app-shell .profile-experience .profile-hero-main.profile-hero-centered { gap: 9px; padding: 18px 14px 10px; }
+  html body .app-shell .profile-experience .profile-avatar { width: 100px; height: 100px; }
+  html body .app-shell .profile-experience .profile-identity h1 { font-size: clamp(24px,7vw,28px); }
+  html body .app-shell .profile-experience .profile-hero-actions { gap: 7px; }
+  html body .app-shell .profile-experience .profile-hero-actions > * { min-height: 44px; }
+  html body .app-shell .profile-experience .profile-contact-block { padding: 12px 14px; }
+  html body .app-shell .profile-experience .profile-contact-list { gap: 6px; }
+  html body .app-shell .profile-experience .profile-contact-list a { min-height: 42px; padding: 0 10px; }
+  html body .app-shell .profile-experience .profile-stats { overflow-x: auto; justify-content: flex-start; }
+  html body .app-shell .profile-experience .profile-stats > * { min-width: 0; flex: 1 1 0; padding-inline: 4px; }
+  html body .app-shell .profile-experience .profile-stats strong { font-size: 17px; }
+  html body .app-shell .profile-experience .profile-stats span { font-size: 11px; }
+  html body .app-shell .profile-experience .profile-content-tabs { gap: 16px; }
+  html body .app-shell .profile-experience .profile-content-tabs button { min-height: 48px; font-size: 12px; }
+  html body .app-shell .profile-experience .profile-business-grid { grid-template-columns: minmax(0,1fr); gap: 8px; }
+  html body .app-shell .profile-experience .profile-saved-grid { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; }
+  html body .app-shell .profile-experience .profile-business-card,
+  html body .app-shell .profile-experience .profile-saved-card { padding: 9px; }
+  html body .app-shell .profile-experience .profile-business-card { grid-template-columns: minmax(0,1fr); }
+  html body .app-shell .profile-experience .profile-business-card > a { grid-column: 1; }
+  html body .app-shell .profile-experience .profile-business-icon { width: 34px; height: 34px; }
+  html body .app-shell .profile-experience .profile-dialog { padding: 20px 16px; }
+  html body .app-shell .account-settings { width: min(100% - 20px,960px); padding-top: 22px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html body .app-shell .profile-experience .profile-marquee-track { animation: none; }
+}
