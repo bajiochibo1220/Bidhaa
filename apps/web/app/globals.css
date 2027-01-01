@@ -12686,3 +12686,248 @@ html body .app-shell:has(.feed-page) .bottom-nav > button[aria-label='Search'] s
 html body .app-shell:has(.feed-page) .bottom-nav > a > span,
 html body .app-shell:has(.feed-page) .bottom-nav > button > span,
 html body .app-shell:has(.feed-page) .bottom-nav > details > summary > span { color: #fff !important; font-weight: 750 !important; }
+
+/* Keep feed media behind translucent navigation on small screens and contained on desktop. */
+@media (max-width: 1023px) {
+  html body .app-shell:has(.feed-media-frame) .content-column.home-content-column:has(.feed-page) {
+    transform: none !important;
+    overflow: visible !important;
+  }
+
+  html body .app-shell:has(.feed-media-frame) .content-column.home-content-column:has(.feed-page) main {
+    overflow: visible !important;
+  }
+
+  html body .app-shell:has(.feed-media-frame) .content-column.home-content-column:has(.feed-page) main > .feed-page {
+    position: fixed !important;
+    z-index: 1 !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100dvh !important;
+    min-height: 100dvh !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+  }
+
+  html body .app-shell:has(.feed-media-frame) .feed-page > .feed-layout,
+  html body .app-shell:has(.feed-media-frame) .feed-page .feed-main-column {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+  }
+
+  html body .app-shell:has(.feed-media-frame) .feed-page .feed-stream {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+  }
+
+  html body .app-shell:has(.feed-media-frame) .feed-page .feed-card {
+    height: 100% !important;
+    min-height: 100% !important;
+  }
+
+  html body .app-shell:has(.feed-media-frame) .feed-page .feed-media-frame {
+    inset: 0 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 100% !important;
+    min-height: 0 !important;
+  }
+
+  html body .app-shell .content-column.home-content-column:has(.feed-page) .feed-media-frame[data-wide-portrait='true'] .feed-media-content > .feed-card-actions {
+    right: 6px !important;
+    left: auto !important;
+  }
+
+  html body .app-shell:has(.feed-media-frame) .feed-page .feed-media-content,
+  html body .app-shell:has(.feed-media-frame) .feed-page .feed-media-frame .feed-media-main,
+  html body .app-shell:has(.feed-media-frame) .feed-page .feed-media-frame video {
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: 100dvh !important;
+  }
+
+  html body .app-shell:has(.feed-media-frame) .top-bar,
+  html body .app-shell:has(.feed-media-frame) .bottom-nav {
+    z-index: 1000 !important;
+    border-color: transparent !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  html body .app-shell:has(.feed-media-frame) .top-bar {
+    overflow: visible !important;
+    text-shadow: 0 1px 5px #000 !important;
+  }
+
+  html body .app-shell:has(.feed-media-frame) .bottom-nav > a > span,
+  html body .app-shell:has(.feed-media-frame) .bottom-nav > button > span,
+  html body .app-shell:has(.feed-media-frame) .bottom-nav > details > summary > span {
+    text-shadow: 0 1px 5px #000 !important;
+  }
+}
+
+@media (min-width: 1024px) {
+  html body .app-shell .content-column.home-content-column:has(.feed-page) .feed-media-frame {
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 100% !important;
+    min-height: 0 !important;
+  }
+
+  html body .app-shell .content-column.home-content-column:has(.feed-page) .feed-media-frame[data-media-ratio='portrait'] .feed-media-content,
+  html body .app-shell .content-column.home-content-column:has(.feed-page) .feed-media-frame[data-media-ratio='landscape'] .feed-media-content,
+  html body .app-shell .content-column.home-content-column:has(.feed-page) .feed-media-frame[data-media-ratio='unknown'] .feed-media-content {
+    inset: 0 auto 0 50% !important;
+    width: min(100%, 960px, calc(100vw - 144px)) !important;
+    min-width: 0 !important;
+    max-width: 960px !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    transform: translateX(-50%) !important;
+    aspect-ratio: auto !important;
+  }
+
+  html body .app-shell .content-column.home-content-column:has(.feed-page) .feed-media-frame[data-media-ratio='portrait'] .feed-media-content > img.feed-media-main,
+  html body .app-shell .content-column.home-content-column:has(.feed-page) .feed-media-frame[data-media-ratio='portrait'] .feed-media-content > video,
+  html body .app-shell .content-column.home-content-column:has(.feed-page) .feed-media-frame[data-media-ratio='landscape'] .feed-media-content > img.feed-media-main,
+  html body .app-shell .content-column.home-content-column:has(.feed-page) .feed-media-frame[data-media-ratio='landscape'] .feed-media-content > video,
+  html body .app-shell .content-column.home-content-column:has(.feed-page) .feed-media-frame[data-media-ratio='unknown'] .feed-media-content > img.feed-media-main,
+  html body .app-shell .content-column.home-content-column:has(.feed-page) .feed-media-frame[data-media-ratio='unknown'] .feed-media-content > video {
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: 100dvh !important;
+    object-fit: contain !important;
+  }
+
+  html body .app-shell .content-column.home-content-column:has(.feed-page) .feed-media-frame[data-media-ratio='portrait'] .feed-media-content > .feed-card-actions,
+  html body .app-shell .content-column.home-content-column:has(.feed-page) .feed-media-frame[data-media-ratio='landscape'] .feed-media-content > .feed-card-actions,
+  html body .app-shell .content-column.home-content-column:has(.feed-page) .feed-media-frame[data-media-ratio='unknown'] .feed-media-content > .feed-card-actions {
+    right: -68px !important;
+    left: auto !important;
+  }
+}
+
+/* Shared navigation colors are consistent on feed, profile, and business routes. */
+html body .app-shell .top-bar .header-shortcuts > a[aria-label='Jobs'] > svg {
+  color: #3b82f6 !important;
+  stroke: currentColor !important;
+  filter: drop-shadow(0 0 5px #3b82f666);
+}
+html body .app-shell .top-bar .header-shortcuts > a[aria-label='Messages'] > svg {
+  color: #c026d3 !important;
+  stroke: currentColor !important;
+  filter: drop-shadow(0 0 5px #c026d366);
+}
+html body .app-shell .top-bar .header-shortcuts > a[aria-label='Notifications'] > svg {
+  color: #f59e0b !important;
+  stroke: currentColor !important;
+  filter: drop-shadow(0 0 5px #f59e0b66);
+}
+html body .app-shell .top-bar .brand-mark > svg {
+  color: #10b981 !important;
+  stroke: currentColor !important;
+  filter: drop-shadow(0 0 5px #10b98166);
+}
+html body .app-shell .top-bar .account-profile-link > svg {
+  color: #a78bfa !important;
+  stroke: currentColor !important;
+  filter: drop-shadow(0 0 4px #8b5cf666);
+}
+html body .app-shell .feed-refresh-button > svg {
+  color: #22d3ee !important;
+  stroke: currentColor !important;
+  filter: drop-shadow(0 0 5px #22d3ee66);
+}
+html body .app-shell .bottom-nav > a[aria-label='Social'] > svg {
+  color: #8b5cf6 !important;
+  stroke: currentColor !important;
+  filter: drop-shadow(0 0 5px #8b5cf666);
+}
+html body .app-shell .bottom-nav > a[aria-label='Businesses'] > svg {
+  color: #f59e0b !important;
+  stroke: currentColor !important;
+  filter: drop-shadow(0 0 5px #f59e0b66);
+}
+html body .app-shell .bottom-nav > button[aria-label='Ask BidhaaLink'] > svg {
+  color: #d946ef !important;
+  stroke: currentColor !important;
+  filter: drop-shadow(0 0 5px #d946ef88);
+}
+html body .app-shell .bottom-nav > details.mobile-feed-view-menu > summary > svg,
+html body .app-shell .bottom-nav > button[aria-label^='Feed:'] > svg {
+  color: #22c55e !important;
+  stroke: currentColor !important;
+  filter: drop-shadow(0 0 5px #22c55e66);
+}
+html body .app-shell .bottom-nav > button[aria-label='Browse categories'] > svg,
+html body .app-shell .bottom-nav > button[aria-label='Toggle feed filters'] > svg,
+html body .app-shell .bottom-nav > button[aria-label='Filter'] > svg {
+  color: #3b82f6 !important;
+  stroke: currentColor !important;
+  filter: drop-shadow(0 0 5px #3b82f666);
+}
+html body .app-shell .bottom-nav > button[aria-label='Search'] > svg {
+  color: #22d3ee !important;
+  stroke: currentColor !important;
+  filter: drop-shadow(0 0 5px #22d3ee66);
+}
+
+/* Profile glyphs use restrained color accents while preserving the established layout. */
+html body .app-shell .profile-experience .profile-content-tabs #profile-tab-business > svg { color: #f59e0b !important; filter: drop-shadow(0 0 4px #f59e0b55); }
+html body .app-shell .profile-experience .profile-content-tabs #profile-tab-posts > svg { color: #f43f5e !important; filter: drop-shadow(0 0 4px #f43f5e55); }
+html body .app-shell .profile-experience .profile-content-tabs #profile-tab-uploads > svg { color: #22d3ee !important; filter: drop-shadow(0 0 4px #22d3ee55); }
+html body .app-shell .profile-experience .profile-content-tabs #profile-tab-stories > svg { color: #f59e0b !important; filter: drop-shadow(0 0 4px #f59e0b55); }
+html body .app-shell .profile-experience .profile-content-tabs #profile-tab-vault > svg { color: #8b5cf6 !important; filter: drop-shadow(0 0 4px #8b5cf655); }
+html body .app-shell .profile-experience .profile-content-tabs #profile-tab-saved > svg { color: #fbbf24 !important; filter: drop-shadow(0 0 4px #fbbf2455); }
+html body .app-shell .profile-experience .profile-content-tabs #profile-tab-connections > svg { color: #3b82f6 !important; filter: drop-shadow(0 0 4px #3b82f655); }
+html body .app-shell .profile-experience .profile-content-tabs #profile-tab-settings > svg { color: #a78bfa !important; filter: drop-shadow(0 0 4px #a78bfa55); }
+html body .app-shell .profile-experience .profile-top-actions > button:first-child > svg { color: #3b82f6 !important; filter: drop-shadow(0 0 4px #3b82f655); }
+html body .app-shell .profile-experience .profile-top-actions > a[aria-label='View public profile'] > svg { color: #22d3ee !important; filter: drop-shadow(0 0 4px #22d3ee55); }
+html body .app-shell .profile-experience .profile-top-actions > a[aria-label='More profile settings'] > svg { color: #c4b5fd !important; filter: drop-shadow(0 0 4px #8b5cf655); }
+html body .app-shell .profile-experience .profile-location > svg { color: #22d3ee !important; filter: drop-shadow(0 0 4px #22d3ee55); }
+html body .app-shell .profile-experience .profile-contact-list > a:nth-child(1) > svg { color: #3b82f6 !important; filter: drop-shadow(0 0 4px #3b82f655); }
+html body .app-shell .profile-experience .profile-contact-list > a:nth-child(2) > svg,
+html body .app-shell .profile-experience .profile-contact-list > a:nth-child(3) > svg { color: #10b981 !important; filter: drop-shadow(0 0 4px #10b98155); }
+html body .app-shell .profile-experience .profile-business-icon > svg { color: #f59e0b !important; filter: drop-shadow(0 0 4px #f59e0b55); }
+html body .app-shell .profile-experience .profile-connection-avatar > svg { color: #10b981 !important; filter: drop-shadow(0 0 4px #10b98155); }
+html body .app-shell .profile-experience .profile-primary-action > svg { color: #f0abfc !important; filter: drop-shadow(0 0 4px #d946ef55); }
+html body .app-shell .profile-experience .profile-secondary-action > svg { color: #22d3ee !important; filter: drop-shadow(0 0 4px #22d3ee55); }
+html body .app-shell .profile-experience .profile-share-action > svg { color: #10b981 !important; filter: drop-shadow(0 0 4px #10b98155); }
+html body .app-shell .profile-experience .profile-create-compact > svg { color: #fbbf24 !important; filter: drop-shadow(0 0 4px #fbbf2455); }
+html body .app-shell .profile-experience .profile-story-add > svg,
+html body .app-shell .profile-experience .profile-story-add-avatar > svg { color: #22d3ee !important; filter: drop-shadow(0 0 4px #22d3ee55); }
+html body .app-shell .profile-experience .profile-connection-tabs button:nth-child(odd) > svg { color: #3b82f6 !important; filter: drop-shadow(0 0 4px #3b82f655); }
+html body .app-shell .profile-experience .profile-connection-tabs button:nth-child(even) > svg { color: #d946ef !important; filter: drop-shadow(0 0 4px #d946ef55); }
+html body .app-shell .profile-experience .profile-post-views button:first-child > svg { color: #22d3ee !important; filter: drop-shadow(0 0 4px #22d3ee55); }
+html body .app-shell .profile-experience .profile-post-views button:last-child > svg { color: #a78bfa !important; filter: drop-shadow(0 0 4px #8b5cf655); }
+html body .app-shell .profile-experience .profile-hub-links > a > svg,
+html body .app-shell .profile-experience .profile-hub-empty > a > svg { color: #22d3ee !important; filter: drop-shadow(0 0 4px #22d3ee55); }
+
+html body .app-shell .business-category-glyph > svg,
+html body .app-shell .business-category-card-icon > svg {
+  color: #f59e0b !important;
+  stroke: currentColor !important;
+  filter: drop-shadow(0 0 4px #f59e0b55);
+}
+html body .app-shell .business-category-card-arrow {
+  color: #22d3ee !important;
+  filter: drop-shadow(0 0 4px #22d3ee55);
+}
+html body .app-shell .business-profile-page svg,
+html body .app-shell .business-profile-page .business-profile-verified svg {
+  color: #10b981 !important;
+  stroke: currentColor !important;
+  filter: drop-shadow(0 0 4px #10b98155);
+}

@@ -1,5 +1,12 @@
 # BidhaaLink build progress
 
+## Full-bleed feed media and shared icon colors (2027-01-01)
+
+- On phone and tablet layouts, the media-bearing Social feed now spans the full viewport behind transparent top and bottom navigation, with actions and captions layered above it. Portrait media uses `cover`; landscape media keeps its proportion with `contain` on black. Desktop media uses a centered, bounded frame with `contain` to avoid zoom/cropping, and the action rail remains in the adjacent black gutter.
+- Applied consistent colored accents and subtle glows to shared header/footer icons and existing profile, settings-related, and business glyphs. Labels and page structures are unchanged.
+- Local read-only Playwright fixtures verified portrait/landscape fit, viewport geometry and action-rail bounds at 390×844, 768×1024, and 1440×900; shared navigation colors on Profile and Businesses; profile tab/business icon colors; and no horizontal overflow. Proof captures are in `docs/proof/step-5/`.
+- Browser checks used mocked API responses and generated SVG assets; real uploaded media and the deployed preview were not checked.
+
 ## Social feed media framing and colorful icons (2026-12-31)
 
 - Removed the feed media's centered-width constraint so its frame and media element fill the viewport (`100vw × 100dvh`). Portrait assets use `cover`; landscape and unknown-ratio assets use `contain` over solid black. Added feed-scoped color accents and soft glows for the header, action rail, and bottom navigation icons, without changing shared components or non-feed styling.
