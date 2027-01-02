@@ -1433,7 +1433,6 @@ export default function HomePage() {
   return (
     <section className="feed-page" aria-labelledby="feed-title">
       <nav className="feed-mobile-top-actions" aria-label="Social feed shortcuts">
-        <a href="/" aria-label="Link home"><FeedIcon name="link"/><span>Link</span></a>
         <a href="/jobs" aria-label="Jobs"><FeedIcon name="jobs"/><span>Jobs</span></a>
         <a href="/inbox" aria-label="Messages"><FeedIcon name="messages"/><span>Messages</span></a>
         <a href="/notifications" aria-label="Notifications"><FeedIcon name="notifications"/><span>Notifications</span></a>
