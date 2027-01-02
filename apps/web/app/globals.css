@@ -14500,3 +14500,189 @@ html body .app-shell:has(.feed-page) .feed-card-actions > .feed-refresh-mobile-a
     background: transparent !important;
   }
 }
+
+@media (max-width: 1023px) {
+  html body .app-shell:has(.feed-page) .top-bar > .brand {
+    display: none !important;
+  }
+
+  html body .app-shell:has(.feed-page) .top-bar .desktop-account-control .account-profile-link,
+  html body .app-shell:has(.feed-page) .top-bar .desktop-account-control .account-menu > summary.account-profile-link {
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+}
+
+html body .app-shell:has(.feed-page) .feed-comments-panel,
+html body .app-shell:has(.feed-page) .feed-comments-panel > .echoes-header,
+html body .app-shell:has(.feed-page) .feed-comments-panel > .echoes-sort-pills,
+html body .app-shell:has(.feed-page) .feed-comments-panel > .echoes-list,
+html body .app-shell:has(.feed-page) .feed-comments-panel > .echoes-composer,
+html body .app-shell:has(.feed-page) .feed-comments-panel .echo-composer-island,
+html body .app-shell:has(.feed-page) .feed-comments-panel .echo-thread,
+html body .app-shell:has(.feed-page) .feed-comments-panel .echo-comment-pod,
+html body .app-shell:has(.feed-page) .feed-comments-panel .echo-reply-pod,
+html body .app-shell:has(.feed-page) .feed-comments-panel .feed-comment-replies {
+  background: #000 !important;
+  background-color: #000 !important;
+  background-image: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html body .app-shell:has(.feed-page) .feed-comments-panel {
+  border-color: #303030 !important;
+  color: #fff !important;
+}
+
+html body .app-shell:has(.feed-page) .feed-comments-panel > .echoes-header {
+  border-bottom: 1px solid #303030 !important;
+}
+
+html body .app-shell:has(.feed-page) .feed-comments-panel > .echoes-sort-pills {
+  border-bottom: 1px solid #303030 !important;
+}
+
+html body .app-shell:has(.feed-page) .feed-comments-panel .echo-comment-pod,
+html body .app-shell:has(.feed-page) .feed-comments-panel .echo-reply-pod {
+  border: 0 !important;
+  color: #fff !important;
+  box-shadow: none !important;
+}
+
+html body .app-shell:has(.feed-page) .feed-comments-panel .echo-composer-island {
+  border-color: #303030 !important;
+  box-shadow: none !important;
+}
+
+html body .app-shell:has(.feed-page) .feed-comments-panel .echo-composer-island textarea {
+  color: #fff !important;
+}
+
+html body .app-shell:has(.feed-page) .feed-comments-panel .echo-composer-island textarea::placeholder {
+  color: #b8b8b8 !important;
+}
+
+html body .app-shell:has(.feed-page) .feed-comments-panel .echoes-header h2,
+html body .app-shell:has(.feed-page) .feed-comments-panel .feed-comments-close,
+html body .app-shell:has(.feed-page) .feed-comments-panel .echo-comment-byline strong,
+html body .app-shell:has(.feed-page) .feed-comments-panel .echo-comment-text,
+html body .app-shell:has(.feed-page) .feed-comments-panel .echo-view-replies {
+  color: #fff !important;
+}
+
+html body .app-shell:has(.feed-page) .feed-comments-panel .echo-reply-context {
+  color: #d4d4d4 !important;
+}
+
+html body .app-shell:has(.feed-page) .feed-comments-panel .echo-reply-context strong {
+  color: #5eead4 !important;
+}
+
+html body .app-shell:has(.feed-page) .feed-comments-panel .echo-comment-byline time {
+  color: #c7c7c7 !important;
+}
+
+html body .app-shell:has(.feed-page) .feed-comments-panel .echo-thread {
+  position: relative;
+  gap: 10px !important;
+  margin-bottom: 12px;
+}
+
+html body .app-shell:has(.feed-page) .feed-comments-panel .echo-comment-pod:has(.echo-comment-menu[open]),
+html body .app-shell:has(.feed-page) .feed-comments-panel .echo-reply-pod:has(.echo-comment-menu[open]) {
+  z-index: 30;
+  margin-bottom: 150px !important;
+}
+
+html body .app-shell:has(.feed-page) .feed-comments-panel .echo-action-pills {
+  position: relative;
+}
+
+html body .app-shell:has(.feed-page) .feed-comments-panel .echo-comment-menu[open] {
+  position: relative !important;
+  z-index: 100 !important;
+  right: auto !important;
+  bottom: auto !important;
+  top: auto !important;
+}
+
+html body .app-shell:has(.feed-page) .feed-comments-panel .echo-comment-menu[open] > div {
+  position: absolute !important;
+  z-index: 100 !important;
+  top: calc(100% + 6px) !important;
+  right: 0 !important;
+  bottom: auto !important;
+  width: min(220px, calc(100vw - 80px)) !important;
+  gap: 4px !important;
+  border: 1px solid #404040 !important;
+  border-radius: 12px !important;
+  background: #111 !important;
+  background-color: #111 !important;
+  background-image: none !important;
+  color: #fff !important;
+  padding: 8px !important;
+  box-shadow: 0 8px 24px #000c !important;
+  backdrop-filter: none !important;
+}
+
+html body .app-shell:has(.feed-page) .feed-comments-panel .echo-comment-menu[open] > div > header {
+  border-bottom-color: #404040 !important;
+  background: #111 !important;
+  color: #fff !important;
+}
+
+html body .app-shell:has(.feed-page) .feed-comments-panel .echo-comment-menu[open] > div > button,
+html body .app-shell:has(.feed-page) .feed-comments-panel .echo-comment-menu[open] > div > header button {
+  background: transparent !important;
+  color: #fff !important;
+}
+
+html body .app-shell:has(.feed-page) .feed-comments-panel .echo-comment-menu[open] > div > button:hover,
+html body .app-shell:has(.feed-page) .feed-comments-panel .echo-comment-menu[open] > div > button:focus-visible {
+  background: #292929 !important;
+}
+
+html body .app-shell:has(.feed-page) .feed-comments-panel .echo-view-replies {
+  position: relative;
+  z-index: 1;
+  display: block;
+  min-height: 36px;
+  margin: 0 0 10px 48px !important;
+  padding: 4px 10px !important;
+  text-align: left;
+}
+
+@media (max-width: 1023px) {
+  html body .app-shell .content-column.home-content-column:has(.feed-page) .feed-media-frame .feed-media-content > .feed-card-actions .feed-reaction-control > button[aria-pressed='true'] .feed-icon-like-heart {
+    fill: #ff4f70 !important;
+    stroke: #ff4f70 !important;
+    filter: drop-shadow(0 0 5px #ff4f7066) !important;
+  }
+
+  html body .app-shell .content-column.home-content-column:has(.feed-page) .feed-media-frame .feed-media-content > .feed-card-actions > button[data-action='favourite'][aria-pressed='true'] .feed-icon-favorite-star {
+    fill: #fbbf24 !important;
+    stroke: #fbbf24 !important;
+    filter: drop-shadow(0 0 5px #fbbf2466) !important;
+  }
+
+  html body .app-shell .content-column.home-content-column:has(.feed-page) .feed-media-frame .feed-media-content > .feed-card-actions > button[data-action='save'][aria-pressed='true'] .feed-icon-save-mark {
+    fill: #a78bfa !important;
+    stroke: #a78bfa !important;
+    filter: drop-shadow(0 0 5px #a78bfa66) !important;
+  }
+}
+
+html body .app-shell:has(.feed-page) :where(.feed-page, .feed-comments-panel, .shell-search-panel, .chat-panel) :is(input:not([type='checkbox']), textarea):focus-visible {
+  border-color: #7a8580 !important;
+  outline: 2px solid #7a8580 !important;
+  outline-offset: 2px !important;
+  box-shadow: none !important;
+}
+
+html body .app-shell:has(.feed-page) .chat-panel textarea:focus-visible {
+  border-color: #7a8580 !important;
+  outline: 2px solid #7a8580 !important;
+  box-shadow: none !important;
+}
