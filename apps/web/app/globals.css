@@ -14674,15 +14674,29 @@ html body .app-shell:has(.feed-page) .feed-comments-panel .echo-view-replies {
   }
 }
 
-html body .app-shell:has(.feed-page) :where(.feed-page, .feed-comments-panel, .shell-search-panel, .chat-panel) :is(input:not([type='checkbox']), textarea):focus-visible {
+html body .app-shell :is(
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']):not([type='submit']):not([type='button']):not([type='reset']):not([type='image']),
+  textarea
+):focus {
   border-color: #7a8580 !important;
-  outline: 2px solid #7a8580 !important;
-  outline-offset: 2px !important;
+  outline: 0 !important;
   box-shadow: none !important;
 }
 
-html body .app-shell:has(.feed-page) .chat-panel textarea:focus-visible {
+html body .app-shell:has(.feed-page) .feed-comments-panel .echo-composer-island:focus-within {
   border-color: #7a8580 !important;
-  outline: 2px solid #7a8580 !important;
   box-shadow: none !important;
+}
+
+html body .app-shell:has(.feed-page) .feed-comments-panel .echo-composer-island > label {
+  min-width: 0 !important;
+  flex: 1 1 0% !important;
+}
+
+html body .app-shell:has(.feed-page) .feed-comments-panel .echo-composer-island textarea {
+  display: block !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
 }

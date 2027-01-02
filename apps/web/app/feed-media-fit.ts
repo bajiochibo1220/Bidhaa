@@ -1,6 +1,6 @@
 export type FeedMediaFit = 'cover' | 'contain';
 
-const COVER_ASPECT_RATIO_TOLERANCE = 1.25;
+const COVER_ASPECT_RATIO_TOLERANCE = 1.4;
 
 export function getFeedMediaFit(mediaAspectRatio: number, viewportAspectRatio: number): FeedMediaFit {
   if (!Number.isFinite(mediaAspectRatio) || !Number.isFinite(viewportAspectRatio)

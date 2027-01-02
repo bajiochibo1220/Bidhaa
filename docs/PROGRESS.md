@@ -1,5 +1,12 @@
 # BidhaaLink build progress
 
+## Input focus and tablet media-fit correction (2027-01-02)
+
+- Focused text inputs and textareas now use one neutral border with no colored outline or extra focus shadow. The Echoes composer keeps its single outer border as the focus indicator, and its textarea can use the full remaining row width.
+- Adjusted the feed media-fit threshold so standard 9:16 portrait media remains full-bleed at tablet aspect ratios, while wide media and substantially taller portrait media remain proportionally contained.
+- Repository lint, web typecheck, all 16 web tests, optimized production build, and a local home-route HTTP check passed. The generated standalone test report could not parse Node's TAP counts, so the test suite was also run directly and reported 16 passed, 0 failed.
+- The Playwright recording's automatic replay failed, so viewport screenshots and direct visual checks at mobile/tablet/desktop sizes were not completed. No claim is made about real uploaded media or visual rendering; no account or post data was changed.
+
 ## Account profile light design polish (2027-01-01)
 
 - Applied the light pink-white design to profile, account settings, and business profile surfaces only. The profile hero, tabs, contact actions, location fields, and settings controls use the requested high-contrast colors; scoped desktop layout removes the unused side-rail gap and keeps the utility labels readable. The black footer remains intact.

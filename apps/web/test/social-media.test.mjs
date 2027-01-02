@@ -10,9 +10,10 @@ test('feed media uses cover only when its aspect ratio closely matches the mobil
   assert.equal(getFeedMediaFit(526 / 1176, 390 / 844), 'cover');
   assert.equal(getFeedMediaFit(526 / 1176, 430 / 932), 'cover');
   assert.equal(getFeedMediaFit(9 / 16, 390 / 844), 'cover');
+  assert.equal(getFeedMediaFit(9 / 16, 768 / 1024), 'cover');
   assert.equal(getFeedMediaFit(738 / 985, 390 / 844), 'contain');
-  assert.equal(getFeedMediaFit(16 / 9, 390 / 844), 'contain');
   assert.equal(getFeedMediaFit(526 / 1176, 768 / 1024), 'contain');
+  assert.equal(getFeedMediaFit(16 / 9, 390 / 844), 'contain');
   assert.equal(getFeedMediaFit(0, 390 / 844), 'contain');
 });
 
