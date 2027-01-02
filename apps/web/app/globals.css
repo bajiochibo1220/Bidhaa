@@ -11862,8 +11862,8 @@ html body .app-shell .bottom-nav :where(a, button, summary):focus-visible {
   }
 }
 
-html body .app-shell:has(.feed-page) .top-bar .account-menu > summary.account-profile-link,
-html body .app-shell:has(.feed-page) .top-bar .account-profile-link {
+html body .app-shell .top-bar .account-menu > summary.account-profile-link,
+html body .app-shell .top-bar .account-profile-link {
   width: 36px !important;
   min-width: 36px !important;
   height: 36px !important;
@@ -12840,7 +12840,7 @@ html body .app-shell .top-bar .brand-mark > svg {
   stroke: currentColor !important;
   filter: drop-shadow(0 0 5px #10b98166);
 }
-html body .app-shell:has(.feed-page) .top-bar .account-profile-link > svg {
+html body .app-shell .top-bar .account-profile-link > svg {
   color: #a78bfa !important;
   stroke: currentColor !important;
   filter: drop-shadow(0 0 4px #8b5cf666);
