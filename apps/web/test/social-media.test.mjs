@@ -9,6 +9,7 @@ import { uploadSocialAsset } from '../app/social-upload.ts';
 test('feed media uses cover only when its aspect ratio closely matches the mobile viewport', () => {
   assert.equal(getFeedMediaFit(526 / 1176, 390 / 844), 'cover');
   assert.equal(getFeedMediaFit(526 / 1176, 430 / 932), 'cover');
+  assert.equal(getFeedMediaFit(9 / 16, 390 / 844), 'cover');
   assert.equal(getFeedMediaFit(738 / 985, 390 / 844), 'contain');
   assert.equal(getFeedMediaFit(16 / 9, 390 / 844), 'contain');
   assert.equal(getFeedMediaFit(526 / 1176, 768 / 1024), 'contain');

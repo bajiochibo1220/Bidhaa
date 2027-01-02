@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import FeedIcon from './FeedIcon';
-import { getFeedMediaFit, type FeedMediaFit } from './feed-media-fit';
+import { getFeedMediaFit } from './feed-media-fit';
 import { getCloudinaryImageDeliveryUrl } from './social-media';
 import FeedMediaUpload from './FeedMediaUpload';
 import Picker, { type PickerOption } from './Picker';
@@ -141,7 +141,6 @@ function FeedMedia({ post, onDoubleLike, onView, preload = false, children }: { 
   const [muted, setMuted] = useState(true);
   const [playing, setPlaying] = useState(false);
   const [mediaAspectRatio, setMediaAspectRatio] = useState<number | null>(null);
-  const [mobileMediaFit, setMobileMediaFit] = useState<FeedMediaFit | null>(null);
   const [wideViewport, setWideViewport] = useState(false);
   const frameRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -153,12 +152,20 @@ function FeedMedia({ post, onDoubleLike, onView, preload = false, children }: { 
   const current = media[Math.min(index, Math.max(0, media.length - 1))];
 
   const updateMediaAspectRatio = (width: number, height: number) => {
-    if (width > 0 && height > 0) setMediaAspectRatio(width / height);
+    if (width <= 0 || height <= 0) return;
+    const aspectRatio = width / height;
+    const frame = frameRef.current;
+    const bounds = frame?.getBoundingClientRect();
+    if (frame && bounds && bounds.width > 0 && bounds.height > 0
+      && window.matchMedia('(max-width: 1023px)').matches) {
+      frame.dataset.mobileFit = getFeedMediaFit(aspectRatio, bounds.width / bounds.height);
+    }
+    setMediaAspectRatio(aspectRatio);
   };
 
   useEffect(() => {
     setMediaAspectRatio(null);
-    setMobileMediaFit(null);
+    frameRef.current?.removeAttribute('data-mobile-fit');
   }, [current]);
 
   useEffect(() => {
@@ -182,7 +189,7 @@ function FeedMedia({ post, onDoubleLike, onView, preload = false, children }: { 
       const { width: frameWidth, height: frameHeight } = frame.getBoundingClientRect();
       if (frameWidth > 0 && frameHeight > 0) {
         const fit = getFeedMediaFit(mediaAspectRatio, frameWidth / frameHeight);
-        setMobileMediaFit(fit);
+        frame.dataset.mobileFit = fit;
       }
       const { width, height } = mediaElement.getBoundingClientRect();
       const mobileViewport = window.matchMedia('(max-width: 1023px)').matches;
@@ -237,7 +244,6 @@ function FeedMedia({ post, onDoubleLike, onView, preload = false, children }: { 
     className="feed-media-frame"
     ref={frameRef}
     data-media-ratio={mediaAspectRatio === null ? 'unknown' : mediaAspectRatio < 1 ? 'portrait' : 'landscape'}
-    data-mobile-fit={mobileMediaFit ?? undefined}
     data-wide-portrait={wideViewport && mediaAspectRatio !== null && mediaAspectRatio < 1 ? 'true' : undefined}
     onDoubleClick={onDoubleLike}
   >
@@ -1428,7 +1434,6 @@ export default function HomePage() {
     <section className="feed-page" aria-labelledby="feed-title">
       <nav className="feed-mobile-top-actions" aria-label="Social feed shortcuts">
         <a href="/" aria-label="Link home"><FeedIcon name="link"/><span>Link</span></a>
-        <button type="button" aria-label="Refresh feed" onClick={() => setRetryToken((value) => value + 1)}><FeedIcon name="refresh"/><span>Refresh</span></button>
         <a href="/jobs" aria-label="Jobs"><FeedIcon name="jobs"/><span>Jobs</span></a>
         <a href="/inbox" aria-label="Messages"><FeedIcon name="messages"/><span>Messages</span></a>
         <a href="/notifications" aria-label="Notifications"><FeedIcon name="notifications"/><span>Notifications</span></a>
@@ -1541,11 +1546,12 @@ export default function HomePage() {
                     data-action={action}
                     onClick={action === 'save' ? () => void openSavePicker(post) : action === 'favourite' ? () => void favouritePost(post) : action === 'share' ? () => void sharePost(post) : () => void showComments(post)}
                   >
-                    <FeedIcon name={action === 'favourite' ? 'favorite-bloom' : action === 'comment' ? 'comment-bloom' : action === 'share' ? 'share-seed' : 'save-leaf'}/>
+                    <FeedIcon name={action === 'favourite' ? 'favorite-bloom' : action === 'comment' ? 'comment-bloom' : action === 'share' ? 'share' : 'save-leaf'}/>
                     <span className="feed-action-label">{action === 'favourite' ? 'Favourite' : action === 'save' ? 'Save' : action.charAt(0).toUpperCase() + action.slice(1)}</span>
                     {((action === 'comment' ? post.counts?.comments : action === 'share' ? post.counts?.shares : action === 'save' ? post.counts?.saves : 0) ?? 0) > 0 && <span className="feed-action-count">{new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(action === 'comment' ? post.counts?.comments ?? 0 : action === 'share' ? post.counts?.shares ?? 0 : post.counts?.saves ?? 0)}</span>}
                   </button>
                 ))}
+                <button className="feed-refresh-mobile-action" type="button" aria-label="Refresh feed" onClick={() => setRetryToken((value) => value + 1)}><FeedIcon name="refresh"/></button>
                 <details className="feed-post-more" onClick={(event) => { if (event.target instanceof Element && event.target.closest('button')) event.currentTarget.open = false; }}>
                   <summary aria-label="More post actions"><FeedIcon name="more"/><span>More</span></summary>
                   <div className="feed-post-more-menu" role="group" aria-label="More post actions">

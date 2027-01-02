@@ -11862,8 +11862,8 @@ html body .app-shell .bottom-nav :where(a, button, summary):focus-visible {
   }
 }
 
-html body .app-shell .top-bar .account-menu > summary.account-profile-link,
-html body .app-shell .top-bar .account-profile-link {
+html body .app-shell:has(.feed-page) .top-bar .account-menu > summary.account-profile-link,
+html body .app-shell:has(.feed-page) .top-bar .account-profile-link {
   width: 36px !important;
   min-width: 36px !important;
   height: 36px !important;
@@ -12840,7 +12840,7 @@ html body .app-shell .top-bar .brand-mark > svg {
   stroke: currentColor !important;
   filter: drop-shadow(0 0 5px #10b98166);
 }
-html body .app-shell .top-bar .account-profile-link > svg {
+html body .app-shell:has(.feed-page) .top-bar .account-profile-link > svg {
   color: #a78bfa !important;
   stroke: currentColor !important;
   filter: drop-shadow(0 0 4px #8b5cf666);
@@ -14372,4 +14372,99 @@ html body .app-shell .business-profile-page .business-profile-verified svg { col
   html body .app-shell:has(.feed-page) .bottom-nav > button[aria-label="Browse categories"] > svg { color: #3b82f6 !important; }
   html body .app-shell:has(.feed-page) .bottom-nav > button[aria-label="Toggle feed filters"] > svg { color: #8b5cf6 !important; }
   html body .app-shell:has(.feed-page) .bottom-nav > button[aria-label="Search"] > svg { color: #22d3ee !important; }
+}
+
+html body .app-shell:has(.feed-page) .feed-card-actions > .feed-refresh-mobile-action { display: none !important; }
+
+@media (max-width: 1023px) {
+  body:has(.feed-page) .feed-mobile-top-actions {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  }
+
+  html body .app-shell:has(.feed-page) .top-bar .account-menu > summary.account-profile-link,
+  html body .app-shell:has(.feed-page) .top-bar .account-profile-link {
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  html body .app-shell:has(.feed-page) .top-bar .account-profile-link > svg {
+    filter: none !important;
+  }
+
+  html body .app-shell:has(.feed-page) .feed-card-actions > .feed-refresh-mobile-action {
+    display: grid !important;
+  }
+
+  html body .app-shell .content-column.home-content-column:has(.feed-page) .feed-media-frame .feed-media-content > .feed-card-actions {
+    right: 16px !important;
+  }
+
+  html body .app-shell .content-column.home-content-column:has(.feed-page) .feed-media-frame .feed-media-content > .feed-card-actions,
+  html body .app-shell .content-column.home-content-column:has(.feed-page) .feed-media-frame .feed-media-content > .feed-card-actions > button,
+  html body .app-shell .content-column.home-content-column:has(.feed-page) .feed-media-frame .feed-media-content > .feed-card-actions .feed-reaction-control > button,
+  html body .app-shell .content-column.home-content-column:has(.feed-page) .feed-media-frame .feed-media-content > .feed-card-actions .feed-post-more > summary {
+    color: #fff !important;
+  }
+
+  html body .app-shell .content-column.home-content-column:has(.feed-page) .feed-media-frame .feed-media-content > .feed-card-actions svg,
+  html body .app-shell .content-column.home-content-column:has(.feed-page) .feed-media-frame .feed-media-content > .feed-card-actions svg * {
+    color: #fff !important;
+    stroke: #fff !important;
+    filter: drop-shadow(0 1px 3px #000) !important;
+  }
+
+  html body .app-shell .content-column.home-content-column:has(.feed-page) .feed-media-frame .feed-media-content > .feed-card-actions .feed-icon-like-heart,
+  html body .app-shell .content-column.home-content-column:has(.feed-page) .feed-media-frame .feed-media-content > .feed-card-actions .feed-icon-like-hand,
+  html body .app-shell .content-column.home-content-column:has(.feed-page) .feed-media-frame .feed-media-content > .feed-card-actions .feed-icon-favorite-star,
+  html body .app-shell .content-column.home-content-column:has(.feed-page) .feed-media-frame .feed-media-content > .feed-card-actions .feed-icon-comment-bubble,
+  html body .app-shell .content-column.home-content-column:has(.feed-page) .feed-media-frame .feed-media-content > .feed-card-actions .feed-icon-share-plane,
+  html body .app-shell .content-column.home-content-column:has(.feed-page) .feed-media-frame .feed-media-content > .feed-card-actions .feed-icon-save-mark {
+    fill: #fff !important;
+  }
+
+  html body .app-shell:has(.feed-page) .bottom-nav {
+    align-items: center !important;
+  }
+
+  html body .app-shell:has(.feed-page) .bottom-nav > a[aria-label="Social"],
+  html body .app-shell:has(.feed-page) .bottom-nav > a[aria-label="Businesses"],
+  html body .app-shell:has(.feed-page) .bottom-nav > button[aria-label="Ask BidhaaLink"],
+  html body .app-shell:has(.feed-page) .bottom-nav > details.mobile-feed-view-menu,
+  html body .app-shell:has(.feed-page) .bottom-nav > button[aria-label="Browse categories"],
+  html body .app-shell:has(.feed-page) .bottom-nav > button[aria-label="Toggle feed filters"],
+  html body .app-shell:has(.feed-page) .bottom-nav > button[aria-label="Search"] {
+    align-self: center !important;
+    height: 54px !important;
+    min-height: 54px !important;
+    display: grid !important;
+    grid-template-rows: 29px 15px !important;
+    gap: 1px !important;
+    align-content: center !important;
+    justify-items: center !important;
+  }
+
+  html body .app-shell:has(.feed-page) .bottom-nav > details.mobile-feed-view-menu {
+    display: block !important;
+  }
+
+  html body .app-shell:has(.feed-page) .bottom-nav > details.mobile-feed-view-menu > summary {
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 54px !important;
+    min-height: 54px !important;
+    display: grid !important;
+    grid-template-rows: 29px 15px !important;
+    gap: 1px !important;
+    align-content: center !important;
+    justify-items: center !important;
+    transform: translateY(-3px) !important;
+  }
+
+  html body .app-shell:has(.feed-page) .bottom-nav > a > svg,
+  html body .app-shell:has(.feed-page) .bottom-nav > button > svg,
+  html body .app-shell:has(.feed-page) .bottom-nav > details.mobile-feed-view-menu > summary > svg {
+    align-self: center !important;
+    justify-self: center !important;
+  }
 }
